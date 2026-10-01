@@ -100,6 +100,10 @@ def submit_text(candidate: Candidate, target: Path) -> str:
 #SBATCH --output=/share/lws/slurm/%x-%j.out
 #SBATCH --error=/share/lws/slurm/%x-%j.err
 set -euo pipefail
+export TMPDIR={ROOT / 'tmp'} TMP={ROOT / 'tmp'} TEMP={ROOT / 'tmp'}
+export XDG_CACHE_HOME={ROOT / 'tmp/cache'} MPLCONFIGDIR={ROOT / 'tmp/matplotlib'}
+export JAX_COMPILATION_CACHE_DIR={ROOT / 'tmp/jax'} PYTHONPYCACHEPREFIX={ROOT / 'tmp/pycache'}
+mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" "$MPLCONFIGDIR" "$JAX_COMPILATION_CACHE_DIR" "$PYTHONPYCACHEPREFIX"
 if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
 mkdir -p "{target}/outputs" "{target}/logs"
 {DEEPh} train "{target}/config.toml"

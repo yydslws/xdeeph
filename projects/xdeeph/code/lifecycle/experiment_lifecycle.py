@@ -625,6 +625,11 @@ def load_capacity_candidates(root: Path, material: str) -> list[dict[str, Any]]:
     """Load and validate only the current absolute-basis capacity grid."""
     path = capacity_manifest_path(root)
     manifest = read_json(path, {})
+    definition = read_json(root / "experiments/capacity-scan-20260929/experiment.json", {})
+    if definition.get("candidates"):
+        if definition["candidates"] != manifest.get("candidates"):
+            raise RuntimeError("Frozen execution manifest disagrees with scientific capacity scope")
+        manifest = {**manifest, "candidates": definition["candidates"]}
     if not manifest:
         raise RuntimeError(f"capacity manifest unavailable: {path}")
     candidates: list[dict[str, Any]] = []
@@ -857,10 +862,10 @@ def prepare_benchmark_plans(root: Path, records: list[dict[str, Any]], *, node: 
         manifest_path = result_root / "manifest.json"
         # The result manifest is written by the real input-preparation node.
         # The job graph remains the canonical plan until that node completes.
-        infer_script = "/share/lws/projects/xdeeph/code/smoothness-v3/infer.py"
+        infer_script = str(root / "code/evaluation/smoothness/infer.py")
         deeph = "/share/lws/environments/deeph/bin/deeph"
-        benchmark_score = "/share/lws/projects/xdeeph/code/smoothness-v3/benchmark_score.py"
-        commands = {"prepare_inputs": f"/share/lws/environments/deeph/bin/python /share/lws/projects/xdeeph/code/smoothness-v3/inputs.py {material} --benchmark --evaluation-root '{result_root}'",
+        benchmark_score = str(root / "code/evaluation/smoothness/benchmark_score.py")
+        commands = {"prepare_inputs": f"/share/lws/environments/deeph/bin/python {root}/code/evaluation/smoothness/inputs.py {material} --benchmark --evaluation-root '{result_root}'",
                     "full_rotation_infer": f"export SMOOTHNESS_EVALUATION_ROOT='{result_root}' && /share/lws/environments/deeph/bin/python {infer_script} {material} {run_id} full_rotation && {deeph} infer '{result_root}/jobs/{run_id}/full_rotation/config.toml'",
                     "local_tangent_infer": f"export SMOOTHNESS_EVALUATION_ROOT='{result_root}' && /share/lws/environments/deeph/bin/python {infer_script} {material} {run_id} local_tangent && {deeph} infer '{result_root}/jobs/{run_id}/local_tangent/config.toml'",
                     "score_and_report": f"/share/lws/environments/deeph/bin/python {benchmark_score} {material} {run_id} --root '{result_root}'"}
