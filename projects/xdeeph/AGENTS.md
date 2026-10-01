@@ -1,119 +1,90 @@
 # xDeepH Working Rules
 
-This file applies to all of `/share/lws/projects/xdeeph`, including `code`, `runs`,
-`results`, `experiments`, `tmp`, and `legacy`. The workspace data protection rules
-in `/share/lws/AGENTS.md` also apply. Read `code/AGENTS.md` for runtime, Slurm,
-basis naming, and job submission requirements.
+These rules apply to all of /share/lws/projects/xdeeph. Also follow
+/share/lws/AGENTS.md and code/AGENTS.md.
 
-## Start And Sources Of Truth
+## Start Here
 
-- Read HANDOFF.md before selecting a pipeline. Never infer the current method
-  or experiment from directory names or search results.
-- HANDOFF.md is the quick current research entry. Scientific definitions and
-  interpretation live in experiments/<experiment-id>/experiment.json, README.md
-  and results.md. The formal method is methods/directional_smoothness/CURRENT.md.
-- Current code lives in code/training, evaluation, lifecycle, analysis and common.
-  code/compat contains forwarding entrypoints only, with documented callers.
-  code/legacy contains a short historical index, not copied implementations.
-  Historical experiments remain in experiments.
-- control stores machine run state, execution bindings, reconcile records and
-  locks, never competing scientific definitions. New execution bundles belong
-  under control, including the existing control/evaluations subsystem.
-  Existing campaign execution bundles remain explicitly historical exceptions.
-  results/summaries is the only canonical generated summary root, generated
-  from experiment definitions, run records and raw results.
-- Raw results use results/<material>/<protocol>/<run_id>/. Scientific conclusions
-  belong in experiment results.md. Historical summaries are evidence only.
-- Auxiliary response amplitude, derivative consistency, interpolation and PCA
-  never enter formal Pareto automatically. Radial/magnitude response is diagnostic.
-  Formal ranking uses MAE and Directional Taylor Residual with the inclusive
-  1.20 MAE gate within material/stage/budget.
+Read HANDOFF.md before choosing work. Current experiment settings and scientific
+interpretation live in experiments/<experiment>/experiment.json, README.md and
+results.md. The formal metric is methods/directional_smoothness/CURRENT.md.
+Current code is in code/{training,evaluation,run_management,analysis,common}.
+Old entrypoints only forward to that code. Retired code is recovered from Git.
 
-## HANDOFF Updates
+Control holds run records, model/path mappings, submissions, job status updates
+and locks. New job records belong under control, including control/evaluations.
+Older experiment-local job records stay in place as history.
+Per-run results use results/<material>/<evaluation-method>/<run_id>/.
+Combined tables belong in results/summaries/; scientific conclusions belong in
+the experiment's results.md. Older summary tables are historical evidence.
 
-This restructure authorizes initial creation/filling of HANDOFF. Subsequently
-update it only on an explicit user request such as "update HANDOFF", "更新交接"
-or equivalent when ending a conversation. Do not update it automatically after
-code edits or task completion. Replace current state; put history in the relevant
-experiment/results.md rather than appending a handoff log.
+Formal comparison uses validation MAE and Directional Taylor Residual, with
+MAE <= 1.20 * best comparable MAE within material/stage/budget.
+The accuracy-smoothness trade-off (Pareto front) uses those two metrics only.
+Directional response, derivative consistency, interpolation and PCA are
+auxiliary. Radial/magnitude response is diagnostic.
 
-## Canonical Checkpoint Locations
+## HANDOFF
 
-- New training runs, including short reruns launched for evaluation, must write
-  their model and checkpoint outputs beneath
-  `/share/lws/projects/xdeeph/runs/<material>/<run-id>/outputs/<timestamp>/model`.
-- Historical training checkpoints beneath `runs/<material>/runs` and `retries`
-  remain protected in place. Do not reorganize them during cleanup.
-- The unique canonical retained checkpoint root is
-  `/share/lws/projects/xdeeph/checkpoints/<material>/<run-id>/model`.
-  Identity/execution bindings are in `control/bindings/checkpoints.json`.
-  Existing `runs/checkpoints-v3` remains protected historical data.
-  Canonical entries retain params, states,
-  `train.toml`, `variables.json`, and training/provenance evidence.
-- `results` holds evaluation outputs; `experiments` holds scientific definitions,
-  frozen plans, manifests and interpretation. New execution bindings and
-  orchestration state belong in `control`; `tmp` holds working files.
-  Never create a new model's only checkpoint in these directories. Existing
-  checkpoints there remain protected until an explicitly scoped migration.
-- Evaluation compatibility copies may exist, but their authoritative source must
-  be recorded and retained under `checkpoints`. Treat existing compatibility copies as
-  protected until source identity and retention have been verified.
+Update HANDOFF only when the user explicitly asks, such as "update HANDOFF" or
+"更新交接". Replace current information; keep history in experiment/results.md.
+Routine code changes and task completion do not authorize a HANDOFF update.
 
-## Checkpoint Identity And References
+## Model Locations And Protection
 
-- Preserve frozen plans, checkpoint hashes, provenance, and manifests. Update an
-  execution binding when a retained path changes; do not rewrite the frozen plan
-  or weaken its hash check to accommodate a different checkpoint.
-- Existing gated-evaluation binding paths are compatibility projections of
-  `control/bindings/checkpoints.json`. Original provenance is retained unchanged.
-- Promotion is independent copy, full file/hash and load verification, then
-  execution binding update. Preserve source weights, training sites and evidence.
-  Never modify a retained model/configuration in place; runtime adaptations use
-  independent working copies. Preserve incomplete checkpoints too.
-- A complete checkpoint identity includes the parameter epoch, paired training
-  state epoch, all checkpoint files, `train.toml`, and `variables.json`.
-  Use the project's recorded hash algorithm when comparing to a frozen record.
-- Two compatibility copies matching one another does not prove either matches
-  the frozen original. A full hash mismatch also does not by itself prove model
-  parameters differ, because configuration and metadata are included. Report
-  the verification scope accurately and never silently relabel a different model.
-- A retained hardlink copy is not an independent backup. Do not modify weights,
-  metadata, or configurations in place in a retained archive.
+- New training outputs, including short reruns, must use
+  /share/lws/projects/xdeeph/runs/<material>/<run-id>/outputs/<timestamp>/model.
+- Official saved models use
+  /share/lws/projects/xdeeph/checkpoints/<material>/<run-id>/model.
+  IDs, paths and availability are in control/mappings/models.json, the model index.
+- Historical checkpoints in runs/<material>/runs, retries, runs/checkpoints-v3,
+  results, experiments and tmp stay protected in place. Do not reorganize them
+  during cleanup. Never put a new model's only checkpoint in evaluation or tmp.
+- Preserve params, paired states, train.toml, variables.json, splits, logs,
+  training history and source records together, including incomplete checkpoints.
+- Compatibility copies remain protected until their source identity and saved
+  official model are verified. The model index is the official model record;
+  compatibility mapping files refer to it.
 
-## Cleanup Gate
+Moving a model requires an independent copy, verification of every file/hash and
+successful model loading, then updated references. Preserve the source, training
+location and evidence. Do not rewrite fixed run plans or weaken recorded hash
+checks when a path changes. Never edit saved weights/configuration in place;
+runtime adjustments use independent working copies. Hardlinks are not independent
+backups and must not be overwritten.
 
-- General intermediate-output cleanup never includes model checkpoints or
-  training evidence. Protect every registered checkpoint and all weight-like
-  directories, even if a registry entry is absent or its path looks temporary.
-- Do not recursively delete `outputs`, `source-compatible`, `runs`, `jobs`, or
-  `inputs` containers. Training weights and unique evaluation inputs have lived
-  in these locations. Inspect exact files and their references first.
-- Do not delete all `.h5` or `.npz` files by extension. Such files can be original
-  Hamiltonians, dataset graphs, frozen inputs, or predictions. Verify their role
-  and reproducibility individually.
-- Before a cleanup mutation, save the exact path list and checkpoint protection
-  checks under `/share/lws/projects/xdeeph/control/cleanup/`. Unknown files,
-  missing source checkpoints, unavailable source inputs, or active job references
-  exclude the candidate from cleanup.
-- A successful cleanup must preserve checkpoint registry entries and hashes and
-  leave all referenced retained checkpoints available. Stop if a check fails.
+A complete checkpoint identity includes parameter epoch, paired training-state
+epoch, every checkpoint file, train.toml and variables.json. Use the recorded
+hash algorithm. Two matching compatibility copies do not prove agreement with
+the original record. A full hash mismatch does not alone prove parameters differ:
+configuration and metadata are included. State exactly what was checked.
 
-## Unavailable Models And Boundaries
+## Cleanup
 
-Unavailable frozen identities stay unavailable. Never substitute other runs,
-fabricate provenance or retrain without user authorization. Independently
-authorized retraining is a new identity, not recovery of a missing original.
-Current availability is documented in HANDOFF and the checkpoint registry.
+General intermediate-file cleanup never includes checkpoints or training evidence.
+Protect every listed checkpoint and every weight-like directory, even if absent
+from the index. Do not recursively delete outputs, source-compatible, runs, jobs
+or inputs containers. Do not delete files by .h5/.npz extension alone.
+
+Before separately authorized cleanup, record exact paths and checkpoint protection
+checks in control/cleanup/. Missing inputs/checkpoints, unknown files and paths used
+by running or queued jobs are excluded. Preserve model index entries, recorded
+hashes and available referenced checkpoints. Stop if a protection check fails.
 Disk pressure does not authorize cleanup.
 
-## GitHub Project View
+## Missing Originals
 
-- The mirror retains projects/xdeeph paths and the README -> AGENTS -> HANDOFF
-  reading chain. Sync scans the complete project for public code and metadata.
-- Checkpoint identities and availability come only from
-  control/bindings/checkpoints.json. control/assets/inventory.json is a generated
-  filesystem map, not a new registry or scientific source of truth.
-- Payloads, logs, credentials, caches, tmp and environments remain server-only.
-  See control/github-sync/README.md for the scope and datasets/README.md for data.
-- Historical summary roots and completed_models_summary.csv are evidence only;
-  current commands and documentation must use results/summaries.
+Unavailable original identities stay unavailable. Never substitute another run,
+fabricate history or retrain without authorization. Separately authorized retraining
+creates a new identity; it does not recover the missing original. HANDOFF and the
+model index document availability.
+
+## GitHub
+
+The mirror keeps projects/xdeeph paths and the README -> AGENTS -> HANDOFF reading
+order. Upload code, documents, public job records, small per-run scientific results
+and summary results. Weights, datasets, Hamiltonian matrix containers, prediction
+arrays, logs, credentials, caches, tmp and environments remain on the server.
+control/server-files/index.json describes server files; it does not verify models
+or replace scientific records. See control/github-sync/README.md and datasets/README.md.
+Historical result tables are evidence only; current commands use results/summaries.

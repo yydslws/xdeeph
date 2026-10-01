@@ -1,4 +1,4 @@
-"""Canonical project paths and explicit retained-checkpoint bindings."""
+"""Standard project paths and saved model mappings."""
 
 import json
 import os
@@ -28,9 +28,9 @@ def _file_sha256(path, device, inode, size, modified):
 
 def checkpoint_binding(material, identity, root=None):
     root = root or project_root()
-    path = root / 'control/bindings/checkpoints.json'
+    path = root / 'control/mappings/models.json'
     if not path.is_file():
-        raise FileNotFoundError(f'Canonical checkpoint registry unavailable: {path}')
+        raise FileNotFoundError(f'Model index unavailable: {path}')
     registry = json.loads(path.read_text())
     keys = registry.get('aliases', {}).get(f'{material}/{identity}', [])
     if len(keys) != 1:
@@ -55,10 +55,10 @@ def result_root(material, protocol, identity, root=None):
 def input_path(path, root=None):
     root = root or project_root()
     path = Path(path)
-    bindings = root / 'control/bindings/input-paths.json'
+    bindings = root / 'control/mappings/input-paths.json'
     mapping = json.loads(bindings.read_text()).get('paths', {}) if bindings.is_file() else {}
     if str(path) in mapping:
         return Path(mapping[str(path)]['path'])
     if str(path).startswith('/home/lws/'):
-        raise RuntimeError(f'Historical input needs an explicit execution binding: {path}')
+        raise RuntimeError(f'Historical input needs an explicit path mapping: {path}')
     return path

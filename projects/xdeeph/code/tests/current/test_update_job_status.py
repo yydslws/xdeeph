@@ -1,0 +1,92 @@
+import csv
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from run_management.update_job_status import (
+    build_rows,
+    discover_submissions,
+    parse_queue_output,
+    render_markdown,
+    update_snapshot,
+)
+
+
+class JobStatusSnapshotTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        training = self.root / "control/training/exp/run"
+        training.mkdir(parents=True)
+        (training / "submission.json").write_text(json.dumps({
+            "job_id": "15231", "submitted_at": "2026-10-01T14:32:30+00:00"
+        }), encoding="utf-8")
+        evaluation = self.root / "control/evaluations/eval"
+        evaluation.mkdir(parents=True)
+        (evaluation / "submission.json").write_text(json.dumps({
+            "job_id": "15228", "indices": [11, 12],
+            "submitted_at": "2026-10-01T14:31:56+00:00"
+        }), encoding="utf-8")
+        (self.root / "experiments/eval").mkdir(parents=True)
+        (self.root / "experiments/eval/tasks.json").write_text(json.dumps([
+            {"index": 11, "material": "CrI3", "run_id": "basis-gaussian-n288", "basis_type": "gaussian", "basis_num": 288},
+            {"index": 12, "material": "NiBr2", "run_id": "basis-bessel-n32", "basis_type": "bessel", "basis_num": 32},
+        ]), encoding="utf-8")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_discovery_uses_submission_records_and_expands_arrays(self):
+        rows = discover_submissions(self.root)
+        self.assertEqual({row["job_id"] for row in rows}, {"15231", "15228_11", "15228_12"})
+        array = next(row for row in rows if row["job_id"] == "15228_12")
+        self.assertEqual(array["array_job_id"], "15228")
+        self.assertEqual(array["material"], "NiBr2")
+        self.assertEqual(array["array_index"], "12")
+
+    def test_queue_states_map_to_rows_and_non_project_jobs_are_ignored(self):
+        queue = parse_queue_output(
+            "15231|15231|15231|N/A|PENDING||N/A|2026-10-01T14:32:30|(Resources)|train\n"
+            "15228_11|15228|15228|11|RUNNING|qdd10nb24a10g1|2026-10-02T01:00:00|2026-10-01T14:31:56|qdd10nb24a10g1|eval\n"
+            "99999|99999|99999|N/A|RUNNING|other|N/A|N/A||other\n"
+        )
+        rows = build_rows(discover_submissions(self.root), queue, {}, accounting_error="sacct unavailable")
+        by_id = {row["job_id"]: row for row in rows}
+        self.assertEqual(by_id["15231"]["state"], "PENDING")
+        self.assertEqual(by_id["15228_11"]["state"], "RUNNING")
+        self.assertNotIn("99999", by_id)
+
+    def test_absent_queue_with_unavailable_accounting_is_unknown(self):
+        rows = build_rows(discover_submissions(self.root), {}, {}, accounting_error="sacct unavailable")
+        self.assertTrue(all(row["state"] == "UNKNOWN" for row in rows))
+        self.assertTrue(all(row["reason"] == "not in current queue; accounting unavailable" for row in rows))
+
+    def test_snapshot_writes_csv_and_short_markdown(self):
+        def runner(args):
+            if args[0] == "squeue":
+                return subprocess.CompletedProcess(args, 0,
+                    "15228_11|15228|15228|11|RUNNING|qdd10nb24a10g1|2026-10-02T01:00:00|2026-10-01T14:31:56|qdd10nb24a10g1|eval\n",
+                    "")
+            return subprocess.CompletedProcess(args, 1, "", "accounting unavailable")
+
+        result = update_snapshot(self.root, runner=runner)
+        self.assertEqual(result["rows"], 3)
+        csv_path = self.root / "control/jobs/current.csv"
+        with csv_path.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual(len(rows), 3)
+        self.assertIn("15228 (array)", (self.root / "control/jobs/current.md").read_text(encoding="utf-8"))
+        self.assertNotIn("15228_12|", (self.root / "control/jobs/current.md").read_text(encoding="utf-8"))
+
+    def test_markdown_renderer_has_required_sections(self):
+        rows = [{field: "" for field in ("checked_at", "job_id", "array_job_id", "array_index", "task_type", "material", "experiment", "run_id", "basis_type", "basis_num", "submitted_at", "state", "reason", "node", "started_at", "finished_at", "source_record")}]
+        rows[0].update({"job_id": "1", "task_type": "training", "material": "CrI3", "run_id": "r", "state": "RUNNING", "node": "n"})
+        text = render_markdown(rows, "2026-10-02T00:00:00+00:00")
+        for section in ("## Running", "## Pending", "## Recently submitted", "## Unknown / needs checking"):
+            self.assertIn(section, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

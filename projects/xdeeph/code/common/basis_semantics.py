@@ -20,7 +20,7 @@ def raw_basis_num(value: object = 0) -> int:
 
 
 def effective_basis_num(basis_type: str, value: object = 0) -> int:
-    """Return the capacity used for comparisons and duplicate detection."""
+    """Return the basis size used for comparisons and duplicate detection."""
     number = int(value)
     if basis_type == "gaussian" and number == 0:
         return DEFAULT_GAUSSIAN_BASIS_NUM

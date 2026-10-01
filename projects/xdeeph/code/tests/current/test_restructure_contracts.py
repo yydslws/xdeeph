@@ -6,8 +6,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from common.paths import checkpoint_binding
-from lifecycle.experiment_lifecycle import (
-    benchmark_script, bind_verified_checkpoint, create_evaluation_experiment, ensure_capacity_experiment,
+from run_management.experiment_manager import (
+    benchmark_script, bind_verified_checkpoint, create_evaluation_experiment, ensure_basis_size_experiment,
     load_evaluation, migrate_history, register_checkpoint, run_evaluation_benchmark, write_json,
 )
 from evaluation import v3_gated_evaluation as gated
@@ -54,7 +54,7 @@ class RestructureContracts(unittest.TestCase):
                 report.assert_called_once()
                 with self.assertRaisesRegex(RuntimeError, 'not verified'):
                     inventory.execution_record(record)
-                write_json(root / 'control/bindings/checkpoints.json', {'models': {'CrI3/m': {
+                write_json(root / 'control/mappings/models.json', {'models': {'CrI3/m': {
                     'status': 'verified', 'model_path': '/retained/model', 'checkpoint_epoch': 7, 'checkpoint_sha256': 'hash'}}})
                 self.assertEqual(inventory.execution_record(record)['model_path'], '/retained/model')
                 self.assertEqual(record['model_path'], '/original/model')
@@ -82,7 +82,7 @@ class RestructureContracts(unittest.TestCase):
                     patch.object(gated, 'model_root', side_effect=lambda row: root / row['model_id']), \
                     patch.object(gated, 'execution_record', side_effect=lambda row: row), \
                     patch.object(gated, 'validate') as validate, \
-                    patch('lifecycle.experiment_lifecycle.capacity_storage_preflight', return_value={'submit_allowed': True}), \
+                    patch('run_management.experiment_manager.check_storage', return_value={'submit_allowed': True}), \
                     patch.object(gated.subprocess, 'run', side_effect=responses) as submit:
                 gated._submit(False)
                 validate.assert_called_once_with([1])
@@ -117,7 +117,7 @@ class RestructureContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             models = {key: {'status': 'verified', 'model_path': str(root / key)} for key in ('a', 'b')}
-            write_json(root / 'control/bindings/checkpoints.json', {
+            write_json(root / 'control/mappings/models.json', {
                 'models': models, 'aliases': {'CrI3/run': ['a', 'b']}})
             index = root / 'code/CrI3/runs-v3.csv'
             index.parent.mkdir(parents=True)
@@ -146,7 +146,7 @@ class RestructureContracts(unittest.TestCase):
             path = root / 'experiments/evaluation/experiment.json'
             before = path.read_bytes()
             self.assertNotIn('checkpoint_path', json.loads(before)['core_checkpoints'][0])
-            with patch('lifecycle.experiment_lifecycle.prepare_benchmark_plans', return_value=[]):
+            with patch('run_management.experiment_manager.prepare_benchmark_plans', return_value=[]):
                 run_evaluation_benchmark(root, 'evaluation')
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(load_evaluation(root, 'evaluation')['status'], 'unavailable')
@@ -158,7 +158,7 @@ class RestructureContracts(unittest.TestCase):
             path = root / 'experiments/cri3-capacity-scan-20260929/experiment.json'
             write_json(path, {'hypothesis': 'user hypothesis', 'experiment_id': 'cri3-capacity-scan-20260929'})
             before = path.read_bytes()
-            ensure_capacity_experiment(root, 'CrI3')
+            ensure_basis_size_experiment(root, 'CrI3')
             self.assertEqual(path.read_bytes(), before)
 
     def test_new_attempt_symlink_is_allowed_and_historical_output_is_blocked(self):

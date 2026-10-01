@@ -1,13 +1,13 @@
 # v3 gated checkpoint evaluation
 
-Updated: 2026-10-01T17:16:12.885520+00:00
+Updated: 2026-10-01T18:15:20.350275+00:00
 
 MAE is reused from original best-checkpoint logs. Perturbed states have no reference MAE.
 Gate: validation MAE <= 1.20 * best available completed v3 MAE within material, stage and budget.
 Short basis reruns are v3. Formal and auxiliary protocols are reported separately.
 Historical basis models do not enter current capacity ranking.
 
-Selected: 42. Status: {"unavailable": 7, "completed": 8, "failed": 27}
+Selected: 42. Status: {"unavailable": 7, "completed": 9, "failed": 26}
 
 Remaining array concurrency limit: 8; one GPU per model.
 
@@ -35,7 +35,7 @@ Remaining array concurrency limit: 8; one GPU per model.
 | CrI3 | v3-basis-gaussian-n32-long-2026-09-28_16-32-23 | 4.839847000e-05 | 4.592646000e-05 | 2.540105174e-03 | completed |
 | CrI3 | v3-basis-gaussian-n576-2026-09-26_14-10-56 | 8.205951000e-05 | 7.785483000e-05 | 3.439359976e-03 | completed |
 | CrI3 | v3-basis-gaussian-n96-long-2026-09-28_16-47-54 | 4.718937000e-05 | 4.474178000e-05 | 2.800736213e-03 | completed |
-| CrI3 | v3-batch-4-2026-09-24_15-24-36 | 9.390906000e-05 | 8.921753000e-05 | unavailable | failed |
+| CrI3 | v3-batch-4-2026-09-24_15-24-36 | 9.390906000e-05 | 8.921753000e-05 | 2.031757554e-03 | completed |
 | CrI3 | v3-blocks-5-2026-09-24_14-13-21 | 9.289257000e-05 | 8.812373000e-05 | unavailable | failed |
 | CrI3 | v3-capacity-scan-bessel-n12-2026-09-30_00-18-10 | 8.304154000e-05 | 7.905840000e-05 | unavailable | failed |
 | CrI3 | v3-capacity-scan-bessel-n16-2026-09-30_02-07-09 | 8.131116000e-05 | 7.750273000e-05 | unavailable | failed |

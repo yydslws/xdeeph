@@ -102,7 +102,7 @@ class InferProfileTests(unittest.TestCase):
             model = root / "checkpoints/CrI3/basis-n32/model"
             (model / "params" / "best.pytree" / "epoch_1").mkdir(parents=True)
             (model / "states" / "best.pytree" / "epoch_1").mkdir(parents=True)
-            registry = root / "control/bindings/checkpoints.json"
+            registry = root / "control/mappings/models.json"
             registry.parent.mkdir(parents=True)
             registry.write_text(json.dumps({"aliases": {"CrI3/basis-n32": ["identity"]},
                 "models": {"identity": {"status": "verified", "model_path": str(model)}}}))

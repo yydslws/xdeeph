@@ -106,7 +106,7 @@ def protocol_signature(manifest):
 
 
 def log_metrics(text):
-    from evaluation.capacity_metrics import finite
+    from evaluation.basis_size_metrics import finite
     validation = [finite(x) for x in re.findall(r"Val-Loss\s+([0-9.eE+-]+)", text)]
     tests = [finite(x) for x in re.findall(r"Test-Loss\s+([0-9.eE+-]+)", text)]
     return min((x for x in validation if x is not None), default=None), next((x for x in reversed(tests) if x is not None), None)
@@ -174,7 +174,7 @@ def source_root(material):
 
 
 def historical_evaluations(material, source_manifest):
-    from evaluation.capacity_metrics import formal_summary
+    from evaluation.basis_size_metrics import formal_summary
     observations = []
     for root in sorted((PROJECT / "results" / material / "evaluations-v3").iterdir()):
         manifest = read_json(root / "manifest.json", {})
@@ -215,7 +215,7 @@ def historical_evaluations(material, source_manifest):
 
 
 def model_root(record):
-    bindings = read_json(PROJECT / "control/bindings/evaluation-paths.json", {})
+    bindings = read_json(PROJECT / "control/mappings/evaluation-paths.json", {})
     key = str(CAMPAIGN) + "#" + record["material"] + "/" + record["model_id"]
     return Path(bindings.get("models", {}).get(key, str(CAMPAIGN / record["material"] / "models" / record["model_id"])))
 
@@ -239,7 +239,7 @@ def summary_root():
 
 
 def execution_record(record):
-    registry = read_json(PROJECT / "control/bindings/checkpoints.json", {})
+    registry = read_json(PROJECT / "control/mappings/models.json", {})
     key = record["material"] + "/" + record["model_id"]
     binding = registry.get("models", {}).get(key, {})
     if binding.get("status") != "verified":
@@ -268,7 +268,7 @@ def prepare_model(record, source_manifest):
 
 
 def plan():
-    from evaluation.capacity_metrics import formal_summary
+    from evaluation.basis_size_metrics import formal_summary
     if (CAMPAIGN / "plan.json").is_file():
         print("Existing frozen plan retained")
         report()
@@ -320,7 +320,7 @@ def score_module(record, root):
 
 def response_curves(record, root, score):
     import numpy as np
-    from evaluation.capacity_metrics import statistics
+    from evaluation.basis_size_metrics import statistics
     manifest = read_json(root / "manifest.json")
     curves = []
     for structure in manifest["structures"]:
@@ -397,8 +397,8 @@ def evaluate(index):
 
 
 def _evaluate(index):
-    from evaluation.capacity_metrics import formal_summary
-    from lifecycle.experiment_lifecycle import capacity_storage_preflight
+    from evaluation.basis_size_metrics import formal_summary
+    from run_management.experiment_manager import check_storage
     record = execution_record(read_json(CAMPAIGN / "tasks.json")[index])
     from evaluation.v3_gated_evaluation import checkpoint_digest
     if checkpoint_digest(Path(record["model_path"]), record["checkpoint_epoch"]) != record["checkpoint_sha256"]:
@@ -407,7 +407,7 @@ def _evaluate(index):
     status = read_json(state_root(record) / "status.json", {})
     if status.get("status") == "completed":
         return
-    preflight = capacity_storage_preflight(PROJECT)
+    preflight = check_storage(PROJECT)
     write_json(state_root(record) / "preflight.json", preflight)
     if not preflight["submit_allowed"]:
         raise RuntimeError("Shared filesystem storage preflight failed")
@@ -436,7 +436,7 @@ def _evaluate(index):
                     attempt.mkdir(parents=True, exist_ok=True)
                     output.symlink_to(attempt, target_is_directory=True)
                     with (directory / "inference.log").open("a") as log:
-                        subprocess.run([PYTHON, str(PROJECT / "code/evaluation/capacity_infer_runtime.py"), str(configs[profile])], check=True, stdout=log, stderr=subprocess.STDOUT)
+                        subprocess.run([PYTHON, str(PROJECT / "code/evaluation/basis_size_infer.py"), str(configs[profile])], check=True, stdout=log, stderr=subprocess.STDOUT)
                 if profile == "zero":
                     score.evaluate_zero(record["material"], record["model_id"])
             score.evaluate(record["material"], record["model_id"], accuracy_tolerance=0.20)
@@ -456,7 +456,7 @@ def _evaluate(index):
 
 
 def report():
-    from evaluation.capacity_metrics import finite
+    from evaluation.basis_size_metrics import finite
     plan = read_json(CAMPAIGN / "plan.json")
     result = []
     for record in plan["records"]:
@@ -500,7 +500,7 @@ def report():
 
 
 def submit():
-    from lifecycle.experiment_lifecycle import benchmark_script, capacity_storage_preflight
+    from run_management.experiment_manager import benchmark_script, check_storage
     tasks = read_json(CAMPAIGN / "tasks.json")
     if not tasks:
         return
@@ -513,7 +513,7 @@ def submit():
     if any("|all-trained-eval" in line for line in queue.splitlines()):
         print("Existing all-trained-eval array reused")
         return
-    preflight = capacity_storage_preflight(PROJECT)
+    preflight = check_storage(PROJECT)
     write_json(machine_root() / "preflight.json", preflight)
     if not preflight["submit_allowed"]:
         raise RuntimeError("Shared filesystem storage preflight failed")

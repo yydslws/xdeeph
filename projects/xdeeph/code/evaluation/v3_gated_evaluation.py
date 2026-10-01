@@ -151,7 +151,7 @@ def queue():
 
 
 def model_root(record):
-    bindings = read_json(PROJECT / "control/bindings/evaluation-paths.json", {})
+    bindings = read_json(PROJECT / "control/mappings/evaluation-paths.json", {})
     key = str(CAMPAIGN) + "#" + record["material"] + "/" + record["model_id"]
     if key in bindings.get("models", {}):
         return Path(bindings["models"][key])
@@ -159,7 +159,7 @@ def model_root(record):
 
 
 def machine_root():
-    bindings = read_json(PROJECT / "control/bindings/evaluation-paths.json", {})
+    bindings = read_json(PROJECT / "control/mappings/evaluation-paths.json", {})
     return Path(bindings.get("campaigns", {}).get(str(CAMPAIGN), str(CAMPAIGN)))
 
 
@@ -178,7 +178,7 @@ def summary_root():
 
 
 def execution_record(record):
-    registry = read_json(PROJECT / "control/bindings/checkpoints.json", {})
+    registry = read_json(PROJECT / "control/mappings/models.json", {})
     binding = registry.get("models", {}).get(record["material"] + "/" + record["model_id"], {})
     if not binding:
         binding = read_json(CAMPAIGN / "checkpoint-bindings.json", {}).get(record["model_id"], {})
@@ -258,7 +258,7 @@ def prepare():
     excluded.extend(row for row in omissions if row.get("run_id") or
                     "/runs-v3/" in row.get("model_path", "") or
                     "/basis-short-rerun-" in row.get("model_path", ""))
-    current = read_json(PROJECT / "experiments/capacity-scan-20260929/manifest.json")
+    current = read_json(PROJECT / "experiments/basis-size-comparison-20260929/manifest.json")
     members = {(r["material"], r["run_id"]) for r in current["candidates"]}
     inputs = load_module("v3_inputs", TOOLS / "inputs.py")
     inputs.ROOT = CODE
@@ -444,7 +444,7 @@ def run_inference(record, kind, profile):
         raise RuntimeError("Reused predictions became incomplete; refusing to write into historical output")
     stage_status(record, stage, "running")
     with (path.parent / "inference.log").open("a") as log:
-        subprocess.run([PYTHON, str(CODE / "evaluation/capacity_infer_runtime.py"), str(path)],
+        subprocess.run([PYTHON, str(CODE / "evaluation/basis_size_infer.py"), str(path)],
                        check=True, stdout=log, stderr=subprocess.STDOUT)
     if not outputs_complete(root, record["model_id"], profile):
         raise RuntimeError(f"Missing predictions for {stage}")
@@ -452,7 +452,7 @@ def run_inference(record, kind, profile):
 
 
 def validate_formal(record, root, score):
-    from evaluation.capacity_metrics import csv_rows, formal_summary
+    from evaluation.basis_size_metrics import csv_rows, formal_summary
     result = formal_summary(root, record["model_id"])
     if not all(finite(result.get(key)) for key in ("mean", "median", "p90", "worst")):
         raise RuntimeError("Formal statistics are incomplete or non-finite")
@@ -475,7 +475,7 @@ def validate_formal(record, root, score):
 
 def directional_quality(record, root, benchmark, score, *, profiles=None):
     import numpy as np
-    from evaluation.capacity_metrics import statistics
+    from evaluation.basis_size_metrics import statistics
     manifest = read_json(root / "manifest.json")
     if profiles is None:
         profiles = {name: benchmark.profile_values(root, record["model_id"], manifest, name)
@@ -627,7 +627,7 @@ def _report():
                 queued.update(submission["indices"])
         except (OSError, subprocess.CalledProcessError):
             pass
-    from evaluation.capacity_metrics import csv_rows
+    from evaluation.basis_size_metrics import csv_rows
     for record in frozen["records"]:
         root = model_root(record)
         status = read_json(root / "status.json", {})
@@ -773,7 +773,7 @@ def submit(pilot=True):
 
 
 def _submit(pilot=True):
-    from lifecycle.experiment_lifecycle import capacity_storage_preflight
+    from run_management.experiment_manager import check_storage
     frozen = plan()
     jobs = queue()
     active = [job for job, name in jobs if name == JOB_NAME + ("-pilot" if pilot else "")]
@@ -797,7 +797,7 @@ def _submit(pilot=True):
             print("Existing submission retained; use status evidence before retry", previous, flush=True)
             return
         write_json(machine_root() / "submission-history" / f"{previous['job_id']}.json", previous)
-    storage = capacity_storage_preflight(PROJECT)
+    storage = check_storage(PROJECT)
     write_json(machine_root() / "storage-preflight.json", storage)
     if not storage["submit_allowed"]:
         raise RuntimeError("Storage preflight failed")

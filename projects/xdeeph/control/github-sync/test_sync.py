@@ -89,12 +89,12 @@ class SyncTests(unittest.TestCase):
             path = project / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('public metadata\n')
-        registry = project / 'control/bindings/checkpoints.json'
+        registry = project / 'control/mappings/models.json'
         registry.parent.mkdir(parents=True)
         registry.write_text('{"models": {}, "aliases": {}}\n')
         protected = ['datasets/raw.csv', 'checkpoints/CrI3/run/model/train.toml',
                      'runs/CrI3/run/outputs/log.txt', 'tmp/source.py',
-                     'results/CrI3/se-taylor-v1/run/raw.csv',
+                     'results/CrI3/se-taylor-v1/run/predictions.npz',
                      'results/completed_models_summary.csv',
                      'control/github-sync/auth/hosts.yml',
                      'control/github-sync/repository/README.md']
@@ -103,18 +103,18 @@ class SyncTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('server-only\n')
         payloads, _ = self.task.scan()
-        for name in required + ['control/bindings/checkpoints.json', 'control/assets/inventory.json']:
+        for name in required + ['control/mappings/models.json', 'control/server-files/index.json']:
             self.assertIn('projects/xdeeph/' + name, payloads)
         for name in protected:
             self.assertNotIn('projects/xdeeph/' + name, payloads)
-        mapped = json.loads(payloads['projects/xdeeph/control/assets/inventory.json'][0])
+        mapped = json.loads(payloads['projects/xdeeph/control/server-files/index.json'][0])
         self.assertTrue(any(r['relative_path'] == 'results/CrI3/se-taylor-v1/run' for r in mapped['assets']))
-        inventory = project / 'control/assets/inventory.json'
+        inventory = project / 'control/server-files/index.json'
         modified = inventory.stat().st_mtime_ns
         self.task.scan()
         self.assertEqual(inventory.stat().st_mtime_ns, modified)
 
-    def test_small_figures_only_under_canonical_summaries(self):
+    def test_small_figures_only_under_summaries(self):
         prefix = 'projects/xdeeph/results/summaries'
         self.settings.update(recursive_roots=['projects/xdeeph'])
         for name, data in [('figure.png', b'\x89PNG\r\n\x1a\n\x00image'),
@@ -124,7 +124,7 @@ class SyncTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
         payloads, _ = self.task.scan()
-        self.assertEqual(set(payloads) - {'projects/xdeeph/control/assets/inventory.json'},
+        self.assertEqual(set(payloads) - {'projects/xdeeph/control/server-files/index.json'},
                          {prefix + '/figure.' + suffix for suffix in ('png', 'pdf', 'svg')})
         self.assertEqual(self.task.counts['invalid-figure'], 1)
 
@@ -272,6 +272,53 @@ class SyncTests(unittest.TestCase):
         payloads, _ = service.Sync(self.base, settings).scan()
         result_paths = {name for name in payloads if name.startswith('projects/xdeeph/results/')}
         self.assertEqual(result_paths, {'projects/xdeeph/results/summaries/runs.csv'})
+
+    def test_per_run_scientific_results_include_details_and_keep_weights_local(self):
+        self.settings.update(recursive_roots=['projects/xdeeph'])
+        project = self.source / 'projects/xdeeph'
+        included = [
+            'results/CrI3/se-taylor-v1/run/results.csv',
+            'results/CrI3/se-taylor-v1/run/metrics-detail.csv',
+            'results/CrI3/se-taylor-v1/run/manifest.json',
+            'results/NiBr2/directional-response-v1/run/response-curves.csv',
+            'results/NiBr2/directional-response-v1/run/report.md',
+            'results/NiBr2/directional-response-v1/run/notes.txt',
+            'results/NiBr2/benchmark/comparison/models/run/response_curves.json',
+            'results/summaries/basis-size-comparison/NiBr2.csv',
+        ]
+        for name in included:
+            path = project / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('{"curves": [{"angle_deg": 0, "amplitude": 0}]}'
+                            if name.endswith('.json') else 'scientific results\n')
+        excluded = [
+            'results/CrI3/se-taylor-v1/run/params/model.pytree/epoch_1/data',
+            'results/CrI3/se-taylor-v1/run/states/state.json',
+            'results/CrI3/se-taylor-v1/run/model/variables.json',
+            'results/CrI3/se-taylor-v1/run/inputs/graph.json',
+            'results/CrI3/se-taylor-v1/run/prediction.npz',
+            'results/CrI3/se-taylor-v1/run/Hamiltonian.h5',
+            'results/CrI3/se-taylor-v1/run/data.npy',
+            'results/CrI3/se-taylor-v1/run/logs/training.txt',
+            'results/CrI3/se-taylor-v1/run/tmp/result.csv',
+            'results/CrI3/se-taylor-v1/run/submit.sh',
+            'results/CrI3/se-taylor-v1/run/graph/metadata.json',
+            'results/CrI3/se-taylor-v1/run/weights.json',
+            'results/CrI3/se-taylor-v1/run/params.csv',
+            'results/CrI3/se-taylor-v1/run/hamiltonian.json',
+            'results/CrI3/se-taylor-v1/run/oversize.csv',
+        ]
+        for name in excluded:
+            path = project / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({'params': [1, 2, 3]}) if name.endswith('weights.json')
+                            else 'x' * (self.settings['max_file_bytes'] + 1) if name.endswith('oversize.csv')
+                            else 'server only\n')
+        payloads, _ = self.task.scan()
+        for name in included:
+            self.assertIn('projects/xdeeph/' + name, payloads)
+        for name in excluded:
+            self.assertNotIn('projects/xdeeph/' + name, payloads)
 
     def test_device_auth_uses_official_client_and_keeps_token_off_output(self):
         service.environment(self.base)

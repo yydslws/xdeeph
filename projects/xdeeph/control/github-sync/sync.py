@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""One-way project metadata mirror; scientific payloads remain on the server."""
+"""Upload project code, documents and small scientific results to GitHub."""
 import argparse
 import collections
 import datetime
@@ -29,6 +29,19 @@ SECRETS = [
     re.compile(rb'https?://[^\s/:]+:[^\s/@]+@'),
     re.compile(rb'''(?i)["']?(?:password|passwd|api_key|access_token|secret_key)["']?\s*[:=]\s*["'][A-Za-z0-9_+/=.-]{16,}["']'''),
 ]
+
+
+def refresh_job_status(workspace):
+    """Refresh control/jobs before a snapshot, without coupling sync to Slurm."""
+    updater = Path(workspace) / 'projects/xdeeph/code/run_management/update_job_status.py'
+    if not updater.is_file():
+        raise RuntimeError(f'job status updater not found: {updater}')
+    spec = importlib.util.spec_from_file_location('xdeeph_job_status', updater)
+    if spec is None or spec.loader is None:
+        raise RuntimeError('unable to load job status updater')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.update_snapshot(Path(workspace) / 'projects/xdeeph')
 
 
 def numeric_payload(value):
@@ -108,11 +121,27 @@ class Sync:
         return (relative.startswith(self.project_prefix() + '/results/summaries/')
                 and path.suffix.lower() in {'.png', '.pdf', '.svg'})
 
+    def per_run_result(self, path):
+        relative = path.relative_to(self.workspace)
+        prefix = Path(self.project_prefix()) / 'results'
+        return (relative.is_relative_to(prefix)
+                and len(relative.relative_to(prefix).parts) >= 4
+                and relative.relative_to(prefix).parts[0] != 'summaries')
+
+    def result_text(self, path):
+        server_data_names = {'weights', 'params', 'parameters', 'states', 'checkpoint',
+                             'optimizer-state', 'training-state', 'hamiltonian',
+                             'predictions', 'prediction', 'graph'}
+        stem = path.stem.lower().replace('_', '-')
+        return (path.suffix.lower() in {'.csv', '.tsv', '.json', '.md', '.txt', '.rst'}
+                and not any(stem == name or stem.startswith(name + '-')
+                            for name in server_data_names))
+
     def generate_assets(self):
         project = self.workspace / self.project_prefix()
         if not project.is_dir() or project.is_symlink():
             return
-        path = project / 'control/assets/inventory.json'
+        path = project / 'control/server-files/index.json'
         data = (json.dumps(_assets.asset_inventory(project, SECRETS), indent=2,
                            sort_keys=True, ensure_ascii=True) + '\n').encode()
         if not path.is_file() or path.read_bytes() != data:
@@ -136,12 +165,14 @@ class Sync:
                     children[:] = []
                     files = [name for name in files if name == 'README.md']
                 if relative_directory == self.project_prefix() + '/results':
-                    children[:] = [name for name in children if name == 'summaries']
                     files = [name for name in files if name == 'README.md']
                 keep = []
                 for name in sorted(children):
                     path = Path(directory) / name
-                    if self.denied(name, directory=True) or path.relative_to(self.workspace).as_posix() in self.settings.get('excluded_paths', []):
+                    job_status_directory = path == self.workspace / self.project_prefix() / 'control/jobs'
+                    # Historical benchmark outputs use models/<run>/ for scalar results.
+                    result_models = name == 'models' and self.per_run_result(path / '_result')
+                    if (self.denied(name, directory=True) and not result_models and not job_status_directory) or path.relative_to(self.workspace).as_posix() in self.settings.get('excluded_paths', []):
                         self.note(path.relative_to(self.workspace), 'protected-or-generated-directory')
                     elif path.is_symlink():
                         yield path
@@ -222,6 +253,13 @@ class Sync:
                 else:
                     links[relative] = target
                 continue
+            result_relative = path.relative_to(self.workspace).as_posix()
+            if (result_relative.startswith(self.project_prefix() + '/results/')
+                    and not result_relative.startswith(self.project_prefix() + '/results/summaries/')
+                    and result_relative != self.project_prefix() + '/results/README.md'):
+                if not self.per_run_result(path) or not self.result_text(path):
+                    self.note(relative, 'not-small-scientific-result')
+                    continue
             if (path.suffix.lower() not in self.settings['text_extensions']
                     and path.name not in self.settings['text_names'] and not self.summary_figure(path)):
                 self.note(relative, 'not-allowlisted-text')
@@ -284,20 +322,24 @@ class Sync:
         save_json(previous_path, manifest)
         atomic(self.repo / 'README.md', (
             '# xDeepH\n\n'
-            'Radial basis capacity, Hamiltonian MAE and fixed-|m| magnetic directional smoothness.\n\n'
+            'Basis Size Comparison: Hamiltonian MAE and fixed-|m| magnetic directional smoothness.\n\n'
+            'Gaussian 96/128/160 and Bessel 12/16/20, compared separately by material and training budget.\n\n'
             'Start with [project README](projects/xdeeph/README.md), '
             '[AGENTS](projects/xdeeph/AGENTS.md), then '
             '[HANDOFF](projects/xdeeph/HANDOFF.md).\n'
             '[Formal method](projects/xdeeph/methods/directional_smoothness/CURRENT.md); '
-            '[active experiment](projects/xdeeph/experiments/capacity-scan-20260929/README.md); '
+            '[current experiment](projects/xdeeph/experiments/basis-size-comparison-20260929/README.md); '
             '[current summaries](projects/xdeeph/results/summaries/README.md).\n'
-            '[Checkpoint registry](projects/xdeeph/control/bindings/checkpoints.json) and '
-            '[generated asset map](projects/xdeeph/control/assets/inventory.json) describe server assets.\n\n'
+            '[Model index](projects/xdeeph/control/mappings/models.json); '
+            '[server file index](projects/xdeeph/control/server-files/index.json).\n'
+            '[Per-run results](projects/xdeeph/results/README.md); '
+            '[summary results](projects/xdeeph/results/summaries/README.md); '
+            '[experiment conclusions](projects/xdeeph/experiments/basis-size-comparison-20260929/results.md).\n\n'
             'Source: /share/lws. One-way snapshots every five minutes when files change.\n'
             'Workspace-relative paths are retained. Original development Git history is not imported.\n'
             'SYNC_MANIFEST.json records file hashes and link targets; links are not followed.\n'
-            'The complete project is scanned for eligible documentation, code and metadata. '
-            'Weights, training states, dataset and raw-result payloads, logs, environments, '
+            'Small per-run CSV/JSON/TXT/Markdown scientific results are uploaded from their existing paths. '
+            'Weights, training states, datasets, Hamiltonian containers, large prediction arrays, logs, environments, '
             'caches, temporary files and credentials remain local.\n'
             'This repository is not a complete model or dataset backup.\n'
             'Make edits on the server; independent remote commits pause automatic uploads.\n'
@@ -348,6 +390,11 @@ class Sync:
         return info['html_url']
 
     def sync(self, local=False):
+        try:
+            refresh_job_status(self.workspace)
+        except Exception as error:
+            # Job status is useful metadata, but it must never block a project snapshot.
+            print(f'Job status refresh skipped: {type(error).__name__}: {error}', file=sys.stderr)
         payloads, manifest = self.scan()
         self.init()
         remote_head = None

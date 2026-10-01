@@ -13,7 +13,7 @@ import numpy as np
 
 from analysis.directional_benchmark_report import write_stability_and_pareto
 from analysis.directional_metric_benchmark import fourier_metrics, local_interpolation_error, local_smoothness_profile
-from evaluation.submit_capacity_benchmark_scores import job_script
+from evaluation.submit_basis_size_benchmark import job_script
 
 
 class NewBenchmarkEvaluationTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class NewBenchmarkEvaluationTests(unittest.TestCase):
         self.assertIn("code/evaluation/directional_benchmark_score.py", script)
         report = job_script(Path("/share/lws/projects/xdeeph/results/test"), material="CrI3")
         self.assertIn("code/analysis/directional_benchmark_report.py", report)
-        self.assertIn("code/analysis/sync_capacity_benchmark.py", report)
+        self.assertIn("code/analysis/build_basis_size_summary.py", report)
 
     def test_fourier_diagnostic_accepts_complex_hamiltonian(self):
         trajectory = np.exp(1j * np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False))[:, None]

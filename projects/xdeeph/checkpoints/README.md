@@ -1,10 +1,11 @@
-# Canonical Retained Checkpoints
+# Official Saved Models
 
-Canonical model path: /share/lws/projects/xdeeph/checkpoints/<material>/<run_id>/model.
-Identity, recorded verification status and unavailable originals are in
-../control/bindings/checkpoints.json, the only checkpoint source of truth.
-Incomplete and historical checkpoints elsewhere stay protected in place.
+Official model path: `checkpoints/<material>/<run_id>/model`.
+The [model index](../control/mappings/models.json) records identity, path,
+availability and previous verification. Incomplete and older checkpoints
+elsewhere stay protected in place.
 
-GitHub exposes the registry and ../control/assets/inventory.json. Parameters,
-optimizer/training states and model payloads remain server-only. The inventory
-does not verify or change identities, relocate weights, or substitute missing models.
+GitHub contains the model index and [server file index](../control/server-files/index.json).
+Parameters, optimizer/training states and large model files stay on the server.
+The file index does not verify models, move weights or replace missing originals
+with other runs. Historical model IDs keep their original names.

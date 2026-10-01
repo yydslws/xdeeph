@@ -10,7 +10,7 @@ import sync
 sync.environment(sync.BASE)
 task = sync.Sync()
 current = json.loads((task.repo / 'SYNC_MANIFEST.json').read_text())
-registry = 'projects/xdeeph/control/bindings/checkpoints.json'
+registry = 'projects/xdeeph/control/mappings/models.json'
 source_digest = hashlib.sha256((task.workspace / registry).read_bytes()).hexdigest()
 baseline = json.loads((task.workspace / 'projects/xdeeph/control/cleanup/structure-20261002.json').read_text())
 source_status = sync.run(['git', '-C', task.workspace / 'projects/xdeeph/code',
@@ -20,10 +20,12 @@ for name, entry in current['files'].items():
     mirror_digest = hashlib.sha256((task.repo / name).read_bytes()).hexdigest()
     if mirror_digest != entry['sha256']:
         failures.append(name)
-protected_components = {'.git', '.codex', 'auth', 'params', 'states', 'model', 'models',
+protected_components = {'.git', '.codex', 'auth', 'params', 'states', 'model',
                         'source-compatible', 'outputs', 'node_modules', 'tmp', 'cache', 'logs'}
 for name in current['files']:
     if set(Path(name).parts) & protected_components:
+        failures.append(name)
+    if 'models' in Path(name).parts and not task.per_run_result(task.workspace / name):
         failures.append(name)
 source_index = task.workspace / 'projects/xdeeph/code/.git/index'
 report = {

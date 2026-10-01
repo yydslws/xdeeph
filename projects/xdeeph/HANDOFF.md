@@ -1,75 +1,69 @@
-# xDeepH Research Handoff
+# xDeepH: Current Work
 
-## Question And Hypothesis
+## What We Study
 
-How does radial basis capacity affect Hamiltonian prediction accuracy and
-fixed-|m| magnetic directional smoothness? Higher capacity may improve MAE but
-weaken directional smoothness, producing an accuracy-smoothness Pareto balance.
-This is a hypothesis, not an established universal trend.
+**Basis Size Comparison** changes radial basis_num and compares Hamiltonian
+validation MAE with magnetic directional smoothness at fixed-|m|.
+Models: **Gaussian 96/128/160; Bessel 12/16/20**, for CrI3 and NiBr2.
+Gaussian configuration value 0 means 128. Materials, short/long training and
+different budgets are compared separately. No current c2/c3/c4/c6 aliases.
 
-Current evidence does not establish a general monotonic relationship:
-Gaussian 160 versus 96 has slightly worse MAE but lower Directional Taylor
-Residual in CrI3 short and NiBr2 short; in NiBr2 long it has better MAE but
-higher residual. **Hypothesis remains open**; capacity-accuracy-smoothness may
-depend on material and training budget. Continue Pareto and within-family
-analysis without assuming a monotonic trend. Full measurements:
-[capacity scan results](experiments/capacity-scan-20260929/results.md).
+The hypothesis is that more basis functions may improve accuracy but reduce
+smoothness. Current evidence does not establish a monotonic trend: Gaussian
+160 versus 96 has slightly worse MAE but lower residual in CrI3 short and NiBr2
+short; NiBr2 long has better MAE but higher residual. The hypothesis remains open.
 
-## Main Experiment And Formal Method
+## Metrics And Results
 
-- Active: experiments/capacity-scan-20260929/experiment.json and its README.
-- Gaussian absolute basis_num: **96 / 128 / 160**; Bessel: **12 / 16 / 20**.
-  Gaussian config sentinel 0 displays as 128; compare each family's reasonable
-  range without requiring equal Gaussian/Bessel sizes. No current c2/c3/c4/c6.
-- Official: **Directional Taylor Residual**, **se-taylor-v1**; fixed |m|,
-  cubic Taylor fit residual, four structures x two tangent directions.
-  Full definition: methods/directional_smoothness/CURRENT.md.
-- Full directional amplitude, onsite/hopping response, derivative consistency,
-  interpolation and PCA are auxiliary. Radial/magnitude response is diagnostic.
-  Formal Pareto uses validation MAE and the directional residual only, with the
-  inclusive 1.20 MAE gate within material/stage/budget.
+Official metric: **Directional Taylor Residual**, `se-taylor-v1`:
+fixed-|m|, cubic Taylor fit, four structures and two tangent directions.
+See [the metric definition](methods/directional_smoothness/CURRENT.md).
+Formal comparison requires **MAE <= 1.20 * best comparable MAE**, within material,
+stage and budget, then the accuracy-smoothness trade-off (Pareto front).
+Directional response, onsite/hopping response, derivative consistency,
+interpolation and PCA are auxiliary. Radial response is diagnostic.
 
-## Current Entrypoints And Assets
+- Per-run results: `results/<material>/<evaluation-method>/<run_id>/`.
+- Summary results: [results/summaries/basis-size-comparison/](results/summaries/basis-size-comparison/).
+- Experiment settings: [experiment.json](experiments/basis-size-comparison-20260929/experiment.json).
+- Scientific conclusions: [results.md](experiments/basis-size-comparison-20260929/results.md).
+- Official saved models and availability: [model index](control/mappings/models.json).
+- Large server-only files: [server file index](control/server-files/index.json).
 
-Use /share/lws/environments/deeph/bin/python and these scripts under code:
+The model index records 96 verified and 10 unavailable identities. Unavailable
+originals remain unavailable. Historical model/run IDs are unchanged; old
+experiment IDs map to the Basis Size Comparison directory.
 
-| Work | Current entrypoint |
+## Current Commands
+
+Python: `/share/lws/environments/deeph/bin/python`. Scripts below are under `code/`.
+
+| Work | Script |
 | --- | --- |
-| Capacity training / long validation | training/submit_capacity_scan.py / training/submit_capacity_scan_long.py |
-| Formal capacity evaluation | evaluation/submit_capacity_smoothness.py |
-| Frozen gated evaluation | evaluation/v3_gated_evaluation.py |
-| Auxiliary directional benchmark | lifecycle/experiment_lifecycle.py run-directional-benchmark |
-| Reconcile / gate / generated summary | lifecycle/experiment_lifecycle.py |
-| Capacity results / Pareto / figures | analysis/sync_capacity_benchmark.py / analysis/analyze_capacity_pareto.py |
+| Short training | training/submit_basis_size_training.py |
+| Long training | training/submit_basis_size_long_training.py |
+| Prepare formal evaluation | evaluation/prepare_basis_size_evaluation.py |
+| Submit smoothness evaluation | evaluation/submit_basis_size_smoothness.py |
+| MAE-filtered evaluation with fixed settings | evaluation/v3_gated_evaluation.py |
+| Update job status / apply MAE filter / build summary | run_management/experiment_manager.py |
+| Build basis size tables and figures | analysis/build_basis_size_summary.py |
+| Compare accuracy and smoothness | analysis/analyze_accuracy_smoothness_tradeoff.py |
 
-Canonical models: checkpoints/<material>/<run_id>/model; verified identities in
-control/bindings/checkpoints.json. Training sites: runs/<material>/<run_id>/;
-historical runs-v3/runs/retries remain in place. Raw results:
-results/<material>/se-taylor-v1/<run_id>/; auxiliary outputs use their own protocol
-directory. Generated tables: results/summaries/. Scientific findings:
-experiments/capacity-scan-20260929/results.md.
-The [registry](control/bindings/checkpoints.json) currently records 96 verified
-and 10 unavailable identities; unavailable originals remain unavailable.
-[Asset map](control/assets/inventory.json) describes server-only payloads.
-GitHub includes project metadata, not weights, datasets, raw payloads or logs.
+Official models: `checkpoints/<material>/<run_id>/model`.
+Training outputs: `runs/<material>/<run_id>/outputs/`.
+Job records and mappings: `control/`. Scientific interpretation: `experiments/`.
+Small per-run results are uploaded directly from `results/`, without another
+result directory. Weights, large arrays, inputs, caches and logs stay on the server.
 
-## Limits, History And Next Actions
+## Missing Evidence And Next Steps
 
-Gaussian 128 coverage/evidence must be checked before declaring the scan complete.
-NiBr2 short Bessel candidates fail the recorded accuracy gate; missing metrics
-are not zero. Materials and short/long budgets cannot be pooled.
-Seven original CrI3 short-rerun models remain unavailable; already authorized
-cri3-short-retrain-20261001 runs are independent new models, never replacements.
-Some NiBr2 recovered models lack original logs and retain frozen MAE evidence.
+Check Gaussian 128 availability and training evidence before calling the
+comparison complete. NiBr2 short Bessel candidates fail the recorded MAE filter.
+Seven original CrI3 short-rerun models are unavailable; the authorized
+`cri3-short-retrain-20261001` runs are independent new models. Some recovered
+NiBr2 models lack original logs and retain their previously recorded MAE evidence.
 
-Backbone sweep, old basis sweep, long comparison and old smoothness experiments
-remain in experiments as historical records. Retired source is recovered from
-Git history, not implementation snapshots. code/compat is forwarding only;
-code/legacy/README.md is the historical index. Audit/test/job evidence:
-control/restructure/ and control/cleanup/. Existing historical execution bundles
-are retained; new machine execution state belongs in control.
-
-Next: resume available checkpoint evaluation; resolve Gaussian 128 availability;
-rebuild summaries; interpret within-family and comparable-budget Pareto behavior
-with the stated coverage/quality limits. Update this handoff only on an explicit
-user request, not automatically after routine tasks.
+Next: continue evaluating available models, resolve Gaussian 128 availability,
+rebuild summary results and interpret comparable material/stage/budget groups.
+Older backbone and basis experiments stay in `experiments/` as history.
+Update this file only when the user explicitly requests it.

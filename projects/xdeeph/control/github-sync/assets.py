@@ -1,4 +1,4 @@
-"""Lightweight asset map derived from filesystem metadata and canonical bindings."""
+"""List server research files using filesystem metadata and the model index."""
 
 import json
 import os
@@ -52,7 +52,7 @@ def measure(path, secret_patterns):
 
 def asset_inventory(project, secret_patterns=()):
     project = Path(project)
-    registry_path = project / 'control/bindings/checkpoints.json'
+    registry_path = project / 'control/mappings/models.json'
     registry = json.loads(registry_path.read_text()) if registry_path.is_file() else {'models': {}}
     models = registry.get('models', {})
     entries, measurements = {}, {}
@@ -65,7 +65,7 @@ def asset_inventory(project, secret_patterns=()):
                 if part == material or part == material + '-graph'), None)
         row = {'relative_path': relative, 'category': category, 'kind': 'directory',
                'identity_status': identity_status, 'payload_synced': False,
-               'reason': 'server asset; GitHub contains metadata only', **identity}
+               'reason': 'large files stay on the server; small per-run results may be on GitHub', **identity}
         if path.is_symlink():
             target = os.readlink(path)
             if any(p.search(target.encode()) for p in secret_patterns):
@@ -144,7 +144,7 @@ def asset_inventory(project, secret_patterns=()):
                 registry_status=status, identity=key)
 
     return {'schema_version': 'xdeeph-project-assets-v1', 'project_root': str(project),
-            'source_of_truth': 'filesystem metadata and control/bindings/checkpoints.json; this map is generated',
+            'source_of_truth': 'filesystem metadata and control/mappings/models.json; this index is built automatically',
             'size_convention': 'logical bytes; nested rows may overlap and must not be summed',
             'structure': sorted(p.name for p in project.iterdir() if not omitted(p.name)),
             'checkpoint_identities': identities, 'assets': [entries[k] for k in sorted(entries)]}

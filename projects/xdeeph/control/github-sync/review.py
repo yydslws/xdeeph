@@ -29,13 +29,14 @@ for name, (data, executable) in sorted(files.items()):
         entry['rows'] = max(0, len(rows) - 1)
     if (name.startswith('projects/xdeeph/results/')
             and not name.startswith('projects/xdeeph/results/summaries/')
-            and name != 'projects/xdeeph/results/README.md'):
+            and name != 'projects/xdeeph/results/README.md'
+            and not (task.per_run_result(task.workspace / name) and task.result_text(task.workspace / name))):
         issues.append({'path': name, 'reason': 'unapproved-result-path'})
     review.append(entry)
 report = {'time': sync.stamp(), 'files': len(files), 'bytes': sum(len(data) for data, _ in files.values()),
           'types': dict(collections.Counter(Path(name).suffix for name in files)),
           'issues': issues, 'entries': review, 'excluded': task.counts,
-          'result_scope': 'Canonical results/summaries metadata and bounded generated figures; raw payloads remain local',
+          'result_scope': 'Per-run CSV/JSON/TXT/MD results and summary tables/figures; weights and large arrays stay on the server',
           'original_broad_mirror_preserved_locally': True,
           'uploaded_history': 'Existing repository-reviewed history retained'}
 sync.save_json(sync.BASE / 'upload-review.json', report)

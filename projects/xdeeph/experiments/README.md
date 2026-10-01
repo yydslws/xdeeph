@@ -1,13 +1,18 @@
-# Scientific Experiments
+# Experiments
 
-Active main experiment: [capacity-scan-20260929](capacity-scan-20260929/README.md).
-Scientific definitions are experiment.json, README, manifest, frozen scientific
-plans and results.md. The formal method is
-[Directional Taylor Residual](../methods/directional_smoothness/CURRENT.md).
-Current generated summaries live only in [results/summaries](../results/summaries/README.md).
+Current main experiment: [Basis Size Comparison](basis-size-comparison-20260929/README.md).
+It compares Gaussian 96/128/160 and Bessel 12/16/20 using Hamiltonian MAE and
+Directional Taylor Residual. The mathematical definition is
+[here](../methods/directional_smoothness/CURRENT.md).
 
-New job state, submissions, bindings, execution/reconcile state and locks belong
-in ../control, not experiment definitions. Existing supporting campaigns such
-as v3-gated-evaluation-20261001 and all-trained-evaluation-20261001 retain their
-historical execution bundles in place; this is not a template for new experiments.
-Campaign-local summary files are historical snapshots, not current project entrypoints.
+Each experiment contains its settings in experiment.json, fixed run plans
+and scientific conclusions in results.md. Combined tables are in
+[results/summaries/](../results/summaries/README.md); individual model results
+are in `results/<material>/<evaluation-method>/<run_id>/`.
+
+New submissions, job status updates, mappings and locks belong in `../control/`.
+Existing supporting evaluations keep historical IDs and job records.
+Their local summary files describe those evaluations; current project
+summary tables are under `results/summaries/`.
+Old capacity-scan IDs map to the current directory through
+`control/mappings/experiment-id-aliases.json`. There is one experiment definition.

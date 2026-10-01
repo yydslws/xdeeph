@@ -1,72 +1,73 @@
 # Runtime And Submission Rules
 
 Read /share/lws/AGENTS.md, project AGENTS.md and HANDOFF.md before operating.
-HANDOFF and experiments identify current work; methods/directional_smoothness/CURRENT.md
-identifies the formal method. This file is stable runtime policy, not a progress log.
+HANDOFF and experiments describe current work. The formal method is
+methods/directional_smoothness/CURRENT.md.
 
 ## Server And Paths
 
-- Runtime truth is papp, accessible with ssh papp-gpu-bz. Local review mirrors
-  are not runtime authorities. Prefer /share/lws/projects/xdeeph paths to aliases.
-- Python: /share/lws/environments/deeph/bin/python; DeepH:
-  /share/lws/environments/deeph/bin/deeph (deepx 1.3.2, Python 3.12.12).
-  Never use DeepH-pack-v2 for v3 checkpoints or fall back to /home runtimes.
-- Code responsibilities: training, evaluation, lifecycle, analysis, common.
-  Unified current tests: tests. compat contains forwarding wrappers only;
-  legacy contains historical documentation only, with recovery through Git.
-- New training sites: runs/<material>/<run_id>/outputs; existing runs-v3, runs
-  and retries stay protected in place. Retained models: checkpoints, with
-  identities in control/bindings/checkpoints.json. Evaluation uses those bindings.
-- Scientific definitions: experiments. Machine run state: control/runs; locks,
-  reconcile and bindings: control. Raw results: results/<material>/<protocol>/<run_id>/.
-  Generated summaries: results/summaries. Interpretation: experiment/results.md.
-- ~/workdir/xDeepH and /share/lws/xDeepH are compatibility aliases. They do not
-  establish current pipeline or model identity. code/CrI3 and code/NiBr2 are
-  historical asset/index compatibility paths, not current implementations.
+The runtime server is papp (ssh papp-gpu-bz). Local mirrors are for review.
+Use /share/lws/projects/xdeeph rather than historical path aliases.
+Python: /share/lws/environments/deeph/bin/python.
+DeepH: /share/lws/environments/deeph/bin/deeph (deepx 1.3.2, Python 3.12.12).
+Never use DeepH-pack-v2 for v3 checkpoints or fall back to /home runtimes.
+
+Current code folders: training, evaluation, run_management, analysis, common, tests.
+Old capacity-named scripts and lifecycle/experiment_lifecycle.py only forward;
+compat holds other forwards and legacy describes retired code. Do not duplicate code.
+New training outputs: runs/<material>/<run_id>/outputs.
+Official saved models: checkpoints/<material>/<run_id>/model.
+Model IDs and availability: control/mappings/models.json.
+Historical runs-v3, runs and retries stay protected in place.
+
+Experiment settings and conclusions: experiments/.
+Run records: control/runs/. Submissions, job status updates, mappings and locks: control/.
+Per-run results: results/<material>/<evaluation-method>/<run_id>/.
+Summary results: results/summaries/.
+~/workdir/xDeepH and /share/lws/xDeepH are old links, not current experiment records.
+code/CrI3 and code/NiBr2 link to historical research files.
 
 ## Slurm And Storage
 
-- Explicitly request --partition=gpu, --nodelist=qdd10nb24a10g1 and normally
-  --gres=gpu:1. These are project policy, not a restriction on the whole cluster.
+- Request --partition=gpu, --nodelist=qdd10nb24a10g1 and normally --gres=gpu:1.
+  These are project requirements, not restrictions on the whole cluster.
 - Logs: /share/lws/slurm/%x-%j.out and %x-%j.err. No GPU inference on login nodes.
-- Work, outputs, checkpoints, caches and temp files stay under /share/lws.
-  Set TMPDIR/TMP/TEMP to project tmp; set XDG_CACHE_HOME, MPLCONFIGDIR,
-  JAX_COMPILATION_CACHE_DIR and PYTHONPYCACHEPREFIX to independent directories
-  beneath tmp. Never change HOME. No /tmp or /home project working files.
-- Check actual work/output/temp/log filesystems. Root-partition fullness alone
-  must not veto a /share task; retain actual scheduler errors.
-- Inspect generated script and DeepH dry-run, then sbatch --test-only before
-  submission. Check partition, node, GPU and all output paths.
-- Before submitting, compare material, basis/effective size, backbone, seed,
-  optimizer, network settings and budget with active/completed runs. Reuse
-  existing work. Retry only documented failed/cancelled or explicitly new runs.
+- Work, outputs, checkpoints, caches and temporary files stay under /share/lws.
+  Set TMPDIR/TMP/TEMP to project tmp. Set XDG_CACHE_HOME, MPLCONFIGDIR,
+  JAX_COMPILATION_CACHE_DIR and PYTHONPYCACHEPREFIX to separate directories
+  beneath tmp. Never change HOME. No project working files under /tmp or /home.
+- Check actual work/output/temp/log filesystems. Root filesystem fullness alone
+  must not block a /share task; keep actual scheduler errors.
+- Inspect the submission script and DeepH dry-run, then sbatch --test-only before
+  submission. Check partition, node, GPU and every output path.
+- Before submitting, compare material, basis size, backbone, seed, optimizer,
+  network settings and budget with existing completed or running/queued runs.
+  Reuse existing work. Retry only recorded failed/cancelled or explicitly new runs.
 - Queue absence is not failure when accounting is unavailable. Keep submission
-  history and completed stages. Do not infer new-run authorization from migration.
+  history and completed stages. Moving files does not authorize new training.
 
-## Basis And Asset Protection
+## Basis Sizes And Research Files
 
-- Use absolute Gaussian/Bessel basis_num and IDs such as basis-gaussian-n96.
-  Never introduce current c2/c3/c4/c6 aliases. Existing historical IDs stay facts.
-- Gaussian 0 is the default sentinel for effective 128: display 128 and treat
-  explicit 128 as identical for duplicate checks. Family size grids need not match.
-- Weights, incomplete checkpoints, states, config, variables, split, logs,
-  provenance, registries and unique inputs/results are persistent user data.
-  Disk space, parent directory or extension does not authorize deleting them.
-- Promotion: independent copy, full hashes/identity and load check, then execution
-  reference update. Preserve originals. No in-place edits of retained models or
-  configuration; runtime adaptation is an independent working copy.
-- Follow the project's cleanup gate for separately authorized cleanup. This
-  restructure never deletes training, checkpoint or original research evidence.
+Use absolute Gaussian/Bessel basis_num and IDs such as basis-gaussian-n96.
+No new c2/c3/c4/c6 aliases. Historical IDs remain unchanged.
+Gaussian 0 means effective 128; display 128 and compare it as equal to explicit 128.
+Gaussian and Bessel size grids need not match.
 
-## Useful Read-Only Commands
+Weights, incomplete checkpoints, states, config, variables, splits, logs, history,
+model lists and unique inputs/results are persistent user data. Directory name,
+extension or storage pressure does not authorize deletion.
+Moving a model requires independent copy, full file/hash and identity checks,
+successful loading, then reference updates. Preserve originals. Never edit saved
+weights/configuration in place; use independent working copies.
+Follow the project cleanup rules for separately authorized cleanup.
 
-Use squeue -u lws, sacct -u lws, scontrol show job -o <JOBID>, and read the exact
-recorded Slurm stdout/stderr. Check the recorded run/site and canonical registry;
-do not search for another model to replace an unavailable identity.
+## Read-Only Checks And Tests
 
-## Current Test Command
+Use squeue -u lws, sacct -u lws, scontrol show job -o <JOBID> and the recorded
+Slurm logs. Check the recorded training site and model index. Do not substitute
+another model for an unavailable original.
 
-From code, with caches/temp configured under project tmp:
+From code, with temporary files/caches below project tmp:
 python -B -m unittest discover -s tests -t .
-Retired implementations and tests are recoverable through Git history; do not
-create copied source archives or implementation snapshots.
+
+Recover retired code/tests from Git history rather than copied implementation folders.

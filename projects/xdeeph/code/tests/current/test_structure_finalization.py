@@ -12,7 +12,7 @@ class StructureFinalizationTests(unittest.TestCase):
         self.assertFalse(list(CODE.glob('*.py')))
         for name in ('control', 'smoothness-v3', 'se-pilot', 'legacy/implementation-snapshots'):
             self.assertFalse((CODE / name).exists(), name)
-        for name in ('training', 'evaluation', 'lifecycle', 'analysis', 'common'):
+        for name in ('training', 'evaluation', 'run_management', 'analysis', 'common'):
             for path in (CODE / name).rglob('*.py'):
                 text = path.read_text()
                 self.assertNotIn('implementation-snapshots', text, str(path))

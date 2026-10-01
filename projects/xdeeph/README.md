@@ -1,51 +1,63 @@
 # xDeepH
 
-Study how neural Hamiltonian model capacity affects prediction accuracy and
-magnetic directional smoothness. The current direction is radial basis capacity
-and the accuracy-smoothness Pareto balance at fixed magnetic moment magnitude.
+## Basis Size Comparison
 
-## Start Here
+We compare radial basis sizes in neural Hamiltonian models: **Gaussian
+96/128/160 and Bessel 12/16/20**, for CrI3 and NiBr2. We measure Hamiltonian
+validation MAE and magnetic directional smoothness at fixed-|m|.
+Gaussian configuration value 0 means effective basis size 128.
 
-Read [AGENTS.md](AGENTS.md), then [HANDOFF.md](HANDOFF.md). Current commands and
-research state are in HANDOFF. The official method is
-[CURRENT.md](methods/directional_smoothness/CURRENT.md).
+The hypothesis is that more basis functions may improve accuracy but reduce
+smoothness. Present evidence varies with material and training budget; the
+hypothesis remains open. Materials, short/long training and budgets are compared
+separately. Read [AGENTS](AGENTS.md), then [HANDOFF](HANDOFF.md) for current work.
+The official metric is [Directional Taylor Residual](methods/directional_smoothness/CURRENT.md),
+protocol `se-taylor-v1`. Formal comparison requires
+**MAE <= 1.20 * best comparable MAE**, within material, stage and budget.
+The accuracy-smoothness trade-off (Pareto front) uses MAE and this residual.
+Directional response, derivative checks, interpolation and PCA are auxiliary;
+radial response is diagnostic.
 
-| Directory | Responsibility |
+## Read The Results
+
+| Results | Location | Contents |
+| --- | --- | --- |
+| Per-run results | [results/](results/README.md): `<material>/<evaluation-method>/<run_id>/` | Individual measurements, including structure/direction details |
+| Summary results | [results/summaries/](results/summaries/README.md) | Combined comparison tables and figures |
+| Experiment conclusions | [experiment results.md](experiments/basis-size-comparison-20260929/results.md) | Scientific interpretation and remaining questions |
+
+See the [experiment README](experiments/basis-size-comparison-20260929/README.md)
+and [Basis Size Comparison summary](results/summaries/basis-size-comparison/).
+Small per-run CSV/JSON/TXT/Markdown files are on GitHub, so readers can check
+combined tables against individual measurements. Missing results are unavailable,
+not zero. Some historical evaluations put multiple models in one table; select
+the model_id before recomputing statistics.
+
+## Project Files
+
+| Directory | Contents |
 | --- | --- |
-| methods | Formal methods and archived protocols |
-| experiments | Scientific definitions, frozen plans and interpretation |
-| code | training, evaluation, lifecycle, analysis, common, tests; compat forwards only |
-| configs | Shared configuration and historical naming mappings |
-| runs | Training sites, including protected historical outputs |
-| checkpoints | Verified canonical retained model assets |
-| results | Raw evaluation outputs and generated summaries |
-| datasets | Data references; large datasets remain in place |
-| control | Run state, bindings, executions, locks, sync and historical evidence |
-| tmp | Working files; existing scientific assets remain protected |
-| legacy | Retained historical paths and assets |
+| methods | Metric definitions and older protocols |
+| experiments | Experiment settings, fixed run plans and conclusions |
+| code | Training, evaluation, run management, analysis and tests |
+| configs | Shared settings and historical name mappings |
+| runs | Training files and outputs |
+| checkpoints | Official saved models |
+| results | Per-run results and combined tables |
+| datasets | Dataset locations and split references |
+| control | Model/path mappings, job status, submissions and GitHub sync |
+| tmp | Working files; existing research data remains protected |
+| legacy | Older paths and research files |
 
-## Current Research And Results
+The [model index](control/mappings/models.json) lists IDs, official saved paths
+and availability. Official models are in `checkpoints/<material>/<run_id>/model`;
+training outputs stay in `runs/`. The
+[server file index](control/server-files/index.json) describes large research
+files and their locations; it does not verify models.
 
-The active experiment is [capacity-scan-20260929](experiments/capacity-scan-20260929/README.md).
-The capacity-accuracy-smoothness hypothesis remains open: the observed trend
-depends on material and training budget. See its [scientific results](experiments/capacity-scan-20260929/results.md).
-The only current generated summary root is [results/summaries](results/summaries/README.md).
-Older campaign summaries and completed_models_summary.csv are historical evidence.
-
-## Server Assets And GitHub
-
-[Canonical checkpoint bindings](control/bindings/checkpoints.json) record model
-identity, availability and retained server paths. [Generated asset inventory](control/assets/inventory.json)
-maps runs, checkpoints, datasets and raw results using filesystem metadata;
-it is not a second source of truth. [Dataset references](datasets/README.md)
-describe the graph sources and frozen splits.
-
-GitHub contains the project documents, scientific definitions, current code,
-configuration, public machine metadata and current summaries, including small
-generated figures. Weights, training states, datasets, raw large outputs and logs
-remain on the server. Credentials, caches, tmp and environments are excluded.
-See [sync scope](control/github-sync/README.md). Historical asset locations and
-symlink aliases remain protected in place; they do not identify current code.
-The project .ignore keeps tool-owned local mirrors, historical evidence copies
-and payload trees out of default code searches. It does not change sync scope
-or remove assets; the asset inventory describes the excluded scientific data.
+Weights, optimizer states, datasets, Hamiltonian matrix containers, prediction
+arrays and logs stay on the server. GitHub contains code, documents, public job
+records, small per-run results and summary results, including small figures.
+See [GitHub sync](control/github-sync/README.md) and [datasets](datasets/README.md).
+Historical model/run IDs and scientific records keep their names. Old entrypoints
+and path links support submitted jobs without duplicating code.

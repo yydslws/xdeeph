@@ -28,7 +28,7 @@ class AssetMapTests(unittest.TestCase):
         self.file('checkpoints/CrI3/run/model/states/epoch_1.pytree', b'states')
         self.file('runs/CrI3/run/outputs/model.bin', b'run-data')
         self.file('results/CrI3/se-taylor-v1/run/pred.h5', b'results')
-        self.file('control/bindings/checkpoints.json', json.dumps({'models': {
+        self.file('control/mappings/models.json', json.dumps({'models': {
             'CrI3/run': {'material': 'CrI3', 'run_id': 'run', 'model_path': str(weight.parents[1]),
                          'canonical_target': str(weight.parents[2]), 'status': 'verified'},
             'CrI3/missing': {'material': 'CrI3', 'run_id': 'missing', 'status': 'unavailable',

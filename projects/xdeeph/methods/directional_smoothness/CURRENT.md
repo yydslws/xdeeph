@@ -17,8 +17,8 @@ Frobenius norm of the response plus epsilon=1e-12. Aggregate eight tangent score
 by arithmetic mean on full-canonical edges. Lower residual is smoother;
 response amplitude is not a lower-is-better objective.
 
-- CrI3: retained chord multipliers 0.1/0.25/0.5 scaled by the recorded training
-  moment standard deviation. Preserve each frozen manifest.
+- CrI3: saved chord multipliers 0.1/0.25/0.5 scaled by the recorded training
+  moment standard deviation. Preserve each fixed run plan.
 - NiBr2: signed rotations +/-5/10/20 degrees, fixed |m|. Radial steps retain
   0.1/0.25/0.5 only for diagnostics.
 - Identical-input zero repeats check numerical consistency. SNR < 10 marks
@@ -29,22 +29,22 @@ response amplitude is not a lower-is-better objective.
 
 ## Comparison And Auxiliary Analysis
 
-The inclusive accuracy gate is MAE <= 1.20 * best comparable completed MAE.
-Compare material, stage and scheduler budget separately. Current capacity
-membership comes from the active experiment. Formal Pareto has two objectives
+The inclusive MAE filter is MAE <= 1.20 * best comparable completed MAE.
+Compare material, stage and scheduler budget separately. Current basis size
+membership comes from the current experiment. Formal accuracy-smoothness trade-off (Pareto front) has two objectives
 only: validation MAE and mean Directional Taylor Residual.
 
 Auxiliary: full directional amplitude, onsite/hopping decomposition, derivative
 consistency, interpolation error, PCA trajectories and Fourier diagnostics.
 Radial/magnitude residual and magnetic response gain are diagnostic only.
-None enters formal Pareto ranking. Legacy multi-objective exploratory rankings
+None enters formal trade-off. Legacy multi-objective exploratory rankings
 remain historical auxiliary results.
 
 ## Implementation And History
 
-Current implementation: code/evaluation/smoothness/{inputs,infer,metrics,score}.py.
-Capacity orchestration: code/evaluation/submit_capacity_smoothness.py.
-Frozen evaluation: code/evaluation/v3_gated_evaluation.py. The mathematical
-definition and frozen inputs are unchanged by structural migration. archive/
+Current code: code/evaluation/smoothness/{inputs,infer,metrics,score}.py.
+Basis size evaluation submission: code/evaluation/submit_basis_size_smoothness.py.
+Fixed evaluation setup: code/evaluation/v3_gated_evaluation.py. The mathematical
+definition and fixed evaluation inputs are unchanged by structural migration. archive/
 preserves earlier SE definitions, NiBr2 documents and metric explorations;
 those are not independent current authorities.
