@@ -81,6 +81,11 @@ def verify(mirror):
         errors.append('Incomplete asset categories')
     if not all(row['payload_synced'] is False for row in inventory['assets']):
         errors.append('Asset map incorrectly labels uploaded payloads')
+    for row in inventory['assets']:
+        if row['relative_path'] in {'datasets/CrI3-graph', 'datasets/NiBr2-graph'}:
+            expected = Path(row['relative_path']).name.removesuffix('-graph')
+            if row.get('material') != expected:
+                errors.append('Known dataset material missing: ' + row['relative_path'])
     answers = {
         'question': 'radial basis capacity -> Hamiltonian MAE -> fixed-|m| directional smoothness -> Pareto balance',
         'hypothesis': 'Higher capacity may improve MAE but weaken directional smoothness; remains open',
