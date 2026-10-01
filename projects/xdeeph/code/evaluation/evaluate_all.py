@@ -25,7 +25,6 @@ PROJECT = Path("/share/lws/projects/xdeeph")
 CAMPAIGN = PROJECT / "experiments/all-trained-evaluation-20261001"
 PYTHON = "/share/lws/environments/deeph/bin/python"
 TOOLS = PROJECT / "code/evaluation/smoothness"
-sys.path.insert(0, str(PROJECT / "code"))
 
 
 def read_json(path, default=None):
@@ -214,7 +213,38 @@ def historical_evaluations(material, source_manifest):
 
 
 def model_root(record):
-    return CAMPAIGN / record["material"] / "models" / record["model_id"]
+    bindings = read_json(PROJECT / "control/bindings/evaluation-paths.json", {})
+    key = str(CAMPAIGN) + "#" + record["material"] + "/" + record["model_id"]
+    return Path(bindings.get("models", {}).get(key, str(CAMPAIGN / record["material"] / "models" / record["model_id"])))
+
+
+def machine_root():
+    root = PROJECT / "control/evaluations" / CAMPAIGN.name
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def state_root(record):
+    root = machine_root() / record["material"] / record["model_id"]
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def summary_root():
+    root = PROJECT / "results/summaries" / CAMPAIGN.name
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def execution_record(record):
+    registry = read_json(PROJECT / "control/bindings/checkpoints.json", {})
+    key = record["material"] + "/" + record["model_id"]
+    binding = registry.get("models", {}).get(key, {})
+    if binding.get("status") != "verified":
+        raise RuntimeError(f"Checkpoint identity not verified/available: {key}")
+    if binding["checkpoint_epoch"] != record["checkpoint_epoch"]:
+        raise RuntimeError(f"Frozen paired epoch changed: {key}")
+    return {**record, "model_path": binding["model_path"], "checkpoint_sha256": binding["checkpoint_sha256"]}
 
 
 def prepare_model(record, source_manifest):
@@ -237,6 +267,10 @@ def prepare_model(record, source_manifest):
 
 def plan():
     from evaluation.capacity_metrics import formal_summary
+    if (CAMPAIGN / "plan.json").is_file():
+        print("Existing frozen plan retained")
+        report()
+        return len(read_json(CAMPAIGN / "tasks.json", []))
     queue = subprocess.run(["squeue", "-u", "lws", "-h", "-o", "%j"], check=True, capture_output=True, text=True).stdout
     if "all-trained-eval" in queue:
         raise RuntimeError("Cannot replace the frozen task list while its evaluation array is active")
@@ -331,15 +365,16 @@ def inference_configs(record):
 
 def validate():
     checks = []
-    for record in read_json(CAMPAIGN / "tasks.json"):
+    for frozen_record in read_json(CAMPAIGN / "tasks.json"):
+        record = execution_record(frozen_record)
         if record["status"] == "reused":
             continue
         configs = inference_configs(record)
         response = subprocess.run(["/share/lws/environments/deeph/bin/deeph", "infer", "--dry-run", str(configs["zero"])], capture_output=True, text=True)
-        log = model_root(record) / "inference-preflight.log"
+        log = state_root(record) / "inference-preflight.log"
         log.write_text(response.stdout + response.stderr)
         checks.append({"model_id": record["model_id"], "returncode": response.returncode, "log": str(log)})
-        write_json(CAMPAIGN / "inference-preflight.json", checks)
+        write_json(machine_root() / "inference-preflight.json", checks)
         if response.returncode:
             raise RuntimeError(f"Inference dry-run failed for {record['model_id']}: {log}")
         print("validated", record["model_id"], flush=True)
@@ -348,13 +383,16 @@ def validate():
 def evaluate(index):
     from evaluation.capacity_metrics import formal_summary
     from lifecycle.experiment_lifecycle import capacity_storage_preflight
-    record = read_json(CAMPAIGN / "tasks.json")[index]
+    record = execution_record(read_json(CAMPAIGN / "tasks.json")[index])
+    from evaluation.v3_gated_evaluation import checkpoint_digest
+    if checkpoint_digest(Path(record["model_path"]), record["checkpoint_epoch"]) != record["checkpoint_sha256"]:
+        raise RuntimeError("Retained checkpoint identity changed")
     root = model_root(record)
-    status = read_json(root / "status.json", {})
+    status = read_json(state_root(record) / "status.json", {})
     if status.get("status") == "completed":
         return
     preflight = capacity_storage_preflight(PROJECT)
-    write_json(root / "preflight.json", preflight)
+    write_json(state_root(record) / "preflight.json", preflight)
     if not preflight["submit_allowed"]:
         raise RuntimeError("Shared filesystem storage preflight failed")
     try:
@@ -371,7 +409,7 @@ def evaluate(index):
                 directory = root / "jobs" / record["model_id"] / profile
                 if not control.complete_outputs(root, record["model_id"], profile):
                     with (directory / "inference.log").open("a") as log:
-                        subprocess.run([PYTHON, str(PROJECT / "code/capacity_infer_runtime.py"), str(configs[profile])], check=True, stdout=log, stderr=subprocess.STDOUT)
+                        subprocess.run([PYTHON, str(PROJECT / "code/evaluation/capacity_infer_runtime.py"), str(configs[profile])], check=True, stdout=log, stderr=subprocess.STDOUT)
                 if profile == "zero":
                     score.evaluate_zero(record["material"], record["model_id"])
             score.evaluate(record["material"], record["model_id"], accuracy_tolerance=0.20)
@@ -382,11 +420,11 @@ def evaluate(index):
             curves, response = response_curves(record, root, score)
         write_json(root / "directional-response.json", {"sampling": "formal tangent perturbations at fixed magnetic magnitude",
                                                        "curves": curves, "summary": response})
-        write_json(root / "status.json", {"status": "completed", "reused_formal": record["status"] == "reused",
+        write_json(state_root(record) / "status.json", {"status": "completed", "reused_formal": record["status"] == "reused",
                                           "evaluation_root": record["evaluation_root"], "evaluation_model_id": record["evaluation_model_id"],
                                           "taylor": taylor, "response": response})
     except Exception as error:
-        write_json(root / "status.json", {"status": "failed", "error": str(error)})
+        write_json(state_root(record) / "status.json", {"status": "failed", "error": str(error)})
         raise
 
 
@@ -396,7 +434,7 @@ def report():
     result = []
     for record in plan["records"]:
         row = dict(record)
-        row.update(read_json(model_root(record) / "status.json", {}))
+        row.update(read_json(state_root(record) / "status.json", {}))
         if row.get("taylor", {}).get("mean") is not None and row["status"] != "completed":
             row["formal_status"] = "reused"
         elif row["status"] == "completed":
@@ -414,11 +452,11 @@ def report():
         for row in group:
             row.update(best_mae=best, accuracy_gate=best * 1.20 if best is not None else None,
                        accuracy_gate_pass=row["validation_mae"] <= best * 1.20 if best is not None and row["validation_mae"] is not None else None)
-    write_json(CAMPAIGN / "summary.json", {"records": result, "excluded": plan["excluded"],
+    write_json(summary_root() / "summary.json", {"records": result, "excluded": plan["excluded"],
                                           "counts": {m: dict(Counter(r["status"] for r in result if r["material"] == m)) for m in ("CrI3", "NiBr2")},
                                           "ranking": "No global ranking; stratify by material, stage, budget, source and controlled configuration."})
-    write_csv(CAMPAIGN / "summary.csv", result)
-    write_csv(CAMPAIGN / "historical-observations.csv", plan["historical_observations"])
+    write_csv(summary_root() / "summary.csv", result)
+    write_csv(summary_root() / "historical-observations.csv", plan["historical_observations"])
     lines = ["# All trained checkpoint evaluation", "", "Every completed checkpoint is eligible for measurement, regardless of accuracy gate.",
              "Formal metric: unchanged se-taylor-v1. Materials and protocols are analyzed separately.",
              "Response amplitudes use the existing fixed-magnitude tangent samples; they are diagnostic, not an objective.", "",
@@ -430,8 +468,8 @@ def report():
         lines.append(f"| {material} | {len(subset)} | {available} | {response} | {len(subset)-response} |")
     lines.extend(["", "## Models", "", "| Material | Model | Basis | Budget | Validation MAE | Formal evaluation |", "|---|---|---|---:|---:|---|"])
     lines.extend(f"| {r['material']} | {r['model_id']} | {r['basis_type']} {r['absolute_basis_num']} | {r['budget']} | {r['validation_mae']} | {r['formal_status']} |" for r in result)
-    (CAMPAIGN / "summary.md").write_text("\n".join(lines) + "\n")
-    print(json.dumps(read_json(CAMPAIGN / "summary.json")["counts"]))
+    (summary_root() / "summary.md").write_text("\n".join(lines) + "\n")
+    print(json.dumps(read_json(summary_root() / "summary.json")["counts"]))
 
 
 def submit():
@@ -439,7 +477,7 @@ def submit():
     tasks = read_json(CAMPAIGN / "tasks.json")
     if not tasks:
         return
-    checked_inference = read_json(CAMPAIGN / "inference-preflight.json", [])
+    checked_inference = read_json(machine_root() / "inference-preflight.json", [])
     expected = {r["model_id"] for r in tasks if r["status"] != "reused"}
     passed = {r["model_id"] for r in checked_inference if r["returncode"] == 0}
     if not expected <= passed:
@@ -449,16 +487,16 @@ def submit():
         print("Existing all-trained-eval array reused")
         return
     preflight = capacity_storage_preflight(PROJECT)
-    write_json(CAMPAIGN / "preflight.json", preflight)
+    write_json(machine_root() / "preflight.json", preflight)
     if not preflight["submit_allowed"]:
         raise RuntimeError("Shared filesystem storage preflight failed")
-    report_command = shlex.join([PYTHON, str(CAMPAIGN / "evaluate_all.py"), "report"])
-    command = f"export XDG_CACHE_HOME=/share/lws/projects/xdeeph/tmp/all-trained-evaluation/cache MPLCONFIGDIR=/share/lws/projects/xdeeph/tmp/all-trained-evaluation/mpl\nexport JAX_COMPILATION_CACHE_DIR=/share/lws/projects/xdeeph/tmp/all-trained-evaluation/jax PYTHONPYCACHEPREFIX=/share/lws/projects/xdeeph/tmp/all-trained-evaluation/pycache\nexport JAX_ENABLE_COMPILATION_CACHE=false\ntrap '{report_command}' EXIT\nif command -v module >/dev/null 2>&1; then module load cuda/12.9; fi\n{shlex.join([PYTHON, str(CAMPAIGN / 'evaluate_all.py'), 'evaluate'])} --index \"$SLURM_ARRAY_TASK_ID\""
-    text = benchmark_script(CAMPAIGN, "all", "trained-eval", "qdd10nb24a10g1", command)
+    report_command = shlex.join([PYTHON, str(Path(__file__).resolve()), "report"])
+    command = f"export XDG_CACHE_HOME=/share/lws/projects/xdeeph/tmp/all-trained-evaluation/cache MPLCONFIGDIR=/share/lws/projects/xdeeph/tmp/all-trained-evaluation/mpl\nexport JAX_COMPILATION_CACHE_DIR=/share/lws/projects/xdeeph/tmp/all-trained-evaluation/jax PYTHONPYCACHEPREFIX=/share/lws/projects/xdeeph/tmp/all-trained-evaluation/pycache\nexport JAX_ENABLE_COMPILATION_CACHE=false\ntrap '{report_command}' EXIT\nif command -v module >/dev/null 2>&1; then module load cuda/12.9; fi\n{shlex.join([PYTHON, str(Path(__file__).resolve()), 'evaluate'])} --index \"$SLURM_ARRAY_TASK_ID\""
+    text = benchmark_script(machine_root(), "all", "trained-eval", "qdd10nb24a10g1", command)
     text = re.sub(r"#SBATCH --job-name=.*", "#SBATCH --job-name=all-trained-eval", text)
     text = re.sub(r"#SBATCH --time=.*", "#SBATCH --time=04:00:00", text)
     text = text.replace("set -euo pipefail", f"#SBATCH --array=0-{len(tasks)-1}%1\nset -euo pipefail")
-    path = CAMPAIGN / "submit.sh"
+    path = machine_root() / "submit.sh"
     path.write_text(text)
     for required in ("--partition=gpu", "--nodelist=qdd10nb24a10g1", "--gres=gpu:1", "--output=/share/lws/slurm/%x-%j.out", "--error=/share/lws/slurm/%x-%j.err"):
         if required not in text:
@@ -466,7 +504,7 @@ def submit():
     if "/home/lws" in text:
         raise RuntimeError("Non-share output in script")
     checked = subprocess.run(["sbatch", "--test-only", str(path)], capture_output=True, text=True)
-    write_json(CAMPAIGN / "slurm-preflight.json", {"returncode": checked.returncode, "stdout": checked.stdout, "stderr": checked.stderr})
+    write_json(machine_root() / "slurm-preflight.json", {"returncode": checked.returncode, "stdout": checked.stdout, "stderr": checked.stderr})
     checked.check_returncode()
     # Wait behind current evaluation work; never cancel or modify parent jobs.
     active_ids = [line.split("|", 1)[0] for line in queue.splitlines()]
@@ -475,8 +513,8 @@ def submit():
         command.append("--dependency=afterany:" + ":".join(active_ids))
     command.append(str(path))
     job_id = subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip().split(";")[0]
-    write_json(CAMPAIGN / "submission.json", {"job_id": job_id, "tasks": len(tasks), "concurrency": 1, "waits_for": active_ids})
-    print(json.dumps(read_json(CAMPAIGN / "submission.json")))
+    write_json(machine_root() / "submission.json", {"job_id": job_id, "tasks": len(tasks), "concurrency": 1, "waits_for": active_ids})
+    print(json.dumps(read_json(machine_root() / "submission.json")))
 
 
 def main():
