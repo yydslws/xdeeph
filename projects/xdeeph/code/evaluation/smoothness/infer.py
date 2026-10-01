@@ -22,12 +22,12 @@ from pathlib import Path
 import numpy as np
 
 
-ROOT = Path("/home/lws/workdir/xDeepH")
-SHARE_ROOT = Path("/share/lws/xDeepH")
-PROJECT_ROOT = Path("/share/lws/projects/xdeeph")
+from common.paths import project_root, checkpoint_binding
+
+PROJECT_ROOT = project_root()
+ROOT = PROJECT_ROOT / "runs"
+SHARE_ROOT = PROJECT_ROOT / "results"
 DEEPh = Path(os.environ.get("DEEPh_BIN", "/share/lws/environments/deeph/bin/deeph"))
-if not DEEPh.is_file():
-    DEEPh = Path("/home/lws/software/env/DeepH-pack-v3/bin/deeph")
 COMMON_GRAPH_FIELDS = ("structure_id", "lattice", "x", "pos", "edge_index", "edge_attr", "edge_key", "label", "shape_mask", "mask", "magmom")
 
 
@@ -43,24 +43,8 @@ def graph_type(material: str) -> str:
 
 
 def latest_model(material: str, run_id: str) -> Path:
-    # New lifecycle evaluations must use the run's original v3 checkpoint.  A
-    # source-compatible copy is a legacy fallback only; preferring it silently
-    # mixes old runtime/model metadata with a canonical run.
-    roots = (PROJECT_ROOT, SHARE_ROOT, ROOT)
-    candidates = [
-        model
-        for base in roots
-        for model in (base / material / "runs-v3" / run_id / "outputs").glob("*/model")
-        if ".orbax-checkpoint-tmp" not in str(model)
-        and paired_checkpoint(model)
-    ]
-    if candidates:
-        model = max(candidates, key=lambda path: path.stat().st_mtime_ns)
-        return compatible_model(material, run_id, model)
-    existing_compatible = evaluation_root(material) / "source-compatible" / f"{run_id}-model"
-    if existing_compatible.is_dir() and paired_checkpoint(existing_compatible):
-        return existing_compatible
-    raise FileNotFoundError(f"No output model for {material}/{run_id}")
+    binding = checkpoint_binding(material, run_id, PROJECT_ROOT)
+    return compatible_model(material, run_id, Path(binding["model_path"]))
 
 
 def paired_checkpoint(model: Path) -> bool:
@@ -79,20 +63,16 @@ def compatible_model(material: str, run_id: str, model: Path) -> Path:
     source_text = source_config.read_text(encoding="utf-8")
     if "vr_focus_size" in source_text:
         return model
-    destination = evaluation_root(material) / "source-compatible" / f"{run_id}-model"
+    destination = PROJECT_ROOT / "tmp/runtime-models" / material / f"{run_id}-model"
     if not destination.exists():
         destination.parent.mkdir(parents=True, exist_ok=True)
-        source_device = os.stat(model).st_dev
-        destination_device = os.stat(destination.parent).st_dev
-        copy_function = os.link if source_device == destination_device else shutil.copy2
-        shutil.copytree(model, destination, copy_function=copy_function)
+        shutil.copytree(model, destination, copy_function=shutil.copy2)
     target_config = destination / "train.toml"
     target_text = target_config.read_text(encoding="utf-8")
     if "vr_focus_size" not in target_text:
         marker = "[model.advanced]\n"
         if marker not in target_text:
             raise RuntimeError(f"Missing model.advanced section: {target_config}")
-        target_config.unlink()
         target_config.write_text(target_text.replace(marker, marker + "vr_focus_size = 256\n", 1), encoding="utf-8")
     return destination
 

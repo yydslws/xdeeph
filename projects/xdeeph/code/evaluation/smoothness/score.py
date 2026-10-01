@@ -36,8 +36,10 @@ from evaluation.smoothness.metrics import (
 from evaluation.smoothness.ranking import MAIN_METRIC
 
 
-ROOT = Path(os.environ.get("XDEEPH_DATA_ROOT", "/share/lws/projects/xdeeph/legacy"))
-SHARE_ROOT = Path(os.environ.get("XDEEPH_RESULTS_ROOT", "/share/lws/xDeepH"))
+from common.paths import project_root, run_directory
+
+ROOT = Path(os.environ.get("XDEEPH_DATA_ROOT", str(project_root() / "runs")))
+SHARE_ROOT = Path(os.environ.get("XDEEPH_RESULTS_ROOT", str(project_root() / "runs")))
 METRIC_VERSION = "se-taylor-v1"
 PARTITIONS = ("full_canonical", "onsite", "hopping", "nearest_neighbor")
 RESULT_FIELDS = [
@@ -198,10 +200,10 @@ def update_manifest(root: Path) -> dict:
 
 
 def run_metadata(material: str, run_id: str) -> dict[str, str]:
-    shared_config = SHARE_ROOT / material / "runs-v3" / run_id / "config.toml"
+    shared_config = run_directory(material, run_id) / "config.toml"
     # Shared experiment runs have no stable row in the legacy index. Their
     # config and training log are the source of truth for evaluation.
-    if shared_config.is_file():
+    if shared_config.is_file() and not os.environ.get("SMOOTHNESS_SKIP_INDEX_REFRESH") == "1":
         config = tomllib.loads(shared_config.read_text(encoding="utf-8"))
         advanced = config.get("model", {}).get("advanced", {})
         scheduler = config.get("process", {}).get("train", {}).get("scheduler", {})
@@ -223,13 +225,25 @@ def run_metadata(material: str, run_id: str) -> dict[str, str]:
             "runtime_id": runtime_id,
             "num_blocks": str(advanced.get("num_blocks", "")),
         }
-    if os.environ.get("SMOOTHNESS_SKIP_INDEX_REFRESH") != "1":
-        subprocess.run([sys.executable, str(ROOT / "smoothness-v3" / "basis.py"), "refresh", material], check=True)
     with (ROOT / material / "runs-v3.csv").open(newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
             if row.get("run_id") == run_id:
                 return row
     raise RuntimeError(f"Run {run_id} is absent from {material}/runs-v3.csv")
+
+
+def directional_summary(details: list[dict]) -> dict:
+    selected = [row for row in details if row.get("partition") == "full_canonical"]
+    tangent = [row for row in selected if row.get("direction") in {"tangent_1", "tangent_2"}]
+    radial = [row for row in selected if row.get("direction") == "radial"]
+    unreliable = lambda rows: sum(str(row.get("reliable", "")).lower() != "true" for row in rows)
+    radial_bad, tangent_bad = unreliable(radial), unreliable(tangent)
+    norms = [float(row["response_norm"]) for row in radial if row.get("response_norm") is not None]
+    return {"tangent_points": len(tangent), "unreliable_tangent_points": tangent_bad,
+            "radial_points": len(radial), "unreliable_radial_points": radial_bad,
+            "unreliable_points": radial_bad + tangent_bad,
+            "radial_sensitivity_status": "noise_limited" if radial_bad else "reliable" if radial else "unavailable",
+            "radial_response_norm_min": f"{min(norms):.9e}" if norms else ""}
 
 
 def accuracy_gate(material: str, metadata: dict[str, str], tolerance: float = 0.20) -> tuple[float, bool]:

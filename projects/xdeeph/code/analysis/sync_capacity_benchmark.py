@@ -88,7 +88,7 @@ def write_capacity_summary(
     lifecycle_root: Path, material: str, records: list[dict]
 ) -> list[dict]:
     rows = summary_rows(records)
-    target = lifecycle_root / "summary" / "capacity-scan"
+    target = lifecycle_root.parent / "results/summaries/capacity-scan"
     write_table(target / f"{material}.csv", rows, SUMMARY_FIELDS)
     write_json(
         target / f"{material}.json",
@@ -426,7 +426,7 @@ def sync(root: Path, material: str, lifecycle_root: Path) -> dict:
         "policy": "explicit index, config or model metadata only; aliases never inferred",
     }
     write_json(
-        lifecycle_root / "summary" / "capacity-scan" / f"{material}-migration.json",
+        lifecycle_root / "reconcile" / "capacity-scan" / f"{material}-migration.json",
         migration,
     )
     result = {

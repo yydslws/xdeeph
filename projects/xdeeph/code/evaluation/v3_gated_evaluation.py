@@ -28,17 +28,18 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-PROJECT = Path("/share/lws/projects/xdeeph")
+from common.paths import project_root
+
+PROJECT = project_root()
 CODE = PROJECT / "code"
 CAMPAIGN = PROJECT / "experiments/v3-gated-evaluation-20261001"
 PYTHON = "/share/lws/environments/deeph/bin/python"
 DEEPH = "/share/lws/environments/deeph/bin/deeph"
-TOOLS = CODE / "smoothness-v3"
+TOOLS = CODE / "evaluation/smoothness"
 JOB_NAME = "v3-gated-eval"
 GATE_FACTOR = 1.20
 PROFILES = {"formal": ("zero", "perturbations"),
             "directional": ("full_rotation", "local_tangent")}
-sys.path.insert(0, str(TOOLS))
 
 
 def load_module(name, path):
@@ -49,7 +50,7 @@ def load_module(name, path):
 
 
 def upstream():
-    return load_module("v3_inventory", PROJECT / "experiments/all-trained-evaluation-20261001/evaluate_all.py")
+    return load_module("v3_inventory", CODE / "evaluation/evaluate_all.py")
 
 
 def now():
@@ -154,7 +155,10 @@ def model_root(record):
 
 
 def execution_record(record):
-    binding = read_json(CAMPAIGN / "checkpoint-bindings.json", {}).get(record["model_id"], {})
+    registry = read_json(PROJECT / "control/bindings/checkpoints.json", {})
+    binding = registry.get("models", {}).get(record["material"] + "/" + record["model_id"], {})
+    if not binding:
+        binding = read_json(CAMPAIGN / "checkpoint-bindings.json", {}).get(record["model_id"], {})
     if binding and binding.get("checkpoint_sha256") != record["checkpoint_sha256"]:
         raise RuntimeError("Checkpoint registry binding does not match the frozen plan")
     keys = ("model_path", "mae_source", "split_path", "mae_evidence_path", "mae_evidence_sha256", "mae_source_status")

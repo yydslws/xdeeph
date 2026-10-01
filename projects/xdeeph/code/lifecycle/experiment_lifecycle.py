@@ -58,7 +58,7 @@ def project_root() -> Path:
 
 
 def store_root(root: Path | None = None) -> Path:
-    return (root or project_root()) / "control" / "lifecycle"
+    return (root or project_root()) / "control"
 
 
 def utc_now() -> str:
@@ -138,7 +138,9 @@ def basis_fields(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def experiment_path(root: Path, experiment_id: str) -> Path:
-    return store_root(root) / "experiments" / experiment_id / "experiment.json"
+    aliases = read_json(root / "control/bindings/experiment-id-aliases.json", {})
+    canonical = aliases.get(experiment_id, experiment_id)
+    return root / "experiments" / canonical / "experiment.json"
 
 
 def run_path(root: Path, material: str, run_id: str) -> Path:
@@ -149,7 +151,7 @@ def run_path(root: Path, material: str, run_id: str) -> Path:
 
 def evaluation_path(root: Path, evaluation_id: str) -> Path:
     safe_id = evaluation_id.replace("/", "_")
-    return store_root(root) / "evaluations" / safe_id / "evaluation.json"
+    return root / "experiments" / safe_id / "experiment.json"
 
 
 def create_evaluation_experiment(root: Path, evaluation_id: str, *, material: str,
@@ -176,8 +178,8 @@ def create_evaluation_experiment(root: Path, evaluation_id: str, *, material: st
         "core_checkpoints": [],
         "exploratory_checkpoints": [],
         "metrics": {
-            "formal": ["validation_mae", "directional_taylor_residual", "response_amplitude"],
-            "analysis": ["derivative_consistency", "interpolation_error", "full_rotation_curve", "onsite_hopping_decomposition"],
+            "formal": ["validation_mae", "directional_taylor_residual"],
+            "analysis": ["response_amplitude", "derivative_consistency", "interpolation_error", "full_rotation_curve", "onsite_hopping_decomposition"],
             "diagnostic": ["radial_response", "radial_reliability", "block_metadata"],
         },
         "status": "created",
@@ -263,10 +265,13 @@ def create_experiment(root: Path, experiment_id: str, *, material: str, name: st
 
 def load_experiments(root: Path) -> dict[str, dict[str, Any]]:
     result = {}
-    for path in sorted((store_root(root) / "experiments").glob("*/experiment.json")):
+    for path in sorted((root / "experiments").glob("*/experiment.json")):
         record = read_json(path, {})
         if record.get("experiment_id"):
             result[record["experiment_id"]] = record
+        for member_id, scope in record.get("material_scopes", {}).items():
+            result[member_id] = {**record, **scope, "experiment_id": member_id,
+                                 "parent_experiment_id": record["experiment_id"]}
     return result
 
 
@@ -413,6 +418,11 @@ def ensure_capacity_experiment(root: Path, material: str, *, stage: str = "mixed
     experiment_id = f"{material.lower()}-capacity-scan-20260929"
     path = experiment_path(root, experiment_id)
     record = read_json(path, {})
+    if record.get("material_scopes"):
+        scope = record["material_scopes"].get(experiment_id, {})
+        state = read_json(root / "control/reconcile/experiments" / experiment_id / "state.json", {})
+        return {**record, **scope, **state, "experiment_id": experiment_id,
+                "parent_experiment_id": record["experiment_id"]}
     if not record:
         record = {
             "schema_version": SCHEMA_VERSION,
@@ -757,7 +767,8 @@ def capacity_plan(root: Path, material: str, stage: str = "short", *, dry_run: b
     experiment = ensure_capacity_experiment(root, material)
     experiment.setdefault("capacity_plans", {})[stage] = str(target)
     experiment["submission_preflight"] = preflight
-    write_json(experiment_path(root, experiment["experiment_id"]), experiment)
+    write_json(root / "control/reconcile/experiments" / experiment["experiment_id"] / "plans.json",
+               {"capacity_plans": experiment["capacity_plans"], "submission_preflight": preflight})
     if stage == "long":
         combined_path = target.with_name("long-validation-plan.json")
         combined = read_json(combined_path, {"experiment_type": CAPACITY_EXPERIMENT_TYPE, "materials": {}})
@@ -781,8 +792,9 @@ def refresh_experiment_membership(root: Path, records: list[dict[str, Any]]) -> 
         if experiment.get("experiment_type") == CAPACITY_EXPERIMENT_TYPE:
             stages = {r["run_type"] for r in all_records.values() if r.get("experiment_id") == experiment_id}
             experiment["stage"] = next(iter(stages)) if len(stages) == 1 else "mixed"
-        experiment["updated_at"] = utc_now()
-        write_json(experiment_path(root, experiment_id), experiment)
+        write_json(root / "control/reconcile/experiments" / experiment_id / "state.json",
+                   {"included_runs": experiment["included_runs"],
+                    "stage": experiment.get("stage", "mixed"), "updated_at": utc_now()})
 
 
 def benchmark_store(root: Path) -> Path:
@@ -997,7 +1009,7 @@ def summarize_evaluation(root: Path, evaluation_id: str) -> tuple[Path, Path, Pa
                 record["evaluation_id"] = evaluation_id
                 record["evaluation_set"] = entry["set"]
                 records.append(record)
-    target = store_root(root) / "evaluations" / evaluation_id
+    target = root / "results/summaries/evaluations" / evaluation_id
     target.mkdir(parents=True, exist_ok=True)
     rows = summary_rows(records)
     fields = SUMMARY_FIELDS
@@ -1214,7 +1226,7 @@ def capacity_report_records(records: Iterable[dict[str, Any]]) -> list[dict[str,
 
 
 def write_summary(root: Path, records: list[dict[str, Any]], *, destination: Path | None = None) -> tuple[Path, Path, Path]:
-    target = destination or store_root(root) / "summary"
+    target = destination or root / "results/summaries"
     target.mkdir(parents=True, exist_ok=True)
     update_pareto(records)
     rows = summary_rows(records)
@@ -1332,7 +1344,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.experiment_type:
             records = capacity_report_records(records) if args.experiment_type == CAPACITY_EXPERIMENT_TYPE else [record for record in records if record and record.get("experiment_type") == args.experiment_type]
         if args.material or args.experiment_type:
-            destination = store_root(root) / "summary" / "scoped" / (args.experiment_type or "all") / (args.material or "all")
+            destination = root / "results/summaries" / "scoped" / (args.experiment_type or "all") / (args.material or "all")
         if args.command == "summary":
             if args.material:
                 records = [record for record in records if record and record.get("material") == args.material]
@@ -1341,7 +1353,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.budget is not None:
                 records = [r for r in records if number(r.get("budget")) == args.budget]
             if args.stage or args.budget is not None:
-                destination = (destination or store_root(root) / "summary/scoped/all/all") / (args.stage or "all") / str(args.budget or "all")
+                destination = (destination or root / "results/summaries/scoped/all/all") / (args.stage or "all") / str(args.budget or "all")
         paths = write_summary(root, [r for r in records if r], destination=destination)
         print(json.dumps({"records": len(records), "summary": [str(path) for path in paths]}, indent=2))
     return 0

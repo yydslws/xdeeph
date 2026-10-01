@@ -32,10 +32,12 @@ from lifecycle.experiment_lifecycle import (
     write_json,
 )
 
-ROOT = Path("/share/lws/projects/xdeeph")
+from common.paths import project_root, run_directory
+
+ROOT = project_root()
 PYTHON = Path("/share/lws/environments/deeph/bin/python")
 DEEPh = Path("/share/lws/environments/deeph/bin/deeph")
-TOOLS = ROOT / "code/control/smoothness-v3"
+TOOLS = ROOT / "code/evaluation/smoothness"
 
 
 def evaluation_root(material: str, stage: str) -> Path:
@@ -342,7 +344,8 @@ def plan(material: str, stage: str) -> dict:
     experiment.setdefault("formal_evaluation_plans", {})[stage] = str(
         root / "capacity-evaluation-plan.json"
     )
-    write_json(experiment_path(ROOT, experiment["experiment_id"]), experiment)
+    write_json(ROOT / "control/reconcile/experiments" / experiment["experiment_id"] / "evaluation-plans.json",
+               {"submission_preflight": preflight, "formal_evaluation_plans": experiment["formal_evaluation_plans"]})
     return result
 
 
