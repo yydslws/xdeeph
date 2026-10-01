@@ -32,7 +32,7 @@ from lifecycle.experiment_lifecycle import (
     write_json,
 )
 
-from common.paths import project_root, run_directory
+from common.paths import project_root, run_directory, checkpoint_binding
 
 ROOT = project_root()
 PYTHON = Path("/share/lws/environments/deeph/bin/python")
@@ -43,6 +43,10 @@ TOOLS = ROOT / "code/evaluation/smoothness"
 def evaluation_root(material: str, stage: str, run_id: str | None = None) -> Path:
     if run_id:
         return ROOT / "results" / material / "se-taylor-v1" / run_id
+    return ROOT / "control/evaluations/capacity-scan" / material / stage
+
+
+def historical_input_root(material: str, stage: str) -> Path:
     suffix = "-long" if stage == "long" else ""
     return (
         ROOT
@@ -172,7 +176,7 @@ def controller_script(
     command = shlex.join(
         [
             str(PYTHON),
-            str(ROOT / "code/submit_capacity_smoothness.py"),
+            str(ROOT / "code/evaluation/submit_capacity_smoothness.py"),
             "controller",
             "--material",
             material,
@@ -212,7 +216,6 @@ def configured_controller(root: Path, material: str, stage: str):
             "SMOOTHNESS_SKIP_ACCURACY_GATE": "1",
         }
     )
-    sys.path.insert(0, str(TOOLS))
     control = load_tool("share_smoothness")
 
     def submit_controller(result_root, mat, run_id, phase, dependency=None):
@@ -246,7 +249,7 @@ def configured_controller(root: Path, material: str, stage: str):
             raise RuntimeError(f"Existing infer configuration differs: {config}")
         config.write_text(expected, encoding="utf-8")
         infer_arguments = (
-            [str(PYTHON), str(ROOT / "code/capacity_infer_runtime.py"), str(config)]
+            [str(PYTHON), str(ROOT / "code/evaluation/capacity_infer_runtime.py"), str(config)]
             if generation
             else [str(DEEPh), "infer", str(config)]
         )
@@ -283,7 +286,7 @@ def configured_controller(root: Path, material: str, stage: str):
 
 def plan(material: str, stage: str) -> dict:
     root = evaluation_root(material, stage)
-    source = evaluation_root(material, "short") / "manifest.json"
+    source = historical_input_root(material, "short") / "manifest.json"
     if not (root / "manifest.json").exists():
         manifest = read_json(source)
         if not manifest:
@@ -302,12 +305,14 @@ def plan(material: str, stage: str) -> dict:
     preflight = capacity_storage_preflight(ROOT)
     candidates = []
     for record in selected:
+        try:
+            retained = checkpoint_binding(material, record["run_id"], ROOT)
+        except (FileNotFoundError, RuntimeError):
+            retained = None
         eligible = (
             record["training"]["status"] == "completed"
             and record["validation"].get("accuracy_gate_pass") is True
-            and valid_checkpoint(
-                ROOT / "runs" / material / "runs-v3" / record["run_id"]
-            )
+            and retained is not None
         )
         candidate_root = evaluation_root(material, stage, record["run_id"])
         candidate_root.mkdir(parents=True, exist_ok=True)
