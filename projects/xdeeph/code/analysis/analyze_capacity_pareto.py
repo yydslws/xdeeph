@@ -13,6 +13,7 @@ from pathlib import Path
 from evaluation.capacity_metrics import FORMAL_PROTOCOL
 from lifecycle.experiment_lifecycle import read_json, write_json
 from analysis.sync_capacity_benchmark import sync, write_table
+from common.paths import project_root
 
 
 def write_outputs(root: Path) -> None:
@@ -22,16 +23,16 @@ def write_outputs(root: Path) -> None:
             "Capacity Pareto requires the formal se-taylor-v1 evaluation root"
         )
     material = manifest["material"]
-    project = root.parents[3]
+    project = project_root()
     diagnostic = (
         project
         / "results"
         / material
         / "directional-metric-benchmark-capacity-scan-20260930/capacity-scan"
     )
-    lifecycle = project / "control/lifecycle"
+    lifecycle = project / "control"
     sync(diagnostic, material, lifecycle)
-    rows = read_json(lifecycle / "summary/capacity-scan" / f"{material}.json")["rows"]
+    rows = read_json(project / "results/summaries/capacity-scan" / f"{material}.json")["rows"]
     stage = "long" if root.name.endswith("-long") else "short"
     rows = [
         row

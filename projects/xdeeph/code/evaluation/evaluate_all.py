@@ -24,9 +24,8 @@ from pathlib import Path
 PROJECT = Path("/share/lws/projects/xdeeph")
 CAMPAIGN = PROJECT / "experiments/all-trained-evaluation-20261001"
 PYTHON = "/share/lws/environments/deeph/bin/python"
-TOOLS = PROJECT / "code/control/smoothness-v3"
+TOOLS = PROJECT / "code/evaluation/smoothness"
 sys.path.insert(0, str(PROJECT / "code"))
-sys.path.insert(0, str(TOOLS))
 
 
 def read_json(path, default=None):
@@ -114,7 +113,7 @@ def log_metrics(text):
 
 def inventory():
     result, excluded, identities = [], [], {}
-    indexed = rows(PROJECT / "control/lifecycle/summary/runs.csv")
+    indexed = rows(PROJECT / "results/summaries/runs.csv")
     for material in ("CrI3", "NiBr2"):
         bases = [("historical", PROJECT / "runs" / material / "runs"),
                  ("v3", PROJECT / "runs" / material / "runs-v3")]

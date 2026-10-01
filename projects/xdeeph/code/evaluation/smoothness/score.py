@@ -203,7 +203,7 @@ def run_metadata(material: str, run_id: str) -> dict[str, str]:
     shared_config = run_directory(material, run_id) / "config.toml"
     # Shared experiment runs have no stable row in the legacy index. Their
     # config and training log are the source of truth for evaluation.
-    if shared_config.is_file() and not os.environ.get("SMOOTHNESS_SKIP_INDEX_REFRESH") == "1":
+    if shared_config.is_file():
         config = tomllib.loads(shared_config.read_text(encoding="utf-8"))
         advanced = config.get("model", {}).get("advanced", {})
         scheduler = config.get("process", {}).get("train", {}).get("scheduler", {})

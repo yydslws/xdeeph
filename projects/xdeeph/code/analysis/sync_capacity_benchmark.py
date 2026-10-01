@@ -374,7 +374,9 @@ def capacity_figures(root: Path, rows: list[dict]) -> list[str]:
 
 
 def sync(root: Path, material: str, lifecycle_root: Path) -> dict:
-    project = lifecycle_root.parent.parent
+    if lifecycle_root.name == "lifecycle":
+        lifecycle_root = lifecycle_root.parent
+    project = lifecycle_root.parent
     records = reconcile(project, material, plan_benchmarks=False)
     selected = capacity_report_records(records)
     for record in selected:
@@ -406,10 +408,11 @@ def sync(root: Path, material: str, lifecycle_root: Path) -> dict:
     experiment["formal_protocol"] = FORMAL_PROTOCOL
     write_json(
         lifecycle_root
-        / "experiments"
+        / "reconcile/experiments"
         / experiment["experiment_id"]
-        / "experiment.json",
-        experiment,
+        / "coverage.json",
+        {"included_runs": experiment["included_runs"],
+         "historical_runs": experiment["historical_runs"], "formal_protocol": FORMAL_PROTOCOL},
     )
     historical = [
         record for record in selected if not record.get("current_capacity_candidate")
@@ -453,7 +456,7 @@ def main():
     parser.add_argument(
         "--lifecycle-root",
         type=Path,
-        default=Path("/share/lws/projects/xdeeph/control/lifecycle"),
+        default=Path("/share/lws/projects/xdeeph/control"),
     )
     args = parser.parse_args()
     print(json.dumps(sync(args.root, args.material, args.lifecycle_root), indent=2))
