@@ -157,7 +157,7 @@ def save_figure(
     ]
 
 
-def capacity_figures(root: Path, rows: list[dict]) -> list[str]:
+def capacity_figures(root: Path, rows: list[dict], output_root: Path | None = None) -> list[str]:
     groups = defaultdict(list)
     for row in rows:
         groups[(row["stage"], row["budget"])].append(row)

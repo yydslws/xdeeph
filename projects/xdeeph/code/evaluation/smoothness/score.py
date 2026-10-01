@@ -422,6 +422,10 @@ def evaluate(material: str, run_id: str, accuracy_tolerance: float = 0.20) -> No
         "metric_version": METRIC_VERSION,
         "total_points": str(len(scores["full_canonical"])), "status": "done",
     }
+    quality = directional_summary(details)
+    result["unreliable_points"] = str(quality["unreliable_points"])
+    result["unreliable_directional_points"] = str(quality["unreliable_tangent_points"])
+    result["unreliable_radial_points"] = str(quality["unreliable_radial_points"])
     upsert_model_rows(root / "metrics-detail.csv", DETAIL_FIELDS, run_id, details)
     upsert_model_rows(root / "results.csv", RESULT_FIELDS, run_id, [result])
     response_path = root / "response-decomposition" / f"{run_id}.json"
