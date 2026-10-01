@@ -13,10 +13,14 @@ basis naming, and job submission requirements.
   interpretation live in experiments/<experiment-id>/experiment.json, README.md
   and results.md. The formal method is methods/directional_smoothness/CURRENT.md.
 - Current code lives in code/training, evaluation, lifecycle, analysis and common.
-  Old forwarding paths are compatibility only. code/legacy entries are
-  DO NOT USE FOR NEW EXPERIMENTS; historical experiments remain in experiments.
+  code/compat contains forwarding entrypoints only, with documented callers.
+  code/legacy contains a short historical index, not copied implementations.
+  Historical experiments remain in experiments.
 - control stores machine run state, execution bindings, reconcile records and
-  locks, never competing scientific definitions. results/summaries is generated
+  locks, never competing scientific definitions. New execution bundles belong
+  under control, including the existing control/evaluations subsystem.
+  Existing campaign execution bundles remain explicitly historical exceptions.
+  results/summaries is the only canonical generated summary root, generated
   from experiment definitions, run records and raw results.
 - Raw results use results/<material>/<protocol>/<run_id>/. Scientific conclusions
   belong in experiment results.md. Historical summaries are evidence only.
@@ -46,8 +50,9 @@ experiment/results.md rather than appending a handoff log.
   Existing `runs/checkpoints-v3` remains protected historical data.
   Canonical entries retain params, states,
   `train.toml`, `variables.json`, and training/provenance evidence.
-- `results` holds evaluation outputs; `experiments` holds plans, manifests,
-  bindings, and evaluation orchestration; `tmp` holds expendable working files.
+- `results` holds evaluation outputs; `experiments` holds scientific definitions,
+  frozen plans, manifests and interpretation. New execution bindings and
+  orchestration state belong in `control`; `tmp` holds working files.
   Never create a new model's only checkpoint in these directories. Existing
   checkpoints there remain protected until an explicitly scoped migration.
 - Evaluation compatibility copies may exist, but their authoritative source must
@@ -99,4 +104,16 @@ Unavailable frozen identities stay unavailable. Never substitute other runs,
 fabricate provenance or retrain without user authorization. Independently
 authorized retraining is a new identity, not recovery of a missing original.
 Current availability is documented in HANDOFF and the checkpoint registry.
-Disk pressure does not authorize cleanup. Do not change GitHub snapshot sync.
+Disk pressure does not authorize cleanup.
+
+## GitHub Project View
+
+- The mirror retains projects/xdeeph paths and the README -> AGENTS -> HANDOFF
+  reading chain. Sync scans the complete project for public code and metadata.
+- Checkpoint identities and availability come only from
+  control/bindings/checkpoints.json. control/assets/inventory.json is a generated
+  filesystem map, not a new registry or scientific source of truth.
+- Payloads, logs, credentials, caches, tmp and environments remain server-only.
+  See control/github-sync/README.md for the scope and datasets/README.md for data.
+- Historical summary roots and completed_models_summary.csv are evidence only;
+  current commands and documentation must use results/summaries.

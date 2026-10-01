@@ -1,4 +1,9 @@
-# xDeepH Unified Experiment Summary
+# Historical Lifecycle Summary
+
+Historical/compatibility snapshot retained as evidence. The only current
+generated summary root is [results/summaries](../../../results/summaries/README.md).
+This directory is not a current project entrypoint and new code must not write
+current summaries here. The retained table below is unchanged.
 
 Gate: validation MAE <= 1.20 × best MAE within material + run type + budget.
 

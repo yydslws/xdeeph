@@ -76,6 +76,58 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(self.task.counts['possible-secret'], 1)
         self.assertEqual(self.task.counts['possible-parameter-array'], 1)
 
+    def test_complete_project_view_discovers_nested_docs_without_payloads(self):
+        project = self.source / 'projects/xdeeph'
+        self.settings.update(recursive_roots=['projects/xdeeph'])
+        required = ['README.md', 'AGENTS.md', 'HANDOFF.md',
+                    'methods/directional_smoothness/CURRENT.md',
+                    'experiments/active/nested/scientific-plan.md',
+                    'code/evaluation/smoothness/inputs.py',
+                    'new-subsystem/README.md', 'results/summaries/README.md',
+                    'datasets/README.md', 'runs/README.md', 'checkpoints/README.md']
+        for name in required:
+            path = project / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('public metadata\n')
+        registry = project / 'control/bindings/checkpoints.json'
+        registry.parent.mkdir(parents=True)
+        registry.write_text('{"models": {}, "aliases": {}}\n')
+        protected = ['datasets/raw.csv', 'checkpoints/CrI3/run/model/train.toml',
+                     'runs/CrI3/run/outputs/log.txt', 'tmp/source.py',
+                     'results/CrI3/se-taylor-v1/run/raw.csv',
+                     'results/completed_models_summary.csv',
+                     'control/github-sync/auth/hosts.yml',
+                     'control/github-sync/repository/README.md']
+        for name in protected:
+            path = project / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('server-only\n')
+        payloads, _ = self.task.scan()
+        for name in required + ['control/bindings/checkpoints.json', 'control/assets/inventory.json']:
+            self.assertIn('projects/xdeeph/' + name, payloads)
+        for name in protected:
+            self.assertNotIn('projects/xdeeph/' + name, payloads)
+        mapped = json.loads(payloads['projects/xdeeph/control/assets/inventory.json'][0])
+        self.assertTrue(any(r['relative_path'] == 'results/CrI3/se-taylor-v1/run' for r in mapped['assets']))
+        inventory = project / 'control/assets/inventory.json'
+        modified = inventory.stat().st_mtime_ns
+        self.task.scan()
+        self.assertEqual(inventory.stat().st_mtime_ns, modified)
+
+    def test_small_figures_only_under_canonical_summaries(self):
+        prefix = 'projects/xdeeph/results/summaries'
+        self.settings.update(recursive_roots=['projects/xdeeph'])
+        for name, data in [('figure.png', b'\x89PNG\r\n\x1a\n\x00image'),
+                           ('figure.pdf', b'%PDF-1.4\n\x00figure'),
+                           ('figure.svg', b'<svg></svg>'), ('invalid.png', b'not an image')]:
+            path = self.source / prefix / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        payloads, _ = self.task.scan()
+        self.assertEqual(set(payloads) - {'projects/xdeeph/control/assets/inventory.json'},
+                         {prefix + '/figure.' + suffix for suffix in ('png', 'pdf', 'svg')})
+        self.assertEqual(self.task.counts['invalid-figure'], 1)
+
     def test_snapshot_add_modify_delete_and_noop_preserves_source_git(self):
         service.run(['git', 'init', '-b', 'main', self.code])
         script = self.file('script.py', b'print(1)\n')
@@ -207,16 +259,19 @@ class SyncTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'Enable user linger'):
                 service.systemd_scheduler(self.base, True)
 
-    def test_only_reviewed_result_table_is_eligible(self):
+    def test_current_summaries_replace_historical_result_table_allowance(self):
         settings = json.loads((BASE / 'settings.json').read_text())
         settings['workspace'] = str(self.source)
         result = self.source / 'projects/xdeeph/results'
         result.mkdir(parents=True)
         (result / 'completed_models_summary.csv').write_text('model_id,validation_mae\nfixture,0.1\n')
         (result / 'unreviewed.json').write_text('{"data": "leave local"}')
+        summaries = result / 'summaries'
+        summaries.mkdir()
+        (summaries / 'runs.csv').write_text('model_id,validation_mae\nfixture,0.1\n')
         payloads, _ = service.Sync(self.base, settings).scan()
         result_paths = {name for name in payloads if name.startswith('projects/xdeeph/results/')}
-        self.assertEqual(result_paths, {'projects/xdeeph/results/completed_models_summary.csv'})
+        self.assertEqual(result_paths, {'projects/xdeeph/results/summaries/runs.csv'})
 
     def test_device_auth_uses_official_client_and_keeps_token_off_output(self):
         service.environment(self.base)

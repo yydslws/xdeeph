@@ -1,8 +1,11 @@
 # Workspace GitHub Sync
 
-This service snapshots allowlisted UTF-8 code, configuration and documentation
-from /share/lws into an independent private GitHub repository. Original source
-files, source Git indexes and checkpoints are never written by the service.
+This service scans the complete projects/xdeeph tree for eligible code,
+configuration, scientific documentation and public machine metadata, retaining
+workspace-relative paths in the existing private GitHub repository. It also
+includes bounded PNG/PDF/SVG figures beneath results/summaries. Original source
+files, source Git indexes and checkpoints are never written by the service;
+control/assets/inventory.json is its only generated project-source output.
 The original Git history is retained locally; only current snapshots are uploaded.
 
 Run commands with `/usr/bin/python3 -B /share/lws/projects/xdeeph/control/github-sync/sync.py`:
@@ -18,12 +21,17 @@ Run commands with `/usr/bin/python3 -B /share/lws/projects/xdeeph/control/github
 - `enable-systemd`: verify a push and enable the persistent five-minute user timer.
 - `disable`: disable only this service's configured cron entry or systemd timer.
 
-Settings are in settings.json. New files in existing allowlisted roots are checked
-each cycle; new top-level directories require an explicit settings change.
-Experiment campaigns include only direct text metadata and scripts. Recursive
-data, model and input directories are excluded. Link targets are recorded, never
-followed. Files over 5 MiB, binary text, unstable writes and likely secrets are
-excluded or defer the cycle. Secret detection is conservative and heuristic;
+Settings are in settings.json. New project directories and nested scientific
+documentation are discovered automatically. README/AGENTS/HANDOFF, methods,
+experiments, current code/tests/compat, configs, public control metadata,
+control/bindings/checkpoints.json and results/summaries are included.
+Runs/checkpoints/datasets/project legacy expose their README and asset map only.
+Raw results are excluded; current summaries are recursively included.
+Model, graph, input/output payloads and job/log directories are excluded.
+Directory-prefix filtering does not exclude source files such as inputs.py.
+Link targets are recorded, never followed. Files over 5 MiB, unexpected binary
+files, unstable writes and likely secrets are excluded or defer the cycle.
+Secret detection is conservative and heuristic;
 exclusions.json records file names and reasons without file content.
 
 Network failures preserve local commits for retry. Independent remote commits
@@ -50,11 +58,20 @@ at boot and stays alive after logout. Check with
 `systemctl --user status xdeeph-github-sync.timer` and
 `loginctl show-user lws -p Linger`.
 
-The upload mirror is repository-reviewed/. The earlier broader local mirror in
-repository/ is retained locally and is never connected or uploaded. Results are
-excluded recursively; the only result file included is the individually reviewed
-completed_models_summary.csv metric table. It contains model names, hyperparameters
-and aggregate metrics, without weight payloads or original evaluation inputs.
+The upload mirror is repository-reviewed/. The earlier local mirror in repository/
+is retained locally and is never connected or uploaded. Both are excluded from
+recursive scanning. completed_models_summary.csv is historical/compatibility
+evidence and is no longer specially uploaded; results/summaries is the only
+current generated summary root.
+
+assets.py generates control/assets/inventory.json from filesystem metadata and
+the canonical checkpoint binding. It maps model/run/dataset/raw-result units,
+logical sizes, known identities/statuses and symlink targets without reading or
+hashing payloads. Unknown values remain unknown; nested size rows may overlap.
+Stable ordering and unchanged-content writes avoid timestamp-only commits.
+The map is not a registry, backup or extra verification authority.
+Credentials/auth/tokens/private keys, cache/tmp and environment internals are
+excluded from both upload and asset discovery. Logs have metadata only.
 
 If github.com is unreachable from the server, restore network access before
 running `login`. A proxy may be supplied through HTTPS_PROXY for that command;

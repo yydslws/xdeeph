@@ -1,30 +1,17 @@
-# Legacy Code
+# Retired Source Index
 
-**DO NOT USE FOR NEW EXPERIMENTS.** Current research and commands are in the
-project HANDOFF. Current formal method is methods/directional_smoothness/CURRENT.md.
+No independent historical implementations or source snapshots are kept here.
+Current code lives in training/, evaluation/, lifecycle/, analysis/ and common/;
+current research starts at ../../HANDOFF.md.
 
-implementation-snapshots/ retains the original implementations and tests, with
-pre-migration contents also saved in control/restructure/before/code. The exact
-legacy entrypoint list and audit reasons are in control/restructure/legacy-entrypoints.json.
+Retired groups: duplicated smoothness controllers and tests, se-pilot,
+multiplicative basis/backbone orchestration, old v2 benchmark submission,
+one-time migration and obsolete report generators. Current capacity orchestration
+uses absolute sizes; formal evaluation uses evaluation/smoothness and the
+preserved se-taylor-v1 definition. Historical scientific records and payloads
+remain protected under experiments, methods, results, runs and project legacy.
 
-| Archived implementation | Evidence / reason |
-| --- | --- |
-| se-pilot | Earlier finite-difference pilot, superseded by se-taylor-v1 |
-| submit_directional_benchmark.py | v2 runtime and historical phase-1 aliases |
-| smoothness/control duplicate inputs/infer/score | Both had real callers; merged features into evaluation/smoothness, old versions retained |
-| basis.py / basis_se.py / eligible_se.py and old controllers | Multiplicative historical sweep orchestration; current capacity uses absolute manifest and share controller |
-| submit_v3_long_runs / submit_cri3_tangent_long_runs | Historical backbone/tangent followups tied to old sweep index; current scan uses training/submit_capacity_scan_long |
-| nibr2_tangent_protocol | Historical window-selection pilot; frozen selected geometry remains current |
-
-Historical scientific experiments remain in experiments, not here. Auxiliary
-directional inputs, scoring, reporting, onsite-circle and trajectories remain
-current auxiliary code in evaluation/analysis. Archive does not imply data deletion.
-
-Old executable reproduction wrappers require XDEEPH_ALLOW_LEGACY=1 and identify
-the preserved source. Current compatibility wrappers contain no independent logic.
-
-`submit_directional_benchmark.py` is retained only for historical phase-1
-reproduction. It uses the old DeepH-pack-v2 runtime and historical basis
-aliases. New evaluations must use `experiment_lifecycle.py
-run-directional-benchmark`, which resolves canonical v3 checkpoints and
-absolute basis numbers.
+Exact source recovery commits and paths, replacements, caller checks and deletion
+outcomes are recorded in ../../control/cleanup/structure-20261002.json.
+Non-source historical evidence is retained under ../../control/restructure/.
+Recover retired source with Git, without creating copied implementation archives.

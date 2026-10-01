@@ -1281,6 +1281,8 @@ def capacity_report_records(records: Iterable[dict[str, Any]]) -> list[dict[str,
 
 def write_summary(root: Path, records: list[dict[str, Any]], *, destination: Path | None = None) -> tuple[Path, Path, Path]:
     target = destination or root / "results/summaries"
+    if not target.resolve().is_relative_to((root / "results/summaries").resolve()):
+        raise ValueError("Current generated summaries must stay beneath results/summaries")
     target.mkdir(parents=True, exist_ok=True)
     update_pareto(records)
     rows = summary_rows(records)
@@ -1291,7 +1293,12 @@ def write_summary(root: Path, records: list[dict[str, Any]], *, destination: Pat
     json_path = target / "runs.json"
     write_json(json_path, {"schema_version": SCHEMA_VERSION, "generated_at": utc_now(), "rows": rows})
     md_path = target / "README.md"
-    lines = ["# xDeepH Unified Experiment Summary", "", "Gate: validation MAE <= 1.20 × best MAE within material + run type + budget.", "", "| " + " | ".join(SUMMARY_FIELDS) + " |", "|" + "|".join("---" for _ in SUMMARY_FIELDS) + "|"]
+    lines = ["# xDeepH Unified Experiment Summary", "",
+             "Canonical generated summary: results/summaries is the only current summary root.",
+             "Scientific interpretation: experiments/capacity-scan-20260929/results.md.",
+             "Older lifecycle, completed-model and campaign-local tables are historical snapshots.", "",
+             "Gate: validation MAE <= 1.20 × best MAE within material + run type + budget.", "",
+             "| " + " | ".join(SUMMARY_FIELDS) + " |", "|" + "|".join("---" for _ in SUMMARY_FIELDS) + "|"]
     lines.extend("| " + " | ".join(str(row.get(field, "")) for field in SUMMARY_FIELDS) + " |" for row in rows)
     lines.extend(["", "Short and long runs are recorded and ranked separately.", "Radial values are diagnostics only; response magnitude has no better/worse direction."])
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

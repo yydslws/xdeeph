@@ -4,8 +4,9 @@
 are historical evidence. Start at ../AGENTS.md and ../HANDOFF.md; current scientific
 scope is ../experiments/capacity-scan-20260929/experiment.json, current method is
 ../methods/directional_smoothness/CURRENT.md, generated tables are in
-../results/summaries/capacity-scan. The original is also retained under
-legacy/implementation-snapshots/BASIS_CAPACITY_WORKFLOW.md.
+../results/summaries/capacity-scan. Original document evidence is retained in
+control/restructure/historical-source-metadata on the server; copied source
+implementations are no longer retained in code/legacy.
 
 Implementation and server snapshot: 2026-10-01.
 
@@ -69,7 +70,7 @@ export XDG_CACHE_HOME="$TMPDIR/cache" MPLCONFIGDIR="$TMPDIR/matplotlib"
 export JAX_COMPILATION_CACHE_DIR="$TMPDIR/jax-cache" PYTHONPYCACHEPREFIX="$TMPDIR/pycache"
 mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" "$MPLCONFIGDIR" "$JAX_COMPILATION_CACHE_DIR" "$PYTHONPYCACHEPREFIX"
 
-python experiment_lifecycle.py --root /share/lws/projects/xdeeph \
+python lifecycle/experiment_lifecycle.py --root /share/lws/projects/xdeeph \
   create-experiment cri3-capacity-scan-20260929 \
   --type basis_capacity_scan --material CrI3 --name 'CrI3 basis capacity scan' \
   --hypothesis 'Increasing basis capacity may improve accuracy but affect directional smoothness.' \
@@ -77,17 +78,17 @@ python experiment_lifecycle.py --root /share/lws/projects/xdeeph \
   --controlled blocks --controlled 'training budget' \
   --changed basis_type --changed basis_num --stage mixed
 
-python experiment_lifecycle.py --root /share/lws/projects/xdeeph \
+python lifecycle/experiment_lifecycle.py --root /share/lws/projects/xdeeph \
   reconcile --experiment-type basis_capacity_scan
 
-python experiment_lifecycle.py --root /share/lws/projects/xdeeph \
+python lifecycle/experiment_lifecycle.py --root /share/lws/projects/xdeeph \
   capacity-plan --material CrI3 --stage short --dry-run
 
-python experiment_lifecycle.py --root /share/lws/projects/xdeeph \
+python lifecycle/experiment_lifecycle.py --root /share/lws/projects/xdeeph \
   summary --experiment-type basis_capacity_scan --material CrI3 --stage short --budget 44000
 
-python submit_capacity_smoothness.py plan --material CrI3 --stage short --test-only
-python submit_capacity_smoothness.py plan --material CrI3 --stage long --test-only
+python evaluation/submit_capacity_smoothness.py plan --material CrI3 --stage short --test-only
+python evaluation/submit_capacity_smoothness.py plan --material CrI3 --stage long --test-only
 ```
 
 Repeat for NiBr2. Reconciliation registers manifest candidates even when results are missing,
@@ -97,14 +98,14 @@ survive reconciliation. Filtered summary commands do not overwrite the global su
 Only after storage and previous-job status are resolved:
 
 ```bash
-python experiment_lifecycle.py --root /share/lws/projects/xdeeph \
+python lifecycle/experiment_lifecycle.py --root /share/lws/projects/xdeeph \
   capacity-plan --material NiBr2 --stage short --submit
 
-python submit_capacity_smoothness.py submit --material CrI3 --stage short
-python submit_capacity_smoothness.py submit --material CrI3 --stage long
+python evaluation/submit_capacity_smoothness.py submit --material CrI3 --stage short
+python evaluation/submit_capacity_smoothness.py submit --material CrI3 --stage long
 ```
 
-The training dispatch uses `submit_capacity_scan.py`. Its identities include absolute basis,
+The training dispatch uses `training/submit_capacity_scan.py`. Its identities include absolute basis,
 seed, all optimizer and scheduler settings, network settings and data controls. Completed
 runs, paired checkpoints and active jobs are reused. Raw Gaussian 0 and 128 compare equally.
 An old submission that cannot be confirmed failed/cancelled is `submission_unknown` and is
@@ -128,10 +129,10 @@ After evaluation, refresh material reports and Stage 2 candidates:
 python sync_capacity_benchmark.py --material CrI3 \
   --root /share/lws/projects/xdeeph/results/CrI3/directional-metric-benchmark-capacity-scan-20260930/capacity-scan
 
-python experiment_lifecycle.py --root /share/lws/projects/xdeeph \
+python lifecycle/experiment_lifecycle.py --root /share/lws/projects/xdeeph \
   capacity-plan --material CrI3 --stage long --dry-run
 
-python experiment_lifecycle.py --root /share/lws/projects/xdeeph summary
+python lifecycle/experiment_lifecycle.py --root /share/lws/projects/xdeeph summary
 ```
 
 The long plan selects formal Pareto candidates and strict interior turning points in MAE
@@ -247,7 +248,7 @@ refactored. Current capacity tests pass.
 Targeted CUDA recovery uses the existing dispatcher with an explicit run filter:
 
 ```bash
-python submit_capacity_smoothness.py submit --material CrI3 --stage short \
+python evaluation/submit_capacity_smoothness.py submit --material CrI3 --stage short \
   --run-id capacity-scan-bessel-n20 --fresh-jit-cache
 ```
 

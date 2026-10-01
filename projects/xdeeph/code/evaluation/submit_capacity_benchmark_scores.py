@@ -59,12 +59,12 @@ def job_script(path: Path, *, material: str, model: str | None = None, dependenc
     benchmark_root = root(material)
     if model:
         name = f"dsm-score-{material}-{model.removeprefix('capacity-scan-')}"
-        command = f"{PYTHON} {CODE / 'directional_benchmark_score.py'} --root '{benchmark_root}' --model-id '{model}'"
+        command = f"{PYTHON} {CODE / 'evaluation/directional_benchmark_score.py'} --root '{benchmark_root}' --model-id '{model}'"
     else:
         name = f"dsm-report-{material}"
         command = " && ".join((
-            f"{PYTHON} {CODE / 'directional_benchmark_report.py'} --root '{benchmark_root}'",
-            f"{PYTHON} {CODE / 'sync_capacity_benchmark.py'} --root '{benchmark_root}' --material '{material}'",
+            f"{PYTHON} {CODE / 'analysis/directional_benchmark_report.py'} --root '{benchmark_root}'",
+            f"{PYTHON} {CODE / 'analysis/sync_capacity_benchmark.py'} --root '{benchmark_root}' --material '{material}'",
         ))
     dependency_line = f"#SBATCH --dependency=afterok:{dependency}" if dependency else ""
     return "\n".join((

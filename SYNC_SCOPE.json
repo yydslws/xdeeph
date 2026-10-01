@@ -8,6 +8,12 @@
     "projects/xdeeph/legacy/figures",
     "projects/xdeeph/legacy/basis-name-mapping-table.json"
   ],
+  "asset_metadata_roots": [
+    "projects/xdeeph/runs",
+    "projects/xdeeph/checkpoints",
+    "projects/xdeeph/datasets",
+    "projects/xdeeph/legacy"
+  ],
   "direct_roots": [
     "onsite-circle-v3",
     "onsite-circle-v3/run"
@@ -15,10 +21,10 @@
   "email": "buxuli380@gmail.com",
   "exact_files": [
     "AGENTS.md",
-    "projects/xdeeph/AGENTS.md",
-    "projects/xdeeph/results/completed_models_summary.csv",
     "projects/xdeeph/control/github-sync/settings.json",
     "projects/xdeeph/control/github-sync/sync.py",
+    "projects/xdeeph/control/github-sync/assets.py",
+    "projects/xdeeph/control/github-sync/test_assets.py",
     "projects/xdeeph/control/github-sync/authorize.py",
     "projects/xdeeph/control/github-sync/review.py",
     "projects/xdeeph/control/github-sync/verify.py",
@@ -33,40 +39,53 @@
     ".ssh",
     ".aws",
     "auth",
+    "credentials",
+    "tokens",
     "github-sync",
     "__pycache__",
     ".pytest_cache",
     "node_modules",
     ".venv",
     "cache",
+    "caches",
     "tmp",
     "outputs",
     "output",
     "jobs",
     "logs",
     "slurm",
-    "datasets",
     "graph",
     "params",
     "states",
     "model",
     "models",
-    "checkpoints",
-    "source-compatible"
+    "source-compatible",
+    "implementation-snapshots",
+    ".jax_jit_cache",
+    ".ppt-build"
+  ],
+  "excluded_directory_prefixes": [
+    "inputs",
+    "epoch_",
+    "ocdbt"
   ],
   "excluded_name_prefixes": [
-    "inputs",
     "epoch_",
     "ocdbt",
     ".env",
-    "slurm-"
+    "slurm-",
+    "credential",
+    "token"
   ],
   "excluded_paths": [
     "projects/xdeeph/code/CrI3",
-    "projects/xdeeph/code/NiBr2"
+    "projects/xdeeph/code/NiBr2",
+    "projects/xdeeph/control/restructure/before",
+    "projects/xdeeph/control/restructure/historical-source-metadata"
   ],
   "max_file_bytes": 5242880,
   "mirror_directory": "repository-reviewed",
+  "project_relative_root": "projects/xdeeph",
   "protected_suffixes": [
     ".pytree",
     ".h5",
@@ -83,9 +102,7 @@
   ],
   "recursive_roots": [
     "bin",
-    "projects/xdeeph/code",
-    "projects/xdeeph/configs",
-    "projects/xdeeph/control/lifecycle"
+    "projects/xdeeph"
   ],
   "repository_name": "xdeeph",
   "text_extensions": [
@@ -120,6 +137,7 @@
   ],
   "text_names": [
     ".gitignore",
+    ".ignore",
     ".gitattributes",
     "Makefile",
     "Dockerfile",

@@ -4,17 +4,18 @@
   "email": "buxuli380@gmail.com",
   "mirror_directory": "repository-reviewed",
   "max_file_bytes": 5242880,
+  "project_relative_root": "projects/xdeeph",
   "recursive_roots": [
     "bin",
-    "projects/xdeeph/code",
-    "projects/xdeeph/configs",
-    "projects/xdeeph/control/lifecycle"
+    "projects/xdeeph"
   ],
   "direct_roots": ["onsite-circle-v3", "onsite-circle-v3/run"],
   "exact_files": [
-    "AGENTS.md", "projects/xdeeph/AGENTS.md", "projects/xdeeph/results/completed_models_summary.csv",
+    "AGENTS.md",
     "projects/xdeeph/control/github-sync/settings.json",
     "projects/xdeeph/control/github-sync/sync.py",
+    "projects/xdeeph/control/github-sync/assets.py",
+    "projects/xdeeph/control/github-sync/test_assets.py",
     "projects/xdeeph/control/github-sync/authorize.py",
     "projects/xdeeph/control/github-sync/review.py",
     "projects/xdeeph/control/github-sync/verify.py",
@@ -25,9 +26,11 @@
   ],
   "aliases": ["xDeepH", "projects/xdeeph/slurm_logs", "projects/xdeeph/datasets/CrI3-graph", "projects/xdeeph/datasets/NiBr2-graph", "projects/xdeeph/legacy/control", "projects/xdeeph/legacy/figures", "projects/xdeeph/legacy/basis-name-mapping-table.json"],
   "text_extensions": [".py", ".sh", ".bash", ".md", ".rst", ".txt", ".toml", ".yaml", ".yml", ".json", ".csv", ".tsv", ".ini", ".cfg", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".html", ".css", ".tex", ".sbatch", ".slurm", ".lock", ".service", ".timer"],
-  "text_names": [".gitignore", ".gitattributes", "Makefile", "Dockerfile", "requirements.txt", "codex"],
-  "excluded_paths": ["projects/xdeeph/code/CrI3", "projects/xdeeph/code/NiBr2"],
-  "excluded_directories": [".git", ".codex", ".ssh", ".aws", "auth", "github-sync", "__pycache__", ".pytest_cache", "node_modules", ".venv", "cache", "tmp", "outputs", "output", "jobs", "logs", "slurm", "datasets", "graph", "params", "states", "model", "models", "checkpoints", "source-compatible"],
-  "excluded_name_prefixes": ["inputs", "epoch_", "ocdbt", ".env", "slurm-"],
+  "text_names": [".gitignore", ".ignore", ".gitattributes", "Makefile", "Dockerfile", "requirements.txt", "codex"],
+  "excluded_paths": ["projects/xdeeph/code/CrI3", "projects/xdeeph/code/NiBr2", "projects/xdeeph/control/restructure/before", "projects/xdeeph/control/restructure/historical-source-metadata"],
+  "asset_metadata_roots": ["projects/xdeeph/runs", "projects/xdeeph/checkpoints", "projects/xdeeph/datasets", "projects/xdeeph/legacy"],
+  "excluded_directories": [".git", ".codex", ".ssh", ".aws", "auth", "credentials", "tokens", "github-sync", "__pycache__", ".pytest_cache", "node_modules", ".venv", "cache", "caches", "tmp", "outputs", "output", "jobs", "logs", "slurm", "graph", "params", "states", "model", "models", "source-compatible", "implementation-snapshots", ".jax_jit_cache", ".ppt-build"],
+  "excluded_directory_prefixes": ["inputs", "epoch_", "ocdbt"],
+  "excluded_name_prefixes": ["epoch_", "ocdbt", ".env", "slurm-", "credential", "token"],
   "protected_suffixes": [".pytree", ".h5", ".hdf5", ".npz", ".npy", ".bin", ".pt", ".pth", ".ckpt", ".safetensors", ".pem", ".key"]
 }

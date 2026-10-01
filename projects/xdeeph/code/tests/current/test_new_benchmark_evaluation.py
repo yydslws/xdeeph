@@ -47,6 +47,10 @@ class NewBenchmarkEvaluationTests(unittest.TestCase):
         self.assertIn("#SBATCH --gres=gpu:1", script)
         self.assertIn("/share/lws/slurm", script)
         self.assertIn("/share/lws/environments/deeph/bin/python", script)
+        self.assertIn("code/evaluation/directional_benchmark_score.py", script)
+        report = job_script(Path("/share/lws/projects/xdeeph/results/test"), material="CrI3")
+        self.assertIn("code/analysis/directional_benchmark_report.py", report)
+        self.assertIn("code/analysis/sync_capacity_benchmark.py", report)
 
     def test_fourier_diagnostic_accepts_complex_hamiltonian(self):
         trajectory = np.exp(1j * np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False))[:, None]

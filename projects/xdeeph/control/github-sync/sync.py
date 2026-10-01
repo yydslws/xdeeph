@@ -1,10 +1,11 @@
 #!/usr/bin/python3
-"""One-way, allowlisted text snapshots; source files are never modified."""
+"""One-way project metadata mirror; scientific payloads remain on the server."""
 import argparse
 import collections
 import datetime
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,9 @@ import subprocess
 import sys
 
 BASE = Path(__file__).resolve().parent
+_asset_spec = importlib.util.spec_from_file_location('project_assets', BASE / 'assets.py')
+_assets = importlib.util.module_from_spec(_asset_spec)
+_asset_spec.loader.exec_module(_assets)
 GH = Path('/share/lws/software/github-cli/gh_2.102.0_linux_amd64/bin/gh')
 SECRETS = [
     re.compile(rb'gh[pousr]_[A-Za-z0-9_]{20,}'),
@@ -90,10 +94,29 @@ class Sync:
         self.counts[reason] += 1
         self.excluded.append({'path': str(relative), 'reason': reason})
 
-    def denied(self, name):
+    def denied(self, name, directory=False):
         return (name in self.settings['excluded_directories']
                 or any(name.startswith(x) for x in self.settings['excluded_name_prefixes'])
+                or directory and any(name.startswith(x) for x in self.settings.get('excluded_directory_prefixes', []))
                 or any(name.endswith(x) for x in self.settings['protected_suffixes']))
+
+    def project_prefix(self):
+        return self.settings.get('project_relative_root', 'projects/xdeeph')
+
+    def summary_figure(self, path):
+        relative = path.relative_to(self.workspace).as_posix()
+        return (relative.startswith(self.project_prefix() + '/results/summaries/')
+                and path.suffix.lower() in {'.png', '.pdf', '.svg'})
+
+    def generate_assets(self):
+        project = self.workspace / self.project_prefix()
+        if not project.is_dir() or project.is_symlink():
+            return
+        path = project / 'control/assets/inventory.json'
+        data = (json.dumps(_assets.asset_inventory(project, SECRETS), indent=2,
+                           sort_keys=True, ensure_ascii=True) + '\n').encode()
+        if not path.is_file() or path.read_bytes() != data:
+            atomic(path, data, 0o644)
 
     def candidates(self):
         for root in self.settings['recursive_roots']:
@@ -104,17 +127,28 @@ class Sync:
             def onerror(error):
                 raise RuntimeError('Cannot enumerate allowlisted source directory') from error
             for directory, children, files in os.walk(source, followlinks=False, onerror=onerror):
+                relative_directory = Path(directory).relative_to(self.workspace).as_posix()
+                if relative_directory in self.settings.get('asset_metadata_roots', []):
+                    for name in sorted(children):
+                        path = Path(directory) / name
+                        if path.is_symlink() and not self.denied(name, directory=True):
+                            yield path
+                    children[:] = []
+                    files = [name for name in files if name == 'README.md']
+                if relative_directory == self.project_prefix() + '/results':
+                    children[:] = [name for name in children if name == 'summaries']
+                    files = [name for name in files if name == 'README.md']
                 keep = []
-                for name in children:
+                for name in sorted(children):
                     path = Path(directory) / name
-                    if self.denied(name) or path.relative_to(self.workspace).as_posix() in self.settings.get('excluded_paths', []):
+                    if self.denied(name, directory=True) or path.relative_to(self.workspace).as_posix() in self.settings.get('excluded_paths', []):
                         self.note(path.relative_to(self.workspace), 'protected-or-generated-directory')
                     elif path.is_symlink():
                         yield path
                     else:
                         keep.append(name)
                 children[:] = keep
-                for name in files:
+                for name in sorted(files):
                     yield Path(directory) / name
         for root in self.settings['direct_roots']:
             source = self.workspace / root
@@ -122,14 +156,6 @@ class Sync:
                 for path in sorted(source.iterdir()):
                     if not path.is_dir() or path.is_symlink():
                         yield path
-        # Only direct campaign metadata is eligible; models and inputs are never traversed.
-        experiments = self.workspace / 'projects/xdeeph/experiments'
-        if experiments.is_dir() and not experiments.is_symlink():
-            for campaign in sorted(experiments.iterdir()):
-                if campaign.is_dir() and not campaign.is_symlink():
-                    for path in sorted(campaign.iterdir()):
-                        if not path.is_dir() or path.is_symlink():
-                            yield path
         for name in self.settings['exact_files'] + self.settings['aliases']:
             yield self.workspace / name
 
@@ -149,12 +175,19 @@ class Sync:
             raise ValueError('unstable')
         if len(data) > self.settings['max_file_bytes']:
             raise ValueError('oversize')
-        if b'\x00' in data:
+        figure = self.summary_figure(path)
+        binary_figure = figure and path.suffix.lower() in {'.png', '.pdf'}
+        if binary_figure:
+            signature = b'\x89PNG\r\n\x1a\n' if path.suffix.lower() == '.png' else b'%PDF-'
+            if not data.startswith(signature):
+                raise ValueError('invalid-figure')
+        if b'\x00' in data and not binary_figure:
             raise ValueError('binary')
-        try:
-            data.decode('utf-8')
-        except UnicodeDecodeError as error:
-            raise ValueError('non-utf8') from error
+        if not binary_figure:
+            try:
+                data.decode('utf-8')
+            except UnicodeDecodeError as error:
+                raise ValueError('non-utf8') from error
         if any(pattern.search(data) for pattern in SECRETS):
             raise ValueError('possible-secret')
         if path.suffix.lower() == '.json':
@@ -167,6 +200,8 @@ class Sync:
         return data, bool(before.st_mode & 0o111)
 
     def scan(self):
+        self.generate_assets()
+        self.excluded, self.counts = [], collections.Counter()
         payloads, links = {}, {}
         for path in self.candidates():
             relative = path.relative_to(self.workspace).as_posix()
@@ -187,7 +222,8 @@ class Sync:
                 else:
                     links[relative] = target
                 continue
-            if path.suffix.lower() not in self.settings['text_extensions'] and path.name not in self.settings['text_names']:
+            if (path.suffix.lower() not in self.settings['text_extensions']
+                    and path.name not in self.settings['text_names'] and not self.summary_figure(path)):
                 self.note(relative, 'not-allowlisted-text')
                 continue
             try:
@@ -247,11 +283,22 @@ class Sync:
                 path.chmod(0o755 if executable else 0o644)
         save_json(previous_path, manifest)
         atomic(self.repo / 'README.md', (
-            '# Private workspace snapshots\n\n'
+            '# xDeepH\n\n'
+            'Radial basis capacity, Hamiltonian MAE and fixed-|m| magnetic directional smoothness.\n\n'
+            'Start with [project README](projects/xdeeph/README.md), '
+            '[AGENTS](projects/xdeeph/AGENTS.md), then '
+            '[HANDOFF](projects/xdeeph/HANDOFF.md).\n'
+            '[Formal method](projects/xdeeph/methods/directional_smoothness/CURRENT.md); '
+            '[active experiment](projects/xdeeph/experiments/capacity-scan-20260929/README.md); '
+            '[current summaries](projects/xdeeph/results/summaries/README.md).\n'
+            '[Checkpoint registry](projects/xdeeph/control/bindings/checkpoints.json) and '
+            '[generated asset map](projects/xdeeph/control/assets/inventory.json) describe server assets.\n\n'
             'Source: /share/lws. One-way snapshots every five minutes when files change.\n'
             'Workspace-relative paths are retained. Original development Git history is not imported.\n'
             'SYNC_MANIFEST.json records file hashes and link targets; links are not followed.\n'
-            'Weights, training states, datasets, raw results, environments, caches and credentials remain local.\n'
+            'The complete project is scanned for eligible documentation, code and metadata. '
+            'Weights, training states, dataset and raw-result payloads, logs, environments, '
+            'caches, temporary files and credentials remain local.\n'
             'This repository is not a complete model or dataset backup.\n'
             'Make edits on the server; independent remote commits pause automatic uploads.\n'
         ).encode(), 0o644)

@@ -45,7 +45,7 @@ class CapacityScanTests(unittest.TestCase):
             self.assertEqual(scan.config_signature(zero), scan.config_signature(explicit))
 
     def test_default_candidate_keeps_zero_raw_value(self) -> None:
-        with patch("experiment_lifecycle.load_capacity_candidates", return_value=[{"family": "gaussian", "basis_type": "gaussian", "label": "default128", "basis_num": 0}]):
+            with patch("lifecycle.experiment_lifecycle.load_capacity_candidates", return_value=[{"family": "gaussian", "basis_type": "gaussian", "label": "default128", "basis_num": 0}]):
             defaults = [candidate for candidate in scan.candidates() if candidate.label == "default128"]
         self.assertEqual({candidate.basis_num for candidate in defaults}, {0})
 

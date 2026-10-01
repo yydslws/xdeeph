@@ -12,7 +12,8 @@ identifies the formal method. This file is stable runtime policy, not a progress
   /share/lws/environments/deeph/bin/deeph (deepx 1.3.2, Python 3.12.12).
   Never use DeepH-pack-v2 for v3 checkpoints or fall back to /home runtimes.
 - Code responsibilities: training, evaluation, lifecycle, analysis, common.
-  Unified current tests: tests. Old paths forward or explicitly identify legacy.
+  Unified current tests: tests. compat contains forwarding wrappers only;
+  legacy contains historical documentation only, with recovery through Git.
 - New training sites: runs/<material>/<run_id>/outputs; existing runs-v3, runs
   and retries stay protected in place. Retained models: checkpoints, with
   identities in control/bindings/checkpoints.json. Evaluation uses those bindings.
@@ -20,7 +21,8 @@ identifies the formal method. This file is stable runtime policy, not a progress
   reconcile and bindings: control. Raw results: results/<material>/<protocol>/<run_id>/.
   Generated summaries: results/summaries. Interpretation: experiment/results.md.
 - ~/workdir/xDeepH and /share/lws/xDeepH are compatibility aliases. They do not
-  establish current pipeline or model identity. Do not modify GitHub snapshot sync.
+  establish current pipeline or model identity. code/CrI3 and code/NiBr2 are
+  historical asset/index compatibility paths, not current implementations.
 
 ## Slurm And Storage
 
@@ -66,4 +68,5 @@ do not search for another model to replace an unavailable identity.
 
 From code, with caches/temp configured under project tmp:
 python -B -m unittest discover -s tests -t .
-Archived test suites remain alongside the original implementations for reproduction.
+Retired implementations and tests are recoverable through Git history; do not
+create copied source archives or implementation snapshots.

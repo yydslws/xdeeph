@@ -63,6 +63,21 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(record["basis"]["effective_basis_num"], 128)
         self.assertEqual(record["display_name"], "gaussian-basis128")
 
+    def test_current_summary_rejects_historical_root_and_symlink_escape(self):
+        old = self.root / "control/lifecycle/summary"
+        with self.assertRaisesRegex(ValueError, "results/summaries"):
+            write_summary(self.root, [], destination=old)
+        self.assertFalse(old.exists())
+        canonical = self.root / "results/summaries"
+        canonical.mkdir(parents=True)
+        outside = self.root / "old-summary"
+        outside.mkdir()
+        (canonical / "alias").symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "results/summaries"):
+            write_summary(self.root, [], destination=canonical / "alias")
+        paths = write_summary(self.root, [], destination=canonical / "scoped/CrI3")
+        self.assertTrue(all(p.is_relative_to(canonical) for p in paths))
+
     def test_gate_is_material_run_type_budget_scoped_and_inclusive(self):
         records = reconcile(self.root)
         values = {r["run_id"]: r["validation"] for r in records}
@@ -214,7 +229,7 @@ class LifecycleTests(unittest.TestCase):
     def test_storage_failure_is_recorded(self):
         from collections import namedtuple
         usage = namedtuple("Usage", "total used free")
-        with patch("experiment_lifecycle.shutil.disk_usage", return_value=usage(100, 100, 0)):
+        with patch("lifecycle.experiment_lifecycle.shutil.disk_usage", return_value=usage(100, 100, 0)):
             result = capacity_storage_preflight(self.root)
         self.assertFalse(result["submit_allowed"])
         self.assertEqual(result["status"], "preflight_failed")
@@ -228,7 +243,7 @@ class LifecycleTests(unittest.TestCase):
                 return usage(10 << 30, 10 << 30, 0)
             return usage(10 << 30, 0, 10 << 30)
 
-        with patch("experiment_lifecycle.shutil.disk_usage", side_effect=filesystem_usage) as disk_usage:
+        with patch("lifecycle.experiment_lifecycle.shutil.disk_usage", side_effect=filesystem_usage) as disk_usage:
             result = capacity_storage_preflight(self.root)
         self.assertTrue(result["submit_allowed"])
         self.assertNotIn(Path("/"), [call.args[0] for call in disk_usage.call_args_list])

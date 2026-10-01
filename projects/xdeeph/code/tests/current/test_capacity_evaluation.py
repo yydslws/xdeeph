@@ -31,7 +31,7 @@ class CapacityEvaluationTests(unittest.TestCase):
             with patch.object(
                 lifecycle, "load_capacity_candidates", return_value=[{"run_id": run_id}]
             ):
-                with patch("capacity_metrics.formal_summary", return_value={}):
+            with patch("evaluation.capacity_metrics.formal_summary", return_value={}):
                     lifecycle.attach_capacity_formal_results(root, [record])
                 self.assertIn("capacity_failure", record["evaluation"])
                 with patch(

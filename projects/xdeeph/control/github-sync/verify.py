@@ -9,13 +9,10 @@ import sync
 
 sync.environment(sync.BASE)
 task = sync.Sync()
-baseline_repository = sync.BASE / 'repository'
-initial = sync.run(['git', '-C', baseline_repository, 'rev-list', '--max-parents=0', 'HEAD']).stdout.strip().splitlines()[0]
-initial_manifest = json.loads(sync.run(['git', '-C', baseline_repository, 'show',
-                                       initial + ':SYNC_MANIFEST.json']).stdout)
 current = json.loads((task.repo / 'SYNC_MANIFEST.json').read_text())
-registry = 'projects/xdeeph/experiments/v3-gated-evaluation-20261001/checkpoint-bindings.json'
+registry = 'projects/xdeeph/control/bindings/checkpoints.json'
 source_digest = hashlib.sha256((task.workspace / registry).read_bytes()).hexdigest()
+baseline = json.loads((task.workspace / 'projects/xdeeph/control/cleanup/structure-20261002.json').read_text())
 source_status = sync.run(['git', '-C', task.workspace / 'projects/xdeeph/code',
                           'status', '--porcelain=v1']).stdout
 failures = []
@@ -24,7 +21,7 @@ for name, entry in current['files'].items():
     if mirror_digest != entry['sha256']:
         failures.append(name)
 protected_components = {'.git', '.codex', 'auth', 'params', 'states', 'model', 'models',
-                        'source-compatible', 'outputs', 'datasets', 'node_modules'}
+                        'source-compatible', 'outputs', 'node_modules', 'tmp', 'cache', 'logs'}
 for name in current['files']:
     if set(Path(name).parts) & protected_components:
         failures.append(name)
@@ -33,8 +30,8 @@ report = {
     'time': sync.stamp(), 'mirror_files': len(current['files']),
     'mirror_integrity_failures': failures,
     'registered_bindings_sha256': source_digest,
-    'registered_bindings_unchanged_since_initial_snapshot':
-        source_digest == initial_manifest['files'][registry]['sha256'],
+    'registered_bindings_unchanged_since_structure_finalization':
+        source_digest == baseline['registry_sha256'],
     'source_git_status': source_status,
     'source_git_index_sha256': hashlib.sha256(source_index.read_bytes()).hexdigest(),
     'verification_scope': 'Snapshot text hashes and registered checkpoint references only; weight payload hashes not checked',
@@ -44,4 +41,4 @@ report = {
 }
 sync.save_json(task.base / 'verification.json', report)
 print(json.dumps({key: value for key, value in report.items() if key != 'source_git_status'}, indent=2))
-sys.exit(bool(failures) or not report['registered_bindings_unchanged_since_initial_snapshot'])
+sys.exit(bool(failures) or not report['registered_bindings_unchanged_since_structure_finalization'])
