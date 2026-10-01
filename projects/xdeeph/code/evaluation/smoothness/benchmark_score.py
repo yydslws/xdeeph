@@ -19,8 +19,6 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))
-
 from analysis.directional_metric_benchmark import (
     BENCHMARK_PROTOCOL_ID,
     local_smoothness_profile,

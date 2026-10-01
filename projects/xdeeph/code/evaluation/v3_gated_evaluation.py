@@ -163,6 +163,12 @@ def machine_root():
     return Path(bindings.get("campaigns", {}).get(str(CAMPAIGN), str(CAMPAIGN)))
 
 
+def lock_path(name):
+    root = PROJECT / "control/locks" / CAMPAIGN.name if machine_root() != CAMPAIGN else CAMPAIGN
+    root.mkdir(parents=True, exist_ok=True)
+    return root / (name + ".lock")
+
+
 def summary_root():
     if machine_root() == CAMPAIGN:
         return CAMPAIGN
@@ -339,7 +345,7 @@ def execution_concurrency():
 def set_concurrency(value):
     if type(value) is not int or not 1 <= value <= 8:
         raise ValueError("Concurrency must be an integer from 1 to 8")
-    with (machine_root() / ".submit.lock").open("a") as handle:
+    with lock_path("submit").open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         frozen = plan()
         arrays = sorted({job.split("_", 1)[0] for job, name in queue() if name == JOB_NAME})
@@ -356,10 +362,7 @@ def tool_context(record, root):
     os.environ.update(SMOOTHNESS_EVALUATION_ROOT=str(root), SMOOTHNESS_SKIP_INDEX_REFRESH="1",
                       SMOOTHNESS_SKIP_ACCURACY_GATE="1", XDEEPH_DATA_ROOT=str(CODE),
                       XDEEPH_RESULTS_ROOT=str(PROJECT / "runs"))
-    sys.modules["metrics"] = load_module("metrics", TOOLS / "metrics.py")
-    sys.modules["ranking"] = load_module("ranking", TOOLS / "ranking.py")
     score = load_module("score", TOOLS / "score.py")
-    sys.modules["score"] = score
     score.run_metadata = lambda *_: {"basis_type": record["basis_type"], "basis_num": record["basis_num"],
                                     "budget": record["budget"], "val_mae": record["validation_mae"],
                                     "backbone_run": record["backbone"], "runtime_id": "v3-gated"}
@@ -526,7 +529,7 @@ def evaluate(index, require_pilots=False):
     record = execution_record(frozen["records"][index])
     root = model_root(record)
     root.mkdir(parents=True, exist_ok=True)
-    with (root / ".lock").open("w") as handle:
+    with lock_path(record["material"] + "-" + record["model_id"]).open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         current = "integrity"
         try:
@@ -608,7 +611,7 @@ def check_pilots():
 
 
 def report():
-    with (machine_root() / ".report.lock").open("a") as handle:
+    with lock_path("report").open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         return _report()
 
@@ -763,7 +766,7 @@ if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
 
 
 def submit(pilot=True):
-    with (machine_root() / ".submit.lock").open("a") as handle:
+    with lock_path("submit").open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         return _submit(pilot)
 
@@ -810,7 +813,20 @@ def _submit(pilot=True):
         indices = [i for i in indices if i in interruption["indices"]]
     if not indices:
         return
-    validate(indices)
+    pending_checks = []
+    for index in indices:
+        record = execution_record(frozen["records"][index])
+        checked = read_json(model_root(record) / "preflight.json", {})
+        if not (checked.get("plan_sha256") == frozen["plan_sha256"] and
+                checked.get("model_path") == record["model_path"] and
+                checked.get("checkpoint_sha256") == record["checkpoint_sha256"] and
+                len(checked.get("checks", [])) == sum(map(len, PROFILES.values())) and
+                all(item["returncode"] == 0 and Path(item["log"]).with_name("config.toml").is_file() and
+                    file_digest(Path(item["log"]).with_name("config.toml")) == item["config_sha256"]
+                    for item in checked.get("checks", []))):
+            pending_checks.append(index)
+    if pending_checks:
+        validate(pending_checks)
     script = machine_root() / ("submit-pilots.sh" if pilot else "submit-rest.sh")
     script.write_text(script_text(indices, pilot))
     checked = subprocess.run(["sbatch", "--test-only", str(script)], capture_output=True, text=True)
