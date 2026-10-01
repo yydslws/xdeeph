@@ -195,6 +195,12 @@ def load_evaluation(root: Path, evaluation_id: str) -> dict[str, Any]:
     record = read_json(evaluation_path(root, evaluation_id))
     if not record:
         raise RuntimeError(f"Evaluation experiment does not exist: {evaluation_id}")
+    state = read_json(store_root(root) / "evaluations" / evaluation_id / "state.json", {})
+    bindings = read_json(store_root(root) / "bindings/evaluations" / (evaluation_id + ".json"), {})
+    record.update(state)
+    for key in ("core_checkpoints", "exploratory_checkpoints"):
+        record[key] = [{**entry, **bindings.get(entry["material"] + "/" + entry["run_id"], {})}
+                       for entry in record.get(key, [])]
     return record
 
 
@@ -203,14 +209,16 @@ def register_checkpoint(root: Path, *, evaluation_id: str, material: str,
                         set_name: str = "core") -> dict[str, Any]:
     if set_name not in {"core", "exploratory"}:
         raise ValueError("set_name must be core or exploratory")
-    evaluation = load_evaluation(root, evaluation_id)
+    evaluation = read_json(evaluation_path(root, evaluation_id), {})
+    if not evaluation:
+        raise RuntimeError(f"Evaluation experiment does not exist: {evaluation_id}")
     if evaluation.get("material") != material:
         raise RuntimeError("Evaluation material does not match checkpoint material")
     run = read_json(run_path(root, material, run_id), {})
     resolved = checkpoint or str(run.get("training", {}).get("checkpoint_path", ""))
     if not resolved:
         raise RuntimeError(f"No checkpoint path recorded for {material}/{run_id}")
-    entry = {"material": material, "run_id": run_id, "checkpoint_path": resolved,
+    entry = {"material": material, "run_id": run_id,
              "display_name": run.get("display_name", run_id), "set": set_name}
     key = "core_checkpoints" if set_name == "core" else "exploratory_checkpoints"
     items = evaluation.setdefault(key, [])
@@ -219,9 +227,13 @@ def register_checkpoint(root: Path, *, evaluation_id: str, material: str,
         raise RuntimeError(f"Checkpoint registration differs for {material}/{run_id}")
     if existing is None:
         items.append(entry)
+    binding_path = store_root(root) / "bindings/evaluations" / (evaluation_id + ".json")
+    bindings = read_json(binding_path, {})
+    bindings[material + "/" + run_id] = {"checkpoint_path": resolved}
+    write_json(binding_path, bindings)
     evaluation["updated_at"] = utc_now()
     write_json(evaluation_path(root, evaluation_id), evaluation)
-    return evaluation
+    return load_evaluation(root, evaluation_id)
 
 
 def create_experiment(root: Path, experiment_id: str, *, material: str, name: str, hypothesis: str,
@@ -415,7 +427,7 @@ def existing_eval_rows(root: Path) -> dict[tuple[str, str], dict[str, str]]:
 
 
 def ensure_capacity_experiment(root: Path, material: str, *, stage: str = "mixed") -> dict[str, Any]:
-    """Create or normalize the material-specific capacity-scan experiment."""
+    """Resolve the scientific scope without rewriting an existing definition."""
     experiment_id = f"{material.lower()}-capacity-scan-20260929"
     path = experiment_path(root, experiment_id)
     record = read_json(path, {})
@@ -424,6 +436,10 @@ def ensure_capacity_experiment(root: Path, material: str, *, stage: str = "mixed
         state = read_json(root / "control/reconcile/experiments" / experiment_id / "state.json", {})
         return {**record, **scope, **state, "experiment_id": experiment_id,
                 "parent_experiment_id": record["experiment_id"]}
+    if record:
+        return record
+    if root == project_root():
+        raise RuntimeError(f"Scientific capacity definition missing: {path}")
     if not record:
         record = {
             "schema_version": SCHEMA_VERSION,
@@ -1023,7 +1039,8 @@ def run_evaluation_benchmark(root: Path, evaluation_id: str, *, set_name: str = 
     evaluation["status"] = "submitted" if submit and plans else "planned" if plans else "unavailable"
     evaluation["job_graphs"] = [str(benchmark_store(root) / "jobs" / graph["material"] / graph["run_id"] / "job-graph.json") for graph in plans]
     evaluation["updated_at"] = utc_now()
-    write_json(evaluation_path(root, evaluation_id), evaluation)
+    write_json(store_root(root) / "evaluations" / evaluation_id / "state.json",
+               {key: evaluation[key] for key in ("status", "job_graphs", "updated_at")})
     save_records(root, records)
     return {"evaluation_id": evaluation_id, "set": set_name, "plans": len(plans), "submitted": submit}
 
