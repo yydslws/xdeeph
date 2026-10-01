@@ -860,6 +860,7 @@ def benchmark_script(destination: Path, material: str, run_id: str, node: str, c
         "#SBATCH --output=/share/lws/slurm/%x-%j.out",
         "#SBATCH --error=/share/lws/slurm/%x-%j.err",
         "set -euo pipefail",
+        "unset JAX_PLATFORMS JAX_PLATFORM_NAME",
         "export TMPDIR=/share/lws/projects/xdeeph/tmp",
         'export TMP="$TMPDIR" TEMP="$TMPDIR"',
         'export XDG_CACHE_HOME="$TMPDIR/cache" MPLCONFIGDIR="$TMPDIR/matplotlib"',

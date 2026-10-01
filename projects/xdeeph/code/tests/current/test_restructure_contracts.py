@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from common.paths import checkpoint_binding
 from lifecycle.experiment_lifecycle import (
-    bind_verified_checkpoint, create_evaluation_experiment, ensure_capacity_experiment,
+    benchmark_script, bind_verified_checkpoint, create_evaluation_experiment, ensure_capacity_experiment,
     load_evaluation, migrate_history, register_checkpoint, run_evaluation_benchmark, write_json,
 )
 from evaluation import v3_gated_evaluation as gated
@@ -16,6 +16,27 @@ from training import selected_long_training as selected
 
 
 class RestructureContracts(unittest.TestCase):
+    def test_gpu_recovery_removes_cpu_platform_environment(self):
+        import importlib.util
+        import os
+        import sys
+        recovery = Path(__file__).resolve().parents[3] / 'control/restructure'
+        with patch.object(sys, 'path', [str(recovery), *sys.path]):
+            spec = importlib.util.spec_from_file_location('restructure_finalize', recovery / 'finalize.py')
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+        with patch.dict(os.environ, {'JAX_PLATFORMS': 'cpu', 'JAX_PLATFORM_NAME': 'cpu', 'CUDA_VISIBLE_DEVICES': '0'}), \
+                patch.object(module.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout='123', stderr='')) as run:
+            module.gpu_command(['sbatch', '--parsable', 'frozen.sh'])
+            environment = run.call_args.kwargs['env']
+            self.assertNotIn('JAX_PLATFORMS', environment)
+            self.assertNotIn('JAX_PLATFORM_NAME', environment)
+            self.assertEqual(environment['CUDA_VISIBLE_DEVICES'], '0')
+            self.assertEqual(os.environ['JAX_PLATFORMS'], 'cpu')
+        for script in (gated.slurm_script([1], pilot=False, concurrency=8),
+                       benchmark_script(Path('/share/work'), 'CrI3', 'run', 'qdd10nb24a10g1', 'deeph infer')):
+            self.assertIn('unset JAX_PLATFORMS JAX_PLATFORM_NAME', script)
+
     def test_all_trained_execution_preserves_frozen_plan_and_requires_identity(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

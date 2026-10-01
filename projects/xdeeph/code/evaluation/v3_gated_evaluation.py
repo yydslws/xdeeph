@@ -755,6 +755,7 @@ def script_text(indices, pilot=False):
 #SBATCH --output=/share/lws/slurm/%x-%j.out
 #SBATCH --error=/share/lws/slurm/%x-%j.err
 {array}set -euo pipefail
+unset JAX_PLATFORMS JAX_PLATFORM_NAME
 export TMPDIR={PROJECT / 'tmp'} TMP={PROJECT / 'tmp'} TEMP={PROJECT / 'tmp'}
 export XDG_CACHE_HOME={task_tmp / 'cache'} MPLCONFIGDIR={task_tmp / 'mpl'}
 export JAX_COMPILATION_CACHE_DIR={task_tmp / 'jax'} PYTHONPYCACHEPREFIX={task_tmp / 'pycache'}
