@@ -1,5 +1,12 @@
 # Basis Capacity Pareto Benchmark
 
+**HISTORICAL PRE-RESTRUCTURE SNAPSHOT.** Its directory layout and progress entries
+are historical evidence. Start at ../AGENTS.md and ../HANDOFF.md; current scientific
+scope is ../experiments/capacity-scan-20260929/experiment.json, current method is
+../methods/directional_smoothness/CURRENT.md, generated tables are in
+../results/summaries/capacity-scan. The original is also retained under
+legacy/implementation-snapshots/BASIS_CAPACITY_WORKFLOW.md.
+
 Implementation and server snapshot: 2026-10-01.
 
 ## Experiment Structure

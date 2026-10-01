@@ -129,8 +129,9 @@ def score(material: str, run_id: str, root: Path, *, profiles: dict | None = Non
         values = [float(row[metric]) for row in rows if row.get(metric) is not None]
         analysis_summary[metric] = {"status": "available", **summary(values)} if values else {"status": "unavailable", "reason": "no local samples"}
     output = {"protocol_id": BENCHMARK_PROTOCOL_ID, "material": material, "run_id": run_id,
-              "layers": {"formal": ["validation_mae", "directional_taylor_residual", "response_amplitude"],
-                          "analysis": ["full_rotation_curve", "derivative_consistency", "interpolation_error", "onsite_hopping_decomposition"]},
+              "formal_reference_protocol": "se-taylor-v1",
+              "layers": {"formal": [],
+                          "analysis": ["response_amplitude", "local_taylor_residual", "full_rotation_curve", "derivative_consistency", "interpolation_error", "onsite_hopping_decomposition"]},
               "response_summary": response_summary, "smoothness_summary": {"taylor_residual": summary([float(row["taylor_residual"]) for row in rows if row.get("taylor_residual") is not None]) if rows else {"status": "unavailable"}},
               "analysis_summary": analysis_summary, "block_metadata": block_metadata_status(root, run_id, manifest),
               "curves": curves, "metrics": rows, "status": "complete"}

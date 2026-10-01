@@ -1,5 +1,12 @@
 # v3 gated evaluation
 
+This document retains pre-restructure operational history. Current entrypoint:
+evaluation/v3_gated_evaluation.py; the old Python name forwards to it. Frozen
+plan/tasks stay in ../experiments/v3-gated-evaluation-20261001; mutable execution
+state is in ../control/evaluations/v3-gated-evaluation-20261001, locks in
+../control/locks, and generated reports in ../results/summaries. Models resolve
+through ../control/bindings/checkpoints.json. Read ../AGENTS.md and ../HANDOFF.md.
+
 This campaign evaluates completed, available v3 checkpoints, including the
 `basis-short-rerun-*` experiments. It never trains models. The gate uses original
 validation MAE and is inclusive: `MAE <= 1.20 * best`, grouped by material, stage
