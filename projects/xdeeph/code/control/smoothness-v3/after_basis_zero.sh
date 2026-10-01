@@ -7,6 +7,11 @@
 #SBATCH --output=/share/lws/projects/xdeeph/legacy/control/smoothness-v3/logs/basis-zero-%j.out
 #SBATCH --error=/share/lws/projects/xdeeph/legacy/control/smoothness-v3/logs/basis-zero-%j.err
 # Record zero-input consistency before releasing basis perturbation inference.
+# DO NOT USE FOR NEW EXPERIMENTS. Preserved historical controller.
+if [ "${XDEEPH_ALLOW_LEGACY:-0}" != 1 ]; then
+    echo "Legacy controller: use current entrypoints in HANDOFF.md" >&2
+    exit 2
+fi
 set -euo pipefail
 
 material=$1

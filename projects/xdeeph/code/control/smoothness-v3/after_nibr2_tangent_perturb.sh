@@ -4,6 +4,11 @@
 #SBATCH --gres=gpu:1
 #SBATCH --time=02:00:00
 #SBATCH --nodelist=qdd10nb24a10g1
+# DO NOT USE FOR NEW EXPERIMENTS. Preserved historical controller.
+if [ "${XDEEPH_ALLOW_LEGACY:-0}" != 1 ]; then
+    echo "Legacy controller: use current entrypoints in HANDOFF.md" >&2
+    exit 2
+fi
 set -euo pipefail
 
 run_id=$1

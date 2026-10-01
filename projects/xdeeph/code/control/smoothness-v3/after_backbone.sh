@@ -1,5 +1,10 @@
 #!/bin/bash
 # Submit only after every declared v3 backbone job for this material succeeds.
+# DO NOT USE FOR NEW EXPERIMENTS. Preserved historical controller.
+if [ "${XDEEPH_ALLOW_LEGACY:-0}" != 1 ]; then
+    echo "Legacy controller: use current entrypoints in HANDOFF.md" >&2
+    exit 2
+fi
 set -euo pipefail
 
 material=$1

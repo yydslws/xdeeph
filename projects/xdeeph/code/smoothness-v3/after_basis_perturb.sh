@@ -7,6 +7,11 @@
 #SBATCH --output=/share/lws/projects/xdeeph/legacy/control/smoothness-v3/logs/basis-score-%j.out
 #SBATCH --error=/share/lws/projects/xdeeph/legacy/control/smoothness-v3/logs/basis-score-%j.err
 # Score completed basis SE inference and write the material tradeoff table.
+# DO NOT USE FOR NEW EXPERIMENTS. Preserved historical controller.
+if [ "${XDEEPH_ALLOW_LEGACY:-0}" != 1 ]; then
+    echo "Legacy controller: use current entrypoints in HANDOFF.md" >&2
+    exit 2
+fi
 set -euo pipefail
 
 material=$1

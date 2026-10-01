@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from common.paths import run_directory
 
 
 PROJECT = Path("/share/lws/projects/xdeeph")
@@ -37,7 +38,7 @@ def short_dir(material: str, run_id: str) -> Path:
 
 
 def target_dir(material: str, run_id: str) -> Path:
-    return RUN_ROOT / material / "runs-v3" / f"{run_id}-long"
+    return run_directory(material, f"{run_id}-long", PROJECT)
 
 
 def long_reference(material: str, run_id: str) -> Path:
@@ -98,9 +99,14 @@ def submit_text(material: str, run_id: str, destination: Path) -> str:
 #SBATCH --no-requeue
 set -euo pipefail
 export MPLBACKEND=Agg
+export TMPDIR={PROJECT}/tmp TMP={PROJECT}/tmp TEMP={PROJECT}/tmp
+export XDG_CACHE_HOME={PROJECT}/tmp/selected-long/cache
+export JAX_COMPILATION_CACHE_DIR={PROJECT}/tmp/selected-long/jax
+export PYTHONPYCACHEPREFIX={PROJECT}/tmp/selected-long/pycache
 export MPLCONFIGDIR={PROJECT}/tmp/matplotlib
 if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
 mkdir -p "{destination}/outputs" "{destination}/logs"
+mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" "$JAX_COMPILATION_CACHE_DIR" "$PYTHONPYCACHEPREFIX" "$MPLCONFIGDIR"
 exec {DEEPh} train "{destination}/config.toml"
 '''
 

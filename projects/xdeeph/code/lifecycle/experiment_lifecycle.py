@@ -665,7 +665,9 @@ def load_capacity_candidates(root: Path, material: str) -> list[dict[str, Any]]:
     manifest = read_json(path, {})
     definition = read_json(root / "experiments/capacity-scan-20260929/experiment.json", {})
     if definition.get("candidates"):
-        if definition["candidates"] != manifest.get("candidates"):
+        fields = ("material", "family", "label", "basis_num", "run_id")
+        scientific_scope = lambda rows: [{key: row.get(key) for key in fields} for row in rows]
+        if scientific_scope(definition["candidates"]) != scientific_scope(manifest.get("candidates", [])):
             raise RuntimeError("Frozen execution manifest disagrees with scientific capacity scope")
         manifest = {**manifest, "candidates": definition["candidates"]}
     if not manifest:
@@ -694,7 +696,8 @@ def load_capacity_candidates(root: Path, material: str) -> list[dict[str, Any]]:
 
 
 def _capacity_run_state(root: Path, material: str, run_id: str) -> str:
-    run_dir = root / "runs" / material / "runs-v3" / run_id
+    from common.paths import run_directory
+    run_dir = run_directory(material, run_id, root)
     if root == project_root() and shutil.which("squeue"):
         queue = subprocess.run(["squeue", "-u", "lws", "-h", "-o", "%i|%T|%Z"], text=True, capture_output=True, check=True).stdout
         for line in queue.splitlines():
