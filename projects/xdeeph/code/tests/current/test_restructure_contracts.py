@@ -11,10 +11,35 @@ from lifecycle.experiment_lifecycle import (
     load_evaluation, migrate_history, register_checkpoint, run_evaluation_benchmark, write_json,
 )
 from evaluation import v3_gated_evaluation as gated
+from evaluation import evaluate_all as inventory
 from training import selected_long_training as selected
 
 
 class RestructureContracts(unittest.TestCase):
+    def test_all_trained_execution_preserves_frozen_plan_and_requires_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            campaign = root / 'experiments/all-trained-evaluation-20261001'
+            write_json(campaign / 'plan.json', {'records': [{'model_id': 'm'}]})
+            write_json(campaign / 'tasks.json', [{'model_id': 'm'}])
+            before = (campaign / 'plan.json').read_bytes()
+            record = {'material': 'CrI3', 'model_id': 'm', 'model_path': '/original/model', 'checkpoint_epoch': 7}
+            with patch.object(inventory, 'PROJECT', root), patch.object(inventory, 'CAMPAIGN', campaign), \
+                    patch.object(inventory, 'report') as report:
+                self.assertEqual(inventory.plan(), 1)
+                self.assertEqual((campaign / 'plan.json').read_bytes(), before)
+                report.assert_called_once()
+                with self.assertRaisesRegex(RuntimeError, 'not verified'):
+                    inventory.execution_record(record)
+                write_json(root / 'control/bindings/checkpoints.json', {'models': {'CrI3/m': {
+                    'status': 'verified', 'model_path': '/retained/model', 'checkpoint_epoch': 7, 'checkpoint_sha256': 'hash'}}})
+                self.assertEqual(inventory.execution_record(record)['model_path'], '/retained/model')
+                self.assertEqual(record['model_path'], '/original/model')
+                with self.assertRaisesRegex(RuntimeError, 'paired epoch'):
+                    inventory.execution_record({**record, 'checkpoint_epoch': 8})
+                self.assertEqual(inventory.machine_root(), root / 'control/evaluations/all-trained-evaluation-20261001')
+                self.assertEqual(inventory.summary_root(), root / 'results/summaries/all-trained-evaluation-20261001')
+
     def test_cancelled_array_recovery_retains_completed_and_excludes_other_work(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

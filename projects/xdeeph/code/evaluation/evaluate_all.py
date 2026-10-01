@@ -9,6 +9,7 @@ if not __package__:
 
 import argparse
 import csv
+import fcntl
 import importlib.util
 import json
 import math
@@ -18,6 +19,7 @@ import shlex
 import subprocess
 import sys
 import tomllib
+import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -359,6 +361,11 @@ def inference_configs(record):
         config["model"]["load_model_epoch"] = record["checkpoint_epoch"]
         path = directory / "config.toml"
         path.write_text(tomli_w.dumps(config))
+        cache = PROJECT / 'tmp/all-trained-evaluation/jax' / record['model_id'] / profile
+        cache.mkdir(parents=True, exist_ok=True)
+        native_cache = root / 'inputs' / profile / '.jax_jit_cache'
+        if not native_cache.exists():
+            native_cache.symlink_to(cache, target_is_directory=True)
         paths[profile] = path
     return paths
 
@@ -381,6 +388,15 @@ def validate():
 
 
 def evaluate(index):
+    record = read_json(CAMPAIGN / 'tasks.json')[index]
+    locks = PROJECT / 'control/locks' / CAMPAIGN.name
+    locks.mkdir(parents=True, exist_ok=True)
+    with (locks / (record['material'] + '-' + record['model_id'] + '.lock')).open('a') as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return _evaluate(index)
+
+
+def _evaluate(index):
     from evaluation.capacity_metrics import formal_summary
     from lifecycle.experiment_lifecycle import capacity_storage_preflight
     record = execution_record(read_json(CAMPAIGN / "tasks.json")[index])
@@ -408,6 +424,17 @@ def evaluate(index):
             for profile in ("zero", "perturbations"):
                 directory = root / "jobs" / record["model_id"] / profile
                 if not control.complete_outputs(root, record["model_id"], profile):
+                    output = directory / 'outputs'
+                    if output.exists() or output.is_symlink():
+                        protected = [p for p in output.rglob('*') if p.name in {'params', 'states', 'train.toml', 'variables.json'} or '.pytree' in p.name]
+                        if protected:
+                            raise RuntimeError(f'Protected model evidence inside inference output: {protected}')
+                        archive = directory / 'attempts' / str(time.time_ns()) / 'interrupted-outputs'
+                        archive.parent.mkdir(parents=True, exist_ok=True)
+                        output.rename(archive)
+                    attempt = directory / 'attempts' / str(time.time_ns()) / 'outputs'
+                    attempt.mkdir(parents=True, exist_ok=True)
+                    output.symlink_to(attempt, target_is_directory=True)
                     with (directory / "inference.log").open("a") as log:
                         subprocess.run([PYTHON, str(PROJECT / "code/evaluation/capacity_infer_runtime.py"), str(configs[profile])], check=True, stdout=log, stderr=subprocess.STDOUT)
                 if profile == "zero":
