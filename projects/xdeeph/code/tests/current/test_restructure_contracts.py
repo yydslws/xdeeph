@@ -142,7 +142,9 @@ class RestructureContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             path = root / 'profile/config.toml'
-            path.parent.mkdir()
+            actual = root / 'raw-profile'
+            actual.mkdir()
+            path.parent.symlink_to(actual, target_is_directory=True)
             path.touch()
             attempt = path.parent / 'attempts/resume/outputs'
             attempt.mkdir(parents=True)

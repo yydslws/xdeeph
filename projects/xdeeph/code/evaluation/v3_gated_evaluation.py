@@ -440,7 +440,7 @@ def run_inference(record, kind, profile):
         stage_status(record, stage, "complete", reused=True)
         return
     if (path.parent / "outputs").is_symlink() and not (
-        path.parent / "outputs").resolve().is_relative_to(path.parent / "attempts"):
+        path.parent / "outputs").resolve().is_relative_to((path.parent / "attempts").resolve()):
         raise RuntimeError("Reused predictions became incomplete; refusing to write into historical output")
     stage_status(record, stage, "running")
     with (path.parent / "inference.log").open("a") as log:
