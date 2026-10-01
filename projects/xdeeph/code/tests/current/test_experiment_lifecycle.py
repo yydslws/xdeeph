@@ -95,7 +95,7 @@ class LifecycleTests(unittest.TestCase):
         first = prepare_benchmark_plans(self.root, [record])
         second = prepare_benchmark_plans(self.root, [record])
         self.assertEqual(len(first), len(second), 1)
-        script = next((self.root / "control" / "lifecycle" / "benchmarks").rglob("prepare_inputs.sh")).read_text()
+        script = next((self.root / "control" / "benchmarks").rglob("prepare_inputs.sh")).read_text()
         self.assertIn("#SBATCH --partition=gpu", script)
         self.assertIn("#SBATCH --nodelist=qdd10nb24a10g1", script)
         self.assertIn("#SBATCH --gres=gpu:1", script)
@@ -106,7 +106,7 @@ class LifecycleTests(unittest.TestCase):
         record["validation"].update({"mae": 1.0, "accuracy_gate_pass": True})
         record["training"]["checkpoint_path"] = str(self.root / "checkpoint")
         (self.root / "checkpoint" / "model" / "params" / "best.pytree" / "epoch_1").mkdir(parents=True)
-        write_json(self.root / "control" / "lifecycle" / "runs" / "CrI3" / "eval-run.json", record)
+        write_json(self.root / "control" / "runs" / "CrI3" / "eval-run.json", record)
         create_evaluation_experiment(self.root, "directional", material="CrI3", name="directional", hypothesis="fixed magnitude")
         register_checkpoint(self.root, evaluation_id="directional", material="CrI3", run_id="eval-run")
         result = run_evaluation_benchmark(self.root, "directional")
@@ -173,7 +173,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(create_experiment(self.root, "manual", **kwargs), create_experiment(self.root, "manual", **kwargs))
         record = register_run(self.root, material="CrI3", run_id="manual-run", experiment_id="manual")
         record["directional_benchmark"].update({"evaluation_id": "existing", "status": "reported"})
-        write_json(self.root / "control/lifecycle/runs/CrI3/manual-run.json", record)
+        write_json(self.root / "control/runs/CrI3/manual-run.json", record)
         records = reconcile(self.root)
         actual = next(r for r in records if r["run_id"] == "manual-run")
         self.assertEqual(actual["directional_benchmark"]["evaluation_id"], "existing")
@@ -209,7 +209,7 @@ class LifecycleTests(unittest.TestCase):
         records = reconcile(self.root)
         original = write_summary(self.root, records)[0].read_text()
         main(["--root", str(self.root), "summary", "--material", "CrI3"])
-        self.assertEqual((self.root / "control/lifecycle/summary/runs.csv").read_text(), original)
+        self.assertEqual((self.root / "results/summaries/runs.csv").read_text(), original)
 
     def test_storage_failure_is_recorded(self):
         from collections import namedtuple
@@ -238,8 +238,12 @@ class LifecycleTests(unittest.TestCase):
         create_experiment(self.root, "ni", material="NiBr2", name="Ni", hypothesis="test", controlled=[], changed="basis_num")
         register_run(self.root, material="NiBr2", run_id="kept", experiment_id="ni")
         reconcile(self.root, "CrI3")
-        experiment = json.loads((self.root / "control/lifecycle/experiments/ni/experiment.json").read_text())
+        science = self.root / "experiments/ni/experiment.json"
+        before = science.read_bytes()
+        experiment = json.loads((self.root / "control/reconcile/experiments/ni/state.json").read_text())
         self.assertEqual(experiment["included_runs"], ["kept"])
+        reconcile(self.root, "CrI3")
+        self.assertEqual(science.read_bytes(), before)
 
     def test_pareto_uses_mean_and_ignores_response_strength(self):
         records = []

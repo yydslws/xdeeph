@@ -200,7 +200,8 @@ def update_manifest(root: Path) -> dict:
 
 
 def run_metadata(material: str, run_id: str) -> dict[str, str]:
-    shared_config = run_directory(material, run_id) / "config.toml"
+    direct = SHARE_ROOT / material / run_id / "config.toml"
+    shared_config = direct if direct.is_file() else SHARE_ROOT / material / "runs-v3" / run_id / "config.toml"
     # Shared experiment runs have no stable row in the legacy index. Their
     # config and training log are the source of truth for evaluation.
     if shared_config.is_file():

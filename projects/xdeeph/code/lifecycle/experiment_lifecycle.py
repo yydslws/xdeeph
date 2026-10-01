@@ -276,7 +276,8 @@ def load_experiments(root: Path) -> dict[str, dict[str, Any]]:
 
 
 def find_config(root: Path, material: str, run_id: str) -> Path | None:
-    candidates = [root / "runs" / material / "runs-v3" / run_id / "config.toml",
+    candidates = [root / "runs" / material / run_id / "config.toml",
+                  root / "runs" / material / "runs-v3" / run_id / "config.toml",
                   root / "runs" / material / "runs" / run_id / "config.toml"]
     return next((path for path in candidates if path.is_file()), None)
 

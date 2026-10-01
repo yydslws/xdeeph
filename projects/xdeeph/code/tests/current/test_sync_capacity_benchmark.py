@@ -116,7 +116,7 @@ class CapacitySyncTests(unittest.TestCase):
             result = sync(root, "CrI3", lifecycle)
             self.assertEqual(result["current_runs"], 2)
             self.assertEqual(result["formal_available"], 0)
-            with (lifecycle / "summary/capacity-scan/CrI3.csv").open(
+            with (project / "results/summaries/capacity-scan/CrI3.csv").open(
                 newline=""
             ) as handle:
                 rows = list(csv.DictReader(handle))

@@ -18,9 +18,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.basis_semantics import basis_identity, effective_basis_num
+from common.paths import project_root, run_directory
 
 
-ROOT = Path("/share/lws/projects/xdeeph")
+ROOT = project_root()
 DEEPh = Path("/share/lws/environments/deeph/bin/deeph")
 NODE = "qdd10nb24a10g1"
 SCAN_ROOT = ROOT / "experiments" / "capacity-scan-20260929"
@@ -51,11 +52,11 @@ def candidates() -> tuple[Candidate, ...]:
 
 
 def source_dir(candidate: Candidate) -> Path:
-    return ROOT / "runs" / candidate.material / "runs-v3" / candidate.source_run
+    return run_directory(candidate.material, candidate.source_run, ROOT)
 
 
 def destination(candidate: Candidate) -> Path:
-    return ROOT / "runs" / candidate.material / "runs-v3" / candidate.run_id
+    return run_directory(candidate.material, candidate.run_id, ROOT)
 
 
 def assignment(text: str, key: str, value: str) -> str:

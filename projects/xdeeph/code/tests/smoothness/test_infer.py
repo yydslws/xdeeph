@@ -102,7 +102,7 @@ class InferProfileTests(unittest.TestCase):
             (model / "states" / "best.pytree" / "epoch_1").mkdir(parents=True)
             (model / "train.toml").write_text("[model.advanced]\nnet_irreps = \"x\"\n", encoding="utf-8")
             (model / "variables.json").write_text("{}", encoding="utf-8")
-            with patch("infer.ROOT", Path(temporary)):
+            with patch("evaluation.smoothness.infer.PROJECT_ROOT", Path(temporary)):
                 compatible = compatible_model("NiBr2", "pilot", model)
             self.assertIn("vr_focus_size = 256", (compatible / "train.toml").read_text(encoding="utf-8"))
             self.assertNotIn("vr_focus_size", (model / "train.toml").read_text(encoding="utf-8"))

@@ -95,14 +95,20 @@ class InferProfileTests(unittest.TestCase):
         text = submit_text("NiBr2", "irreps-wide", "zero", Path("/tmp/job"))
         self.assertIn("xDeepH-v3-smoothness-NiBr2-irreps-wide-zero", text)
 
-    def test_latest_model_accepts_rerun_checkpoint_with_matching_epoch(self) -> None:
+    def test_latest_model_requires_verified_canonical_registry(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            model = root / "CrI3" / "evaluations-v3" / "basis-short-rerun-20260927" / "runs" / "basis-n32" / "outputs" / "stamp" / "model"
+            model = root / "checkpoints/CrI3/basis-n32/model"
             (model / "params" / "best.pytree" / "epoch_1").mkdir(parents=True)
             (model / "states" / "best.pytree" / "epoch_1").mkdir(parents=True)
-            with patch("infer.ROOT", root):
+            registry = root / "control/bindings/checkpoints.json"
+            registry.parent.mkdir(parents=True)
+            registry.write_text(json.dumps({"aliases": {"CrI3/basis-n32": ["identity"]},
+                "models": {"identity": {"status": "verified", "model_path": str(model)}}}))
+            with patch("evaluation.smoothness.infer.PROJECT_ROOT", root):
                 self.assertEqual(latest_model("CrI3", "basis-n32"), model)
+                with self.assertRaises(RuntimeError):
+                    latest_model("CrI3", "missing")
 
     def test_nibr2_compatibility_copy_adds_private_vr_focus_size(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -111,10 +117,11 @@ class InferProfileTests(unittest.TestCase):
             (model / "states" / "best.pytree" / "epoch_1").mkdir(parents=True)
             (model / "train.toml").write_text("[model.advanced]\nnet_irreps = \"x\"\n", encoding="utf-8")
             (model / "variables.json").write_text("{}", encoding="utf-8")
-            with patch("infer.ROOT", Path(temporary)):
+            with patch("evaluation.smoothness.infer.PROJECT_ROOT", Path(temporary)):
                 compatible = compatible_model("NiBr2", "pilot", model)
             self.assertIn("vr_focus_size = 256", (compatible / "train.toml").read_text(encoding="utf-8"))
             self.assertNotIn("vr_focus_size", (model / "train.toml").read_text(encoding="utf-8"))
+            self.assertNotEqual((model / "train.toml").stat().st_ino, (compatible / "train.toml").stat().st_ino)
 
 
 if __name__ == "__main__":
