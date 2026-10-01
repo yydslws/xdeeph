@@ -18,7 +18,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-SHARE_ROOT = Path("/share/lws/projects/xdeeph")
+from common.paths import project_root, run_directory
+
+SHARE_ROOT = project_root()
 DEEPh = Path("/share/lws/environments/deeph/bin/deeph")
 NODE = "qdd10nb24a10g1"
 BASIS_NUM = 384
@@ -38,11 +40,11 @@ SPECS = (
 
 
 def run_dir(spec: RunSpec) -> Path:
-    return SHARE_ROOT / "runs" / spec.material / "runs-v3" / spec.run_id
+    return run_directory(spec.material, spec.run_id, SHARE_ROOT)
 
 
 def source_dir(spec: RunSpec) -> Path:
-    return SHARE_ROOT / "runs" / spec.material / "runs-v3" / spec.source_run
+    return run_directory(spec.material, spec.source_run, SHARE_ROOT)
 
 
 def set_assignment(text: str, key: str, value: str) -> str:

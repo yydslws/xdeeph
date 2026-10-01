@@ -18,7 +18,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-ROOT = Path("/share/lws/projects/xdeeph")
+from common.paths import project_root, run_directory
+
+ROOT = project_root()
 RUNS = ROOT / "runs"
 DEEPh = Path("/share/lws/environments/deeph/bin/deeph")
 NODE = "qdd10nb24a10g1"
@@ -35,7 +37,7 @@ class Spec:
 
     @property
     def source(self) -> Path:
-        return RUNS / self.material / "runs-v3" / self.run_id
+        return run_directory(self.material, self.run_id, ROOT)
 
     @property
     def target_id(self) -> str:
@@ -43,7 +45,7 @@ class Spec:
 
     @property
     def target(self) -> Path:
-        return RUNS / self.material / "runs-v3" / self.target_id
+        return run_directory(self.material, self.target_id, ROOT)
 
     @property
     def job_name(self) -> str:
