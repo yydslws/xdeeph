@@ -36,7 +36,7 @@ from evaluation.smoothness.metrics import (
 from evaluation.smoothness.ranking import MAIN_METRIC
 
 
-from common.paths import project_root, run_directory
+from common.paths import project_root, run_directory, input_path
 
 ROOT = Path(os.environ.get("XDEEPH_DATA_ROOT", str(project_root() / "runs")))
 SHARE_ROOT = Path(os.environ.get("XDEEPH_RESULTS_ROOT", str(project_root() / "runs")))
@@ -182,7 +182,7 @@ def profile_geometry(manifest: dict, profile: str, record_index: int,
     names = ("edge_index", "edge_attr", "edge_key", "shape_mask", "mask")
     if archive is not None:
         return tuple(npy(archive, f"{record_index}:{field}.npy") for field in names)  # type: ignore[return-value]
-    cache = Path(manifest["profiles"][profile]["graph_path"])
+    cache = input_path(manifest["profiles"][profile]["graph_path"])
     if not cache.is_file():
         raise FileNotFoundError(f"Missing infer graph cache: {cache}")
     with zipfile.ZipFile(cache) as archive:

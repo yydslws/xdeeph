@@ -16,13 +16,14 @@ import os
 import re
 import shutil
 import subprocess
+import tomllib
 import zipfile
 from pathlib import Path
 
 import numpy as np
 
 
-from common.paths import project_root, checkpoint_binding
+from common.paths import project_root, checkpoint_binding, input_path, file_sha256
 
 PROJECT_ROOT = project_root()
 ROOT = PROJECT_ROOT / "runs"
@@ -61,7 +62,8 @@ def compatible_model(material: str, run_id: str, model: Path) -> Path:
     if not source_config.is_file():
         raise FileNotFoundError(f"Missing model train.toml: {source_config}")
     source_text = source_config.read_text(encoding="utf-8")
-    if "vr_focus_size" in source_text:
+    source_value = tomllib.loads(source_text)
+    if "vr_focus_size" in source_value.get("model", {}).get("advanced", {}):
         return model
     destination = PROJECT_ROOT / "tmp/runtime-models" / material / f"{run_id}-model"
     if not destination.exists():
@@ -69,11 +71,23 @@ def compatible_model(material: str, run_id: str, model: Path) -> Path:
         shutil.copytree(model, destination, copy_function=shutil.copy2)
     target_config = destination / "train.toml"
     target_text = target_config.read_text(encoding="utf-8")
-    if "vr_focus_size" not in target_text:
+    source_files = {p.relative_to(model): p for p in model.rglob('*') if p.is_file() and p != source_config}
+    target_files = {p.relative_to(destination): p for p in destination.rglob('*') if p.is_file() and p != target_config}
+    if source_files.keys() != target_files.keys() or any(
+        file_sha256(source_files[key]) != file_sha256(target_files[key]) for key in source_files):
+        raise RuntimeError(f"Runtime checkpoint identity differs from retained source: {destination}")
+    if any((source_files[key].stat().st_dev, source_files[key].stat().st_ino) ==
+           (target_files[key].stat().st_dev, target_files[key].stat().st_ino) for key in source_files):
+        raise RuntimeError(f"Runtime checkpoint shares retained inode: {destination}")
+    if "vr_focus_size" not in tomllib.loads(target_text).get("model", {}).get("advanced", {}):
         marker = "[model.advanced]\n"
         if marker not in target_text:
             raise RuntimeError(f"Missing model.advanced section: {target_config}")
         target_config.write_text(target_text.replace(marker, marker + "vr_focus_size = 256\n", 1), encoding="utf-8")
+    expected = tomllib.loads(source_text)
+    expected["model"]["advanced"]["vr_focus_size"] = 256
+    if tomllib.loads(target_config.read_text()) != expected:
+        raise RuntimeError(f"Runtime model configuration differs beyond the approved adapter: {destination}")
     return destination
 
 
@@ -84,7 +98,7 @@ def profile_graph_path(manifest: dict, profile: str) -> Path:
     actual = Path(profile_data["graph_path"])
     if actual != expected:
         raise RuntimeError(f"Infer graph path mismatch: expected {expected}, got {actual}")
-    return actual
+    return input_path(actual, PROJECT_ROOT)
 
 
 def archive_array(archive: zipfile.ZipFile, name: str) -> np.ndarray:

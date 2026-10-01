@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from common.paths import checkpoint_binding
@@ -10,9 +11,60 @@ from lifecycle.experiment_lifecycle import (
     load_evaluation, migrate_history, register_checkpoint, run_evaluation_benchmark, write_json,
 )
 from evaluation import v3_gated_evaluation as gated
+from training import selected_long_training as selected
 
 
 class RestructureContracts(unittest.TestCase):
+    def test_cancelled_array_recovery_retains_completed_and_excludes_other_work(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            frozen = {'plan_sha256': 'frozen', 'concurrency': 8, 'pilots': [], 'records': [
+                {'index': i, 'material': 'CrI3', 'model_id': str(i), 'model_path': '/retained/model',
+                 'checkpoint_sha256': 'identity'} for i in range(3)]}
+            write_json(root / 'submission.json', {'job_id': '123', 'indices': [0, 1, 2]})
+            write_json(root / 'restructure-interruption.json', {
+                'plan_sha256': 'frozen', 'cancelled_job_ids': ['123'], 'indices': [0, 1]})
+            for index, status in enumerate(('completed', 'interrupted', 'failed')):
+                write_json(root / str(index) / 'status.json', {'status': status})
+            responses = [SimpleNamespace(stdout='COMPLETED CANCELLED', stderr='', returncode=0),
+                         SimpleNamespace(stdout='', stderr='', returncode=0, check_returncode=lambda: None),
+                         SimpleNamespace(stdout='555\n', stderr='', returncode=0)]
+            with patch.object(gated, 'plan', return_value=frozen), patch.object(gated, 'queue', return_value=[]), \
+                    patch.object(gated, 'machine_root', return_value=root), \
+                    patch.object(gated, 'model_root', side_effect=lambda row: root / row['model_id']), \
+                    patch.object(gated, 'execution_record', side_effect=lambda row: row), \
+                    patch.object(gated, 'validate') as validate, \
+                    patch('lifecycle.experiment_lifecycle.capacity_storage_preflight', return_value={'submit_allowed': True}), \
+                    patch.object(gated.subprocess, 'run', side_effect=responses) as submit:
+                gated._submit(False)
+                validate.assert_called_once_with([1])
+                self.assertEqual(json.loads((root / 'submission.json').read_text())['indices'], [1])
+                self.assertEqual(json.loads((root / 'submission-history/123.json').read_text())['indices'], [0, 1, 2])
+                with patch.object(gated, 'queue', return_value=[('555_1', gated.JOB_NAME)]):
+                    gated._submit(False)
+                self.assertEqual(submit.call_count, 3)
+
+    def test_selected_long_generator_preserves_existing_site_and_budget(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            existing = root / 'runs/CrI3/runs-v3/basis-gaussian-n32-long'
+            existing.mkdir(parents=True)
+            short = root / 'results/CrI3/evaluations-v3/basis-short-rerun-20260927/runs/basis-gaussian-n32'
+            short.mkdir(parents=True)
+            (short / 'config.toml').write_text('[data]\ninputs_dir="/historical/data"\noutputs_dir="/historical/output"\n[model.advanced]\nbasis_type="gaussian"\nbasis_num=32\n[process.train]\nmax_epoch=10000\n[process.train.scheduler]\nwcd_warmup_steps=1000\nwcd_decay_steps=44000\n')
+            reference = root / 'reference.toml'
+            reference.write_text('[process.train]\nmax_epoch=10000\n[process.train.scheduler]\nwcd_warmup_steps=4000\nwcd_decay_steps=202000\n')
+            with patch.object(selected, 'PROJECT', root), patch.object(selected, 'SHORT_ROOT', root / 'results'):
+                self.assertEqual(selected.target_dir('CrI3', 'basis-gaussian-n32'), existing)
+                self.assertEqual(selected.target_dir('CrI3', 'new'), root / 'runs/CrI3/new-long')
+                text = selected.config_for('CrI3', 'basis-gaussian-n32', reference, existing)
+                self.assertIn('basis_num=32', text)
+                self.assertIn('wcd_decay_steps = 202000', text)
+                self.assertIn('wcd_warmup_steps = 4000', text)
+                script = selected.submit_text('CrI3', 'basis-gaussian-n32', existing)
+                for required in ('--partition=gpu', '--nodelist=qdd10nb24a10g1', '--gres=gpu:1', '--mem=48G', 'export TMPDIR='):
+                    self.assertIn(required, script)
+
     def test_reconcile_preserves_explicit_identity_with_multiple_models(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
