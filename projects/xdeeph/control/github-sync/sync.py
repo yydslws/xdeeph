@@ -59,6 +59,9 @@ def save_json(path, value):
 
 
 def run(args, cwd=None, accepted=(0,)):
+    label = Path(str(args[0])).name
+    if len(args) > 1:
+        label += ' ' + str(args[3] if args[1] == '-C' else args[1])
     process = subprocess.Popen([str(x) for x in args], cwd=cwd, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
@@ -66,11 +69,11 @@ def run(args, cwd=None, accepted=(0,)):
     except subprocess.TimeoutExpired as error:
         os.killpg(process.pid, signal.SIGKILL)
         process.communicate()
-        raise RuntimeError(f'{Path(str(args[0])).name} command timed out') from error
+        raise RuntimeError(f'{label} timed out') from error
     result = subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
     if result.returncode not in accepted:
         # Command output can contain credentials; persist only the executable and exit code.
-        raise RuntimeError(f'{Path(str(args[0])).name} failed (exit {result.returncode})')
+        raise RuntimeError(f'{label} failed (exit {result.returncode})')
     return result
 
 
@@ -204,6 +207,7 @@ class Sync:
         return payloads, manifest
 
     def git(self, *args, accepted=(0,)):
+        save_json(self.base / 'current-operation.json', {'time': stamp(), 'operation': 'git ' + args[0]})
         return run(['git', '-C', self.repo, *args], accepted=accepted).stdout.strip()
 
     def init(self):
