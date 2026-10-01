@@ -40,7 +40,9 @@ DEEPh = Path("/share/lws/environments/deeph/bin/deeph")
 TOOLS = ROOT / "code/evaluation/smoothness"
 
 
-def evaluation_root(material: str, stage: str) -> Path:
+def evaluation_root(material: str, stage: str, run_id: str | None = None) -> Path:
+    if run_id:
+        return ROOT / "results" / material / "se-taylor-v1" / run_id
     suffix = "-long" if stage == "long" else ""
     return (
         ROOT
@@ -307,15 +309,20 @@ def plan(material: str, stage: str) -> dict:
                 ROOT / "runs" / material / "runs-v3" / record["run_id"]
             )
         )
-        complete = bool(formal_summary(root, record["run_id"]))
+        candidate_root = evaluation_root(material, stage, record["run_id"])
+        candidate_root.mkdir(parents=True, exist_ok=True)
+        if not (candidate_root / "manifest.json").exists():
+            (candidate_root / "manifest.json").write_bytes((root / "manifest.json").read_bytes())
+        complete = bool(formal_summary(candidate_root, record["run_id"]))
         script = (
-            controller_script(root, material, record["run_id"], stage, "start")
+            controller_script(candidate_root, material, record["run_id"], stage, "start")
             if eligible and not complete
             else None
         )
         candidates.append(
             {
                 "run_id": record["run_id"],
+                "result_root": str(candidate_root),
                 "eligible": eligible,
                 "status": "completed"
                 if complete
@@ -393,6 +400,7 @@ def main():
         parser.error("--fresh-jit-cache requires submit and --run-id")
     root = evaluation_root(args.material, args.stage)
     if args.command == "controller":
+        root = evaluation_root(args.material, args.stage, args.run_id)
         storage_guard(root)
         control = configured_controller(root, args.material, args.stage)
         control.controller(root, args.material, args.run_id, args.phase)
@@ -439,6 +447,9 @@ def main():
                 continue
             if not item["eligible"] or item["status"] == "completed":
                 continue
+            root = Path(item["result_root"])
+            write_json(root / "expected-models.json", {**scope, "run_ids": [item["run_id"]]})
+            control = configured_controller(root, args.material, args.stage)
             active = next(
                 (
                     job

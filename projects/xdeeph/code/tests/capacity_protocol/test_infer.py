@@ -8,6 +8,7 @@ import io
 import sys
 import tempfile
 import unittest
+import json
 import zipfile
 from pathlib import Path
 from unittest.mock import patch

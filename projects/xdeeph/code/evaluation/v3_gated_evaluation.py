@@ -151,7 +151,24 @@ def queue():
 
 
 def model_root(record):
+    bindings = read_json(PROJECT / "control/bindings/evaluation-paths.json", {})
+    key = str(CAMPAIGN) + "#" + record["material"] + "/" + record["model_id"]
+    if key in bindings.get("models", {}):
+        return Path(bindings["models"][key])
     return CAMPAIGN / record["material"] / "models" / record["model_id"]
+
+
+def machine_root():
+    bindings = read_json(PROJECT / "control/bindings/evaluation-paths.json", {})
+    return Path(bindings.get("campaigns", {}).get(str(CAMPAIGN), str(CAMPAIGN)))
+
+
+def summary_root():
+    if machine_root() == CAMPAIGN:
+        return CAMPAIGN
+    path = PROJECT / "results/summaries" / CAMPAIGN.name
+    path.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def execution_record(record):
@@ -313,7 +330,7 @@ def plan():
 
 
 def execution_concurrency():
-    value = read_json(CAMPAIGN / "execution.json", {}).get("concurrency", plan()["concurrency"])
+    value = read_json(machine_root() / "execution.json", {}).get("concurrency", plan()["concurrency"])
     if type(value) is not int or not 1 <= value <= 8:
         raise ValueError("Concurrency must be an integer from 1 to 8")
     return value
@@ -322,7 +339,7 @@ def execution_concurrency():
 def set_concurrency(value):
     if type(value) is not int or not 1 <= value <= 8:
         raise ValueError("Concurrency must be an integer from 1 to 8")
-    with (CAMPAIGN / ".submit.lock").open("a") as handle:
+    with (machine_root() / ".submit.lock").open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         frozen = plan()
         arrays = sorted({job.split("_", 1)[0] for job, name in queue() if name == JOB_NAME})
@@ -330,9 +347,9 @@ def set_concurrency(value):
             if not job.isdigit():
                 raise RuntimeError(f"Unexpected array job identifier: {job}")
             subprocess.run(["scontrol", "update", f"JobId={job}", f"ArrayTaskThrottle={value}"], check=True)
-        write_json(CAMPAIGN / "execution.json", {"concurrency": value, "gpus_per_task": 1,
+        write_json(machine_root() / "execution.json", {"concurrency": value, "gpus_per_task": 1,
                    "plan_sha256": frozen["plan_sha256"], "updated_at": now(), "updated_arrays": arrays})
-        print(json.dumps(read_json(CAMPAIGN / "execution.json")), flush=True)
+        print(json.dumps(read_json(machine_root() / "execution.json")), flush=True)
 
 
 def tool_context(record, root):
@@ -362,6 +379,8 @@ def config(record, kind, profile):
     value = tomllib.loads(infer.config_text(record["material"], record["model_id"], profile,
                                           directory / "outputs", model))
     value["data"]["graph"]["dataset_name"] = manifest["profiles"][profile]["dataset_name"]
+    # Retained graph arrays are read-only; runtime caches belong to this attempt.
+    value["data"]["inputs_dir"] = str(root / "inputs" / profile)
     value["model"]["load_model_epoch"] = record["checkpoint_epoch"]
     cache = PROJECT / "tmp/v3-gated-evaluation/jax" / record["model_id"] / profile
     cache.mkdir(parents=True, exist_ok=True)
@@ -421,7 +440,7 @@ def run_inference(record, kind, profile):
         raise RuntimeError("Reused predictions became incomplete; refusing to write into historical output")
     stage_status(record, stage, "running")
     with (path.parent / "inference.log").open("a") as log:
-        subprocess.run([PYTHON, str(CODE / "capacity_infer_runtime.py"), str(path)],
+        subprocess.run([PYTHON, str(CODE / "evaluation/capacity_infer_runtime.py"), str(path)],
                        check=True, stdout=log, stderr=subprocess.STDOUT)
     if not outputs_complete(root, record["model_id"], profile):
         raise RuntimeError(f"Missing predictions for {stage}")
@@ -588,7 +607,7 @@ def check_pilots():
 
 
 def report():
-    with (CAMPAIGN / ".report.lock").open("a") as handle:
+    with (machine_root() / ".report.lock").open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         return _report()
 
@@ -596,7 +615,7 @@ def report():
 def _report():
     frozen = plan()
     rows, formal_details, directional_details, quality_details = [], [], [], []
-    submission = read_json(CAMPAIGN / "submission.json", {})
+    submission = read_json(machine_root() / "submission.json", {})
     queued = set()
     if submission.get("plan_sha256") == frozen["plan_sha256"]:
         try:
@@ -632,14 +651,14 @@ def _report():
                              (quality_details, root / "directional/quality-detail.csv")):
             target.extend({"material": record["material"], "stage": record["stage"], "budget": record["budget"], **r} for r in csv_rows(path))
     counts = dict(collections.Counter(row["status"] for row in rows))
-    write_json(CAMPAIGN / "summary.json", {"updated_at": now(), "plan_sha256": frozen["plan_sha256"],
+    write_json(summary_root() / "summary.json", {"updated_at": now(), "plan_sha256": frozen["plan_sha256"],
                "counts": counts, "records": rows, "excluded": frozen["excluded"], "gate_groups": frozen["gate_groups"],
                "execution": {"array_concurrency": execution_concurrency(), "gpus_per_task": 1}})
-    write_csv(CAMPAIGN / "summary.csv", rows)
-    write_csv(CAMPAIGN / "excluded.csv", frozen["excluded"])
-    write_csv(CAMPAIGN / "formal-detail.csv", formal_details)
-    write_csv(CAMPAIGN / "directional-detail.csv", directional_details)
-    write_csv(CAMPAIGN / "quality-detail.csv", quality_details)
+    write_csv(summary_root() / "summary.csv", rows)
+    write_csv(summary_root() / "excluded.csv", frozen["excluded"])
+    write_csv(summary_root() / "formal-detail.csv", formal_details)
+    write_csv(summary_root() / "directional-detail.csv", directional_details)
+    write_csv(summary_root() / "quality-detail.csv", quality_details)
     lines = ["# v3 gated checkpoint evaluation", "", f"Updated: {now()}", "",
              "MAE is reused from original best-checkpoint logs. Perturbed states have no reference MAE.",
              "Gate: validation MAE <= 1.20 * best available completed v3 MAE within material, stage and budget.",
@@ -657,7 +676,7 @@ def _report():
     lines += ["", f"Indexed completed models missing checkpoints: {len(missing)}.",
               "See excluded.csv for unavailable checkpoints, incomplete training and gate exclusions.",
               "Low SNR is a reliability flag; it does not change the formal residual. Response strength is descriptive."]
-    (CAMPAIGN / "summary.md").write_text("\n".join(lines) + "\n")
+    (summary_root() / "summary.md").write_text("\n".join(lines) + "\n")
     make_figures(rows)
     print(json.dumps(counts), flush=True)
 
@@ -671,7 +690,7 @@ def make_figures(rows):
         if finite(row.get("formal_mean")):
             groups[(row["material"], row["stage"], row["budget"])].append(row)
     for (material, stage, budget), group in groups.items():
-        destination = CAMPAIGN / "figures" / material / f"{stage}-{budget}"
+        destination = summary_root() / "figures" / material / f"{stage}-{budget}"
         destination.mkdir(parents=True, exist_ok=True)
         data = [{key: r.get(key) for key in ("model_id", "basis_type", "absolute_basis_num", "validation_mae", "formal_mean", "capacity_ranking_member")} for r in group]
         write_csv(destination / "mae-smoothness.csv", data)
@@ -743,7 +762,7 @@ if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
 
 
 def submit(pilot=True):
-    with (CAMPAIGN / ".submit.lock").open("a") as handle:
+    with (machine_root() / ".submit.lock").open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         return _submit(pilot)
 
@@ -756,7 +775,7 @@ def _submit(pilot=True):
     if active:
         print("Reusing active jobs", active, flush=True)
         return
-    path = CAMPAIGN / ("pilot-submission.json" if pilot else "submission.json")
+    path = machine_root() / ("pilot-submission.json" if pilot else "submission.json")
     previous = read_json(path)
     if previous:
         # Queue absence alone is not evidence of failure: accounting may be unavailable.
@@ -769,14 +788,14 @@ def _submit(pilot=True):
         if not failure_recorded and not accounting_failed:
             print("Existing submission retained; use status evidence before retry", previous, flush=True)
             return
-        write_json(CAMPAIGN / "submission-history" / f"{previous['job_id']}.json", previous)
+        write_json(machine_root() / "submission-history" / f"{previous['job_id']}.json", previous)
     storage = capacity_storage_preflight(PROJECT)
-    write_json(CAMPAIGN / "storage-preflight.json", storage)
+    write_json(machine_root() / "storage-preflight.json", storage)
     if not storage["submit_allowed"]:
         raise RuntimeError("Storage preflight failed")
     covered = set()
     if not pilot:
-        existing = read_json(CAMPAIGN / "pilot-submission.json", {})
+        existing = read_json(machine_root() / "pilot-submission.json", {})
         if any(job == existing.get("job_id") and name == JOB_NAME + "-pilot" for job, name in jobs):
             if existing.get("plan_sha256") != frozen["plan_sha256"]:
                 raise RuntimeError("Active submission does not match the frozen plan")
@@ -787,7 +806,7 @@ def _submit(pilot=True):
         return
     if pilot:
         validate(indices)
-    script = CAMPAIGN / ("submit-pilots.sh" if pilot else "submit-rest.sh")
+    script = machine_root() / ("submit-pilots.sh" if pilot else "submit-rest.sh")
     script.write_text(script_text(indices, pilot))
     checked = subprocess.run(["sbatch", "--test-only", str(script)], capture_output=True, text=True)
     write_json(script.with_suffix(".preflight.json"), {"returncode": checked.returncode, "stdout": checked.stdout, "stderr": checked.stderr})

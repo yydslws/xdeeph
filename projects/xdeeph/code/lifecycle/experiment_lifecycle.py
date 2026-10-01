@@ -938,7 +938,9 @@ def attach_capacity_formal_results(root: Path, records: list[dict[str, Any]]) ->
         if not record["current_capacity_candidate"]:
             continue
         suffix = "-long" if record.get("run_type") == "long" else ""
-        result_root = root / "results" / record["material"] / "evaluations-v3" / f"capacity-scan-20260929{suffix}"
+        result_root = root / "results" / record["material"] / FORMAL_PROTOCOL / record["run_id"]
+        if not (result_root / "manifest.json").exists():
+            result_root = root / "results" / record["material"] / "evaluations-v3" / f"capacity-scan-20260929{suffix}"
         metric = formal_summary(result_root, record["run_id"])
         if metric:
             record["evaluation"].pop("capacity_failure", None)
