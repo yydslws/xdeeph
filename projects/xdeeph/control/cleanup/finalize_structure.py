@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -314,9 +315,38 @@ def finish_aliases():
     print('Retained final log alias; no implementation snapshot directories remain')
 
 
+def final_tests():
+    runtime_tmp = PROJECT / 'tmp/structure-finalization-tests'
+    environment = {**os.environ, **{name: str(runtime_tmp) for name in (
+        'TMPDIR', 'TMP', 'TEMP', 'XDG_CACHE_HOME', 'MPLCONFIGDIR',
+        'JAX_COMPILATION_CACHE_DIR', 'PYTHONPYCACHEPREFIX')},
+        'PYTHONDONTWRITEBYTECODE': '1', 'JAX_PLATFORMS': 'cpu'}
+    suites = {'current': (PROJECT / 'code', ['/share/lws/environments/deeph/bin/python', '-B',
+               '-m', 'unittest', 'discover', '-s', 'tests', '-t', '.']),
+              'sync': (PROJECT, ['/usr/bin/python3', '-B', '-m', 'unittest', 'discover',
+                       '-s', str(PROJECT / 'control/github-sync'), '-p', 'test_*.py'])}
+    results = {}
+    for name, (directory, command) in suites.items():
+        result = subprocess.run(command, cwd=directory, env=environment, capture_output=True, text=True)
+        output = result.stdout + result.stderr
+        path = CONTROL / (name + '-tests.log')
+        path.write_text(output)
+        count = re.search(r'Ran (\d+) tests', output)
+        results[name] = {'returncode': result.returncode, 'tests': int(count[1]) if count else None,
+                         'log': str(path)}
+        print(name, results[name], flush=True)
+    journal = json.loads(JOURNAL.read_text())
+    journal['tests']['final'] = results
+    save(journal)
+    (CONTROL / 'test-results.json').write_text(json.dumps(results, indent=2) + '\n')
+    if any(row['returncode'] for row in results.values()):
+        raise RuntimeError('Final tests failed; see durable suite logs')
+    verify(journal)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['prepare', 'execute', 'verify', 'finish-aliases'])
+    parser.add_argument('command', choices=['prepare', 'execute', 'verify', 'finish-aliases', 'final-tests'])
     args = parser.parse_args()
     if args.command == 'prepare':
         prepare()
@@ -324,6 +354,8 @@ if __name__ == '__main__':
         execute()
     elif args.command == 'finish-aliases':
         finish_aliases()
+    elif args.command == 'final-tests':
+        final_tests()
     else:
         verify(json.loads(JOURNAL.read_text()))
         print('Protected assets and scientific definitions unchanged')
