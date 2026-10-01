@@ -59,6 +59,10 @@ def asset_inventory(project, secret_patterns=()):
 
     def add(path, category, identity_status='unknown', **identity):
         relative = path.relative_to(project).as_posix()
+        if not identity.get('material'):
+            identity['material'] = next((material for part in Path(relative).parts
+                for material in ('CrI3', 'NiBr2')
+                if part == material or part == material + '-graph'), None)
         row = {'relative_path': relative, 'category': category, 'kind': 'directory',
                'identity_status': identity_status, 'payload_synced': False,
                'reason': 'server asset; GitHub contains metadata only', **identity}

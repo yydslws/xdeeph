@@ -49,6 +49,7 @@ class AssetMapTests(unittest.TestCase):
         self.assertEqual(rows['runs/CrI3/run']['size_bytes'], 8)
         self.assertEqual(rows['results/CrI3/se-taylor-v1/run']['size_bytes'], 7)
         self.assertEqual(rows['datasets/CrI3-graph']['kind'], 'symlink')
+        self.assertEqual(rows['datasets/CrI3-graph']['material'], 'CrI3')
         self.assertIsNone(rows['datasets/CrI3-graph']['size_bytes'])
         self.assertEqual(rows['missing/model']['registry_status'], 'unavailable')
         self.assertEqual(inventory, assets.asset_inventory(self.project))
