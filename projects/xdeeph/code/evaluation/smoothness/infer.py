@@ -146,6 +146,7 @@ def preflight_profile(manifest: dict, material: str, profile: str) -> Path:
 def config_text(material: str, run_id: str, profile: str, output: Path, model: Path) -> str:
     inputs = evaluation_root(material) / "inputs" / profile
     dataset = f"{material}-magnetic-smoothness-{profile}"
+    epoch = checkpoint_binding(material, run_id, PROJECT_ROOT)["checkpoint_epoch"]
     return f'''[system]
 note = "v3 magnetic smoothness {material} {run_id} {profile}"
 device = "gpu*1"
@@ -185,7 +186,7 @@ buffer_size = 0
 [model]
 model_dir = "{model}"
 load_model_type = "best"
-load_model_epoch = -1
+load_model_epoch = {epoch}
 diffusion_iterations = 2
 
 [process.infer]
