@@ -1,27 +1,10 @@
-"""Ranking helpers for accuracy-gated smoothness reports."""
-
-from __future__ import annotations
-
-from math import inf
-
-
-MAIN_METRIC = "se_tangent"
-
-
-def _identifier(row: dict[str, str]) -> str:
-    return row.get("model_id") or row.get("run_id") or row.get("label") or ""
-
-
-def _metric_value(row: dict[str, str]) -> float:
-    try:
-        return float(row.get(MAIN_METRIC, ""))
-    except (TypeError, ValueError):
-        return inf
-
-
-def rank_rows(rows: list[dict[str, str]], eligible_ids: set[str]) -> list[dict[str, str]]:
-    """Rank accuracy-eligible rows by tangent SE and preserve the rest."""
-    eligible = [row for row in rows if _identifier(row) in eligible_ids and _metric_value(row) < inf]
-    remainder = [row for row in rows if row not in eligible]
-    eligible.sort(key=lambda row: (_metric_value(row), _identifier(row)))
-    return eligible + remainder
+#!/share/lws/environments/deeph/bin/python
+"""Compatibility entrypoint. Current implementation: evaluation.smoothness.ranking."""
+import importlib
+import runpy
+import sys
+sys.path.insert(0, '/share/lws/projects/xdeeph/code')
+if __name__ == "__main__":
+    runpy.run_module('evaluation.smoothness.ranking', run_name="__main__")
+else:
+    sys.modules[__name__] = importlib.import_module('evaluation.smoothness.ranking')

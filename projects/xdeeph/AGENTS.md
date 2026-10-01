@@ -1,27 +1,57 @@
-# xdeeph Project Rules
+# xDeepH Working Rules
 
 This file applies to all of `/share/lws/projects/xdeeph`, including `code`, `runs`,
 `results`, `experiments`, `tmp`, and `legacy`. The workspace data protection rules
 in `/share/lws/AGENTS.md` also apply. Read `code/AGENTS.md` for runtime, Slurm,
 basis naming, and job submission requirements.
 
+## Start And Sources Of Truth
+
+- Read HANDOFF.md before selecting a pipeline. Never infer the current method
+  or experiment from directory names or search results.
+- HANDOFF.md is the quick current research entry. Scientific definitions and
+  interpretation live in experiments/<experiment-id>/experiment.json, README.md
+  and results.md. The formal method is methods/directional_smoothness/CURRENT.md.
+- Current code lives in code/training, evaluation, lifecycle, analysis and common.
+  Old forwarding paths are compatibility only. code/legacy entries are
+  DO NOT USE FOR NEW EXPERIMENTS; historical experiments remain in experiments.
+- control stores machine run state, execution bindings, reconcile records and
+  locks, never competing scientific definitions. results/summaries is generated
+  from experiment definitions, run records and raw results.
+- Raw results use results/<material>/<protocol>/<run_id>/. Scientific conclusions
+  belong in experiment results.md. Historical summaries are evidence only.
+- Auxiliary response amplitude, derivative consistency, interpolation and PCA
+  never enter formal Pareto automatically. Radial/magnitude response is diagnostic.
+  Formal ranking uses MAE and Directional Taylor Residual with the inclusive
+  1.20 MAE gate within material/stage/budget.
+
+## HANDOFF Updates
+
+This restructure authorizes initial creation/filling of HANDOFF. Subsequently
+update it only on an explicit user request such as "update HANDOFF", "更新交接"
+or equivalent when ending a conversation. Do not update it automatically after
+code edits or task completion. Replace current state; put history in the relevant
+experiment/results.md rather than appending a handoff log.
+
 ## Canonical Checkpoint Locations
 
 - New training runs, including short reruns launched for evaluation, must write
   their model and checkpoint outputs beneath
-  `/share/lws/projects/xdeeph/runs/<material>/runs-v3/<run-id>/outputs/<timestamp>/model`.
+  `/share/lws/projects/xdeeph/runs/<material>/<run-id>/outputs/<timestamp>/model`.
 - Historical training checkpoints beneath `runs/<material>/runs` and `retries`
   remain protected in place. Do not reorganize them during cleanup.
-- The retained v3 checkpoint archive is
-  `/share/lws/projects/xdeeph/runs/checkpoints-v3/<material>/<model-id>/model`.
-  It is persistent data, not a cache. Archive entries retain params, states,
+- The unique canonical retained checkpoint root is
+  `/share/lws/projects/xdeeph/checkpoints/<material>/<run-id>/model`.
+  Identity/execution bindings are in `control/bindings/checkpoints.json`.
+  Existing `runs/checkpoints-v3` remains protected historical data.
+  Canonical entries retain params, states,
   `train.toml`, `variables.json`, and training/provenance evidence.
 - `results` holds evaluation outputs; `experiments` holds plans, manifests,
   bindings, and evaluation orchestration; `tmp` holds expendable working files.
   Never create a new model's only checkpoint in these directories. Existing
   checkpoints there remain protected until an explicitly scoped migration.
 - Evaluation compatibility copies may exist, but their authoritative source must
-  be recorded and retained under `runs`. Treat existing compatibility copies as
+  be recorded and retained under `checkpoints`. Treat existing compatibility copies as
   protected until source identity and retention have been verified.
 
 ## Checkpoint Identity And References
@@ -29,9 +59,12 @@ basis naming, and job submission requirements.
 - Preserve frozen plans, checkpoint hashes, provenance, and manifests. Update an
   execution binding when a retained path changes; do not rewrite the frozen plan
   or weaken its hash check to accommodate a different checkpoint.
-- Existing gated-evaluation bindings are recorded in
-  `experiments/v3-gated-evaluation-20261001/checkpoint-bindings.json`.
-  Archive provenance is stored with each retained model under `checkpoints-v3`.
+- Existing gated-evaluation binding paths are compatibility projections of
+  `control/bindings/checkpoints.json`. Original provenance is retained unchanged.
+- Promotion is independent copy, full file/hash and load verification, then
+  execution binding update. Preserve source weights, training sites and evidence.
+  Never modify a retained model/configuration in place; runtime adaptations use
+  independent working copies. Preserve incomplete checkpoints too.
 - A complete checkpoint identity includes the parameter epoch, paired training
   state epoch, all checkpoint files, `train.toml`, and `variables.json`.
   Use the project's recorded hash algorithm when comparing to a frozen record.
@@ -60,10 +93,10 @@ basis naming, and job submission requirements.
 - A successful cleanup must preserve checkpoint registry entries and hashes and
   leave all referenced retained checkpoints available. Stop if a check fails.
 
-## Known Missing Models
+## Unavailable Models And Boundaries
 
-The seven CrI3 `basis-short-rerun-20260927` models with Bessel n12/n16/n32/n64 and
-Gaussian n32/n64/n96 currently have no recovered checkpoint. Keep them explicitly
-unavailable. Do not substitute other runs, fabricate provenance, or retrain them
-without user authorization. The five NiBr2 short-rerun models have retained archive
-copies whose complete hashes match their frozen records.
+Unavailable frozen identities stay unavailable. Never substitute other runs,
+fabricate provenance or retrain without user authorization. Independently
+authorized retraining is a new identity, not recovery of a missing original.
+Current availability is documented in HANDOFF and the checkpoint registry.
+Disk pressure does not authorize cleanup. Do not change GitHub snapshot sync.
