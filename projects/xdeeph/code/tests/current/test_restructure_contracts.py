@@ -33,7 +33,9 @@ class RestructureContracts(unittest.TestCase):
             self.assertNotIn('JAX_PLATFORM_NAME', environment)
             self.assertEqual(environment['CUDA_VISIBLE_DEVICES'], '0')
             self.assertEqual(os.environ['JAX_PLATFORMS'], 'cpu')
-        for script in (gated.slurm_script([1], pilot=False, concurrency=8),
+        with patch.object(gated, 'plan', return_value={'concurrency': 8}):
+            gpu_script = gated.script_text([1], pilot=False)
+        for script in (gpu_script,
                        benchmark_script(Path('/share/work'), 'CrI3', 'run', 'qdd10nb24a10g1', 'deeph infer')):
             self.assertIn('unset JAX_PLATFORMS JAX_PLATFORM_NAME', script)
 
