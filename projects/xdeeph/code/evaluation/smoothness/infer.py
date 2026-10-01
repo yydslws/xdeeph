@@ -1,4 +1,4 @@
-#!/home/lws/software/env/DeepH-pack-v3/bin/python
+#!/share/lws/environments/deeph/bin/python
 """Prepare one isolated v3 magnetic-smoothness inference job."""
 
 from __future__ import annotations

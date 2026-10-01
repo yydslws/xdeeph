@@ -1,4 +1,4 @@
-#!/home/lws/software/env/DeepH-pack-v3/bin/python
+#!/share/lws/environments/deeph/bin/python
 """Smoothness Error primitives for magnetic-moment finite differences."""
 
 from __future__ import annotations

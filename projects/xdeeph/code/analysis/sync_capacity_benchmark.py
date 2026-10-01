@@ -158,12 +158,13 @@ def save_figure(
 
 
 def capacity_figures(root: Path, rows: list[dict], output_root: Path | None = None) -> list[str]:
+    output_root = output_root or root
     groups = defaultdict(list)
     for row in rows:
         groups[(row["stage"], row["budget"])].append(row)
     generated = []
     for (stage, budget), group in sorted(groups.items(), key=lambda item: str(item[0])):
-        destination = root / "figures" / f"{stage}-budget{budget}"
+        destination = output_root / "figures" / f"{stage}-budget{budget}"
         material = group[0]["material"]
         metadata = {
             "material": material,
@@ -358,18 +359,18 @@ def capacity_figures(root: Path, rows: list[dict], output_root: Path | None = No
             )
         )
     write_json(
-        root / "figure-manifest.json",
+        output_root / "figure-manifest.json",
         {"figures": generated, "groups": len(groups), "protocol": FORMAL_PROTOCOL},
     )
     # Refresh the former unscoped short-scan projection with the corrected formal metric.
-    short_groups = sorted((root / "figures").glob("short-budget*"))
+    short_groups = sorted((output_root / "figures").glob("short-budget*"))
     if len(short_groups) == 1:
         for path in short_groups[0].iterdir():
             if (
                 path.suffix in {".png", ".svg", ".csv", ".json"}
-                and (root / "figures" / path.name).exists()
+                and (output_root / "figures" / path.name).exists()
             ):
-                shutil.copy2(path, root / "figures" / path.name)
+                shutil.copy2(path, output_root / "figures" / path.name)
     return generated
 
 
@@ -397,7 +398,8 @@ def sync(root: Path, material: str, lifecycle_root: Path) -> dict:
         if record.get("current_capacity_candidate")
     }
     current = [row for row in rows if row["run_id"] in current_ids]
-    figures = capacity_figures(root, current)
+    output_root = project / "results/summaries/capacity-scan" / material
+    figures = capacity_figures(root, current, output_root)
     experiment = ensure_capacity_experiment(project, material)
     experiment["included_runs"] = sorted(current_ids)
     experiment["historical_runs"] = sorted(
@@ -443,7 +445,7 @@ def sync(root: Path, material: str, lifecycle_root: Path) -> dict:
         "figure_files": len(figures),
         "migration": migration,
     }
-    write_json(root / "lifecycle_sync.json", result)
+    write_json(output_root / "lifecycle_sync.json", result)
     return result
 
 

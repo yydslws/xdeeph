@@ -455,6 +455,22 @@ def ensure_capacity_experiment(root: Path, material: str, *, stage: str = "mixed
     return record
 
 
+def bind_verified_checkpoint(root: Path, record: dict[str, Any]) -> None:
+    registry = read_json(store_root(root) / "bindings/checkpoints.json", {})
+    models = registry.get("models", {})
+    training = record["training"]
+    identity = training.get("checkpoint_identity")
+    candidates = [identity] if identity in models else registry.get("aliases", {}).get(
+        record["material"] + "/" + record["run_id"], [])
+    candidates = [key for key in candidates if models[key].get("status") == "verified"]
+    if len(candidates) == 1:
+        identity = candidates[0]
+        training.update(checkpoint_identity=identity, checkpoint_path=models[identity]["model_path"])
+        training.pop("checkpoint_binding_issue", None)
+    elif len(candidates) > 1:
+        training["checkpoint_binding_issue"] = {"status": "ambiguous", "identities": candidates}
+
+
 def migrate_history(root: Path, material_filter: str = "") -> list[dict[str, Any]]:
     evals = existing_eval_rows(root)
     records = {(record["material"], record["run_id"]): record
@@ -502,6 +518,9 @@ def migrate_history(root: Path, material_filter: str = "") -> list[dict[str, Any
             if old.get("experiment_id") in load_experiments(root):
                 record["experiment_id"] = old["experiment_id"]
             records[(material, run_id)] = {**old, **record}
+            if old.get("training", {}).get("checkpoint_identity"):
+                record["training"]["checkpoint_identity"] = old["training"]["checkpoint_identity"]
+            bind_verified_checkpoint(root, record)
             write_json(run_path(root, material, run_id), record)
     if capacity_manifest_path(root).is_file():
         materials = sorted({row["material"] for row in read_json(capacity_manifest_path(root))["candidates"]})
@@ -526,6 +545,9 @@ def migrate_history(root: Path, material_filter: str = "") -> list[dict[str, Any
                     record["current_capacity_candidate"] = True
                     record["source_run"] = candidate["run_id"] if stage == "long" else ""
                     records[(material, run_id)] = {**old, **record}
+                    if old.get("training", {}).get("checkpoint_identity"):
+                        record["training"]["checkpoint_identity"] = old["training"]["checkpoint_identity"]
+                    bind_verified_checkpoint(root, record)
     return list(records.values())
 
 

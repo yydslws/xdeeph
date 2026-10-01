@@ -1,5 +1,5 @@
-#!/home/lws/software/env/DeepH-pack-v3/bin/python
-"""Score v3 magnetic-moment predictions with the formal three-metric protocol."""
+#!/share/lws/environments/deeph/bin/python
+"""Score formal directional Taylor residual and separate auxiliary responses."""
 
 from __future__ import annotations
 

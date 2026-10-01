@@ -123,9 +123,12 @@ class CapacitySyncTests(unittest.TestCase):
             self.assertEqual(
                 {row["pareto_status"] for row in rows}, {"metric_unavailable"}
             )
-            self.assertEqual(len(list((root / "figures").rglob("*.png"))), 4)
-            self.assertEqual(len(list((root / "figures").rglob("*.csv"))), 4)
-            self.assertEqual(len(list((root / "figures").rglob("*.json"))), 4)
+            figures = project / "results/summaries/capacity-scan/CrI3/figures"
+            self.assertEqual(len(list(figures.rglob("*.png"))), 4)
+            self.assertEqual(len(list(figures.rglob("*.csv"))), 4)
+            self.assertEqual(len(list(figures.rglob("*.json"))), 4)
+            self.assertFalse((root / "figures").exists())
+            self.assertFalse((root / "lifecycle_sync.json").exists())
 
 
 if __name__ == "__main__":

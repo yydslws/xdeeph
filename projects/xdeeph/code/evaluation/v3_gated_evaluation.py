@@ -777,6 +777,9 @@ def _submit(pilot=True):
         return
     path = machine_root() / ("pilot-submission.json" if pilot else "submission.json")
     previous = read_json(path)
+    interruption = read_json(machine_root() / "restructure-interruption.json", {})
+    authorized_cancel = (interruption.get("plan_sha256") == frozen["plan_sha256"] and
+                         previous and previous.get("job_id") in interruption.get("cancelled_job_ids", []))
     if previous:
         # Queue absence alone is not evidence of failure: accounting may be unavailable.
         states = subprocess.run(["sacct", "-j", previous["job_id"], "-X", "-n", "-o", "State"], capture_output=True, text=True)
@@ -785,7 +788,7 @@ def _submit(pilot=True):
                                for i in previous["indices"])
         accounting_failed = bool(values) and all(v.rstrip("+") in {"FAILED", "CANCELLED", "TIMEOUT", "NODE_FAIL", "OUT_OF_MEMORY"}
                                                   for v in values)
-        if not failure_recorded and not accounting_failed:
+        if not failure_recorded and not accounting_failed and not authorized_cancel:
             print("Existing submission retained; use status evidence before retry", previous, flush=True)
             return
         write_json(machine_root() / "submission-history" / f"{previous['job_id']}.json", previous)
@@ -802,10 +805,11 @@ def _submit(pilot=True):
             covered.update(existing["indices"])
     indices = frozen["pilots"] if pilot else [r["index"] for r in frozen["records"] if r["index"] not in covered and
                                                read_json(model_root(r) / "status.json", {}).get("status") not in {"completed", "unavailable"}]
+    if authorized_cancel and not pilot:
+        indices = [i for i in indices if i in interruption["indices"]]
     if not indices:
         return
-    if pilot:
-        validate(indices)
+    validate(indices)
     script = machine_root() / ("submit-pilots.sh" if pilot else "submit-rest.sh")
     script.write_text(script_text(indices, pilot))
     checked = subprocess.run(["sbatch", "--test-only", str(script)], capture_output=True, text=True)
