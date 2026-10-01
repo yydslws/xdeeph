@@ -12,6 +12,7 @@ if not __package__:
 import argparse
 import json
 from pathlib import Path
+from common.paths import input_path
 
 
 RESULTS = Path("/share/lws/projects/xdeeph/results")
@@ -37,30 +38,34 @@ def rewrite_paths(value, source: str, target: str):
 
 
 def prepare(material: str) -> Path:
-    source = SOURCE_ROOTS[material]
-    target = RESULTS / material / "evaluations-v3/capacity-scan-20260929"
+    source = RESULTS / material / "evaluations-v3/capacity-scan-20260929"
+    target = RESULTS.parent / 'control/evaluations/capacity-scan' / material / 'short'
     if not (source / "manifest.json").is_file():
         raise FileNotFoundError(source / "manifest.json")
     target.mkdir(parents=True, exist_ok=True)
-    inputs = target / "inputs"
-    if inputs.exists() and not inputs.is_symlink():
-        raise RuntimeError(f"Refusing to overwrite existing inputs: {inputs}")
-    if not inputs.exists():
-        inputs.symlink_to(source / "inputs", target_is_directory=True)
     source_text = source / "manifest.json"
     target_manifest = target / "manifest.json"
     original = json.loads(source_text.read_text(encoding="utf-8"))
-    source_prefix = str(source)
-    target_prefix = str(target)
-    rewritten = rewrite_paths(original, source_prefix, target_prefix)
-    if target_manifest.exists() and json.loads(target_manifest.read_text(encoding="utf-8")) != rewritten:
+    if target_manifest.exists() and target_manifest.read_bytes() != source_text.read_bytes():
         raise RuntimeError(f"Existing manifest differs: {target_manifest}")
-    target_manifest.write_text(json.dumps(rewritten, indent=2) + "\n", encoding="utf-8")
-    (target / "README.md").write_text(
-        f"# {material} capacity scan\n\nModels: {', '.join(run_ids(material))}\n\n"
-        "Inputs are read-only via the shared source link. Jobs and scores are local to this root.\n",
-        encoding="utf-8",
-    )
+    if not target_manifest.exists():
+        target_manifest.write_bytes(source_text.read_bytes())
+    for run_id in run_ids(material):
+        raw = RESULTS / material / 'se-taylor-v1' / run_id
+        raw.mkdir(parents=True, exist_ok=True)
+        if not (raw / 'manifest.json').exists():
+            (raw / 'manifest.json').write_bytes(source_text.read_bytes())
+        for profile, info in original['profiles'].items():
+            graph = input_path(info['graph_path'], RESULTS.parent)
+            if not graph.is_file():
+                raise FileNotFoundError(graph)
+            destination = raw / 'inputs' / profile / 'graph'
+            if destination.exists():
+                if destination.resolve() != graph.parent.resolve():
+                    raise RuntimeError(f'Existing graph binding differs: {destination}')
+                continue
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.symlink_to(graph.parent, target_is_directory=True)
     return target
 
 

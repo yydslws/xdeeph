@@ -878,7 +878,8 @@ def prepare_benchmark_plans(root: Path, records: list[dict[str, Any]], *, node: 
     for record in records:
         checkpoint_root = Path(str(record["training"].get("checkpoint_path", "")))
         checkpoint_ready = checkpoint_root.is_dir() and bool(
-            list(checkpoint_root.glob("*/model/params/best.pytree/epoch_*"))
+            list(checkpoint_root.glob("params/best.pytree/epoch_*"))
+            or list(checkpoint_root.glob("*/model/params/best.pytree/epoch_*"))
             or list(checkpoint_root.glob("**/model/params/best.pytree/epoch_*"))
         )
         eligible = (record["training"]["status"] == "completed"
@@ -888,7 +889,7 @@ def prepare_benchmark_plans(root: Path, records: list[dict[str, Any]], *, node: 
             continue
         material, run_id = record["material"], record["run_id"]
         destination = base / "jobs" / material / run_id
-        result_root = root / "results" / material / "directional-benchmark" / run_id
+        result_root = root / "results" / material / BENCHMARK_PROTOCOL_ID / run_id
         destination.mkdir(parents=True, exist_ok=True)
         graph_path = destination / "job-graph.json"
         graph = read_json(graph_path)
@@ -923,7 +924,7 @@ def prepare_benchmark_plans(root: Path, records: list[dict[str, Any]], *, node: 
             for node_info in graph["nodes"]:
                 subprocess.run(["sbatch", "--test-only", node_info["script"]], check=True, capture_output=True, text=True)
         record["directional_benchmark"].update({"status": "planned", "manifest_path": str(manifest_path),
-                                                  "result_path": str(destination / "report.json"), "job_graph_path": str(graph_path),
+                                                  "result_path": str(result_root / "models" / run_id / "report.json"), "job_graph_path": str(graph_path),
                                                   "submission": "test_only_required"})
         plans.append(graph)
     return plans
