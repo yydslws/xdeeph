@@ -1,0 +1,252 @@
+import contextlib
+import fcntl
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+BASE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('workspace_sync', BASE / 'sync.py')
+service = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(service)
+auth_spec = importlib.util.spec_from_file_location('device_authorize', BASE / 'authorize.py')
+authorize = importlib.util.module_from_spec(auth_spec)
+auth_spec.loader.exec_module(authorize)
+
+
+class SyncTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(dir=BASE / 'tmp', prefix='test-')
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.source = self.root / 'source'
+        self.code = self.source / 'code'
+        self.code.mkdir(parents=True)
+        self.base = self.root / 'control'
+        self.base.mkdir()
+        self.settings = json.loads((BASE / 'settings.json').read_text())
+        self.settings.update(workspace=str(self.source), recursive_roots=['code'],
+                             direct_roots=[], exact_files=[], aliases=[], excluded_paths=[])
+        self.task = service.Sync(self.base, self.settings)
+
+    def file(self, name, data):
+        path = self.code / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return path
+
+    def remote(self):
+        bare = self.root / 'remote.git'
+        service.run(['git', 'init', '--bare', bare])
+        self.task.init()
+        self.task.git('remote', 'add', 'origin', str(bare))
+        service.save_json(self.base / 'connection.json', {'owner': 'fixture', 'repository': 'xdeeph'})
+        def gh_json(endpoint):
+            if '/branches?' in endpoint:
+                refs = self.task.git('ls-remote', '--heads', 'origin')
+                return [{'name': line.split()[1].removeprefix('refs/heads/'),
+                         'commit': {'sha': line.split()[0]}} for line in refs.splitlines()]
+            if '/git/ref/' in endpoint:
+                return {'object': {'sha': self.task.git('ls-remote', 'origin', 'refs/heads/main').split()[0]}}
+            return {'private': True, 'owner': {'login': 'fixture'}}
+        self.task.gh_json = gh_json
+        return bare
+
+    def test_filters_and_symlinks_never_read_weights(self):
+        self.file('script.py', b'print(1)\n')
+        weight = self.file('params/model.pytree/epoch_1/payload', b'protected-checkpoint')
+        self.file('outputs/train.toml', b'training evidence')
+        self.file('data.npz', b'raw-data')
+        self.file('secret.py', b'token="' + b'ghp_' + b'a' * 36 + b'"\n')
+        self.file('binary.py', b'\x00binary')
+        self.file('tensor.json', json.dumps({'payload': list(range(100))}).encode())
+        self.file('large.md', b'a' * (self.settings['max_file_bytes'] + 1))
+        (self.code / 'weight-link').symlink_to(weight)
+        (self.code / 'directory-link').symlink_to(weight.parent, target_is_directory=True)
+        payloads, manifest = self.task.scan()
+        self.assertEqual(set(payloads), {'code/script.py'})
+        self.assertEqual(set(manifest['symlinks']), {'code/weight-link', 'code/directory-link'})
+        self.assertEqual(weight.read_bytes(), b'protected-checkpoint')
+        self.assertTrue((self.code / 'outputs/train.toml').exists())
+        self.assertEqual(self.task.counts['possible-secret'], 1)
+        self.assertEqual(self.task.counts['possible-parameter-array'], 1)
+
+    def test_snapshot_add_modify_delete_and_noop_preserves_source_git(self):
+        service.run(['git', 'init', '-b', 'main', self.code])
+        script = self.file('script.py', b'print(1)\n')
+        service.run(['git', '-C', self.code, 'add', 'script.py'])
+        index_before = (self.code / '.git/index').read_bytes()
+        first = self.task.sync(local=True)['commit']
+        self.assertEqual(first, self.task.sync(local=True)['commit'])
+        self.assertEqual((self.code / '.git/index').read_bytes(), index_before)
+        script.write_bytes(b'print(2)\n')
+        second = self.task.sync(local=True)['commit']
+        self.assertNotEqual(first, second)
+        self.assertEqual(script.read_bytes(), b'print(2)\n')
+        script.unlink()
+        self.task.sync(local=True)
+        self.assertFalse((self.task.repo / 'code/script.py').exists())
+        self.assertEqual(self.task.git('show', first + ':code/script.py'), 'print(1)')
+
+    def test_network_failure_keeps_commit_for_retry(self):
+        self.remote()
+        self.file('script.py', b'print(1)\n')
+        original = self.task.git
+        def fail_push(*args, **kwargs):
+            if args[0] == 'push':
+                raise RuntimeError('simulated network failure')
+            return original(*args, **kwargs)
+        with patch.object(self.task, 'git', side_effect=fail_push):
+            with self.assertRaisesRegex(RuntimeError, 'network failure'):
+                self.task.sync()
+        retained = self.task.git('rev-parse', 'HEAD')
+        self.assertEqual(retained, self.task.sync()['commit'])
+        self.assertEqual(self.task.git('ls-remote', 'origin', 'refs/heads/main').split()[0], retained)
+
+    def test_unchanged_snapshot_does_not_push(self):
+        self.remote()
+        self.file('script.py', b'print(1)\n')
+        self.task.sync()
+        original = self.task.git
+        with patch.object(self.task, 'git', wraps=original) as git:
+            self.task.sync()
+        self.assertFalse(any(call.args and call.args[0] == 'push' for call in git.call_args_list))
+
+    def test_remote_edits_and_visibility_change_pause(self):
+        bare = self.remote()
+        script = self.file('script.py', b'print(1)\n')
+        first = self.task.sync()['commit']
+        other = self.root / 'other'
+        service.run(['git', 'clone', '-b', 'main', bare, other])
+        service.run(['git', '-C', other, 'config', 'user.email', 'fixture@example.test'])
+        service.run(['git', '-C', other, 'config', 'user.name', 'Fixture'])
+        (other / 'remote-edit.md').write_text('independent remote change\n')
+        service.run(['git', '-C', other, 'add', '.'])
+        service.run(['git', '-C', other, 'commit', '-m', 'Remote edit'])
+        service.run(['git', '-C', other, 'push'])
+        script.write_bytes(b'print(2)\n')
+        with self.assertRaisesRegex(RuntimeError, 'Independent remote changes'):
+            self.task.sync()
+        self.assertEqual(self.task.git('rev-parse', 'HEAD'), first)
+        self.assertEqual(script.read_bytes(), b'print(2)\n')
+        self.task.gh_json = lambda endpoint: {'private': False, 'owner': {'login': 'fixture'}}
+        with self.assertRaisesRegex(RuntimeError, 'visibility changed'):
+            self.task.sync()
+
+    def test_missing_remote_branch_pauses(self):
+        self.remote()
+        self.file('script.py', b'print(1)\n')
+        self.task.sync()
+        service.run(['git', '--git-dir', self.root / 'remote.git', 'update-ref', '-d', 'refs/heads/main'])
+        with self.assertRaisesRegex(RuntimeError, 'disappeared'):
+            self.task.sync()
+
+    def test_remote_rollback_pauses(self):
+        self.remote()
+        script = self.file('script.py', b'print(1)\n')
+        first = self.task.sync()['commit']
+        script.write_bytes(b'print(2)\n')
+        self.task.sync()
+        service.run(['git', '--git-dir', self.root / 'remote.git', 'update-ref', 'refs/heads/main', first])
+        with self.assertRaisesRegex(RuntimeError, 'Independent remote changes'):
+            self.task.sync()
+
+    def test_locked_cycle_skips(self):
+        service.environment(self.base)
+        with (self.base / 'sync.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with patch.object(service, 'BASE', self.base), patch('sys.argv', ['sync.py', 'run']):
+                with contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(service.main(), 0)
+                self.assertIn('skipped', output.getvalue())
+
+    def test_cron_preserves_other_entries_and_disable_removes_only_own(self):
+        current = ['13 * * * * /usr/bin/true # another-service\n']
+        def fake_run(args, **kwargs):
+            if args == ['crontab', '-l']:
+                return subprocess.CompletedProcess(args, 0, current[0], '')
+            current[0] = Path(args[1]).read_text()
+            return subprocess.CompletedProcess(args, 0, '', '')
+        with patch.object(service, 'run', side_effect=fake_run):
+            service.cron(self.base, True)
+            self.assertIn('another-service', current[0])
+            self.assertEqual(current[0].count('*/5'), 1)
+            service.cron(self.base, True)
+            self.assertEqual(current[0].count('*/5'), 1)
+            service.cron(self.base, False)
+            self.assertEqual(current[0], '13 * * * * /usr/bin/true # another-service\n')
+
+    def test_permissions_and_unsafe_destinations(self):
+        service.environment(self.base)
+        self.assertEqual((self.base / 'auth').stat().st_mode & 0o777, 0o700)
+        self.task.init()
+        (self.task.repo / 'redirect').symlink_to(self.source, target_is_directory=True)
+        for name in ['../source/file.md', '.git/config', 'redirect/file.md']:
+            with self.assertRaises(RuntimeError):
+                self.task.safe_destination(name)
+
+    def test_systemd_requires_linger_and_manages_only_own_timer(self):
+        calls = []
+        def fake_run(args, **kwargs):
+            calls.append(args)
+            return subprocess.CompletedProcess(args, 0, 'yes\n' if args[0] == 'loginctl' else '', '')
+        with patch.object(service, 'run', side_effect=fake_run):
+            service.systemd_scheduler(self.base, True)
+            state = json.loads((self.base / 'scheduler.json').read_text())
+            self.assertTrue(state['persistent'])
+            self.assertEqual(state['backend'], 'systemd-user')
+            self.assertIn(['systemctl', '--user', 'enable', '--now', 'xdeeph-github-sync.timer'], calls)
+            service.systemd_scheduler(self.base, False)
+            self.assertIn(['systemctl', '--user', 'disable', '--now', 'xdeeph-github-sync.timer'], calls)
+        with patch.object(service, 'run', return_value=subprocess.CompletedProcess([], 0, 'no\n', '')):
+            with self.assertRaisesRegex(RuntimeError, 'Enable user linger'):
+                service.systemd_scheduler(self.base, True)
+
+    def test_only_reviewed_result_table_is_eligible(self):
+        settings = json.loads((BASE / 'settings.json').read_text())
+        settings['workspace'] = str(self.source)
+        result = self.source / 'projects/xdeeph/results'
+        result.mkdir(parents=True)
+        (result / 'completed_models_summary.csv').write_text('model_id,validation_mae\nfixture,0.1\n')
+        (result / 'unreviewed.json').write_text('{"data": "leave local"}')
+        payloads, _ = service.Sync(self.base, settings).scan()
+        result_paths = {name for name in payloads if name.startswith('projects/xdeeph/results/')}
+        self.assertEqual(result_paths, {'projects/xdeeph/results/completed_models_summary.csv'})
+
+    def test_device_auth_uses_official_client_and_keeps_token_off_output(self):
+        service.environment(self.base)
+        service.save_json(self.base / 'auth/device-flow-tls12.json', {
+            'device_code': 'fixture-device', 'expires_in': 899, 'interval': 1})
+        secret = 'fixture-token-not-for-output'
+        responses = [{'error': 'authorization_pending'},
+                     {'access_token': secret, 'scope': 'repo,read:org,gist'}]
+        with patch.object(authorize.sync, 'BASE', self.base), patch('sys.argv', ['authorize.py', 'authenticate']):
+            with patch.object(authorize, 'request', side_effect=responses) as request:
+                with patch.object(authorize.time, 'sleep'), patch.object(authorize.subprocess, 'run') as run:
+                    run.return_value = subprocess.CompletedProcess([], 0, '', '')
+                    with contextlib.redirect_stdout(io.StringIO()) as output:
+                        self.assertEqual(authorize.main(), 0)
+                    self.assertNotIn(secret, output.getvalue())
+                    self.assertEqual(run.call_args.kwargs['input'], secret + '\n')
+                    self.assertEqual(request.call_args.args[1]['client_id'], '178c6fc778ccc68e1d6a')
+
+    def test_device_auth_requires_repo_scope_before_saving_credentials(self):
+        service.environment(self.base)
+        service.save_json(self.base / 'auth/device-flow-tls12.json', {
+            'device_code': 'fixture-device', 'expires_in': 899, 'interval': 1})
+        with patch.object(authorize.sync, 'BASE', self.base), patch('sys.argv', ['authorize.py', 'authenticate']):
+            with patch.object(authorize, 'request', return_value={'access_token': 'fixture-token', 'scope': ''}):
+                with patch.object(authorize.subprocess, 'run') as run, contextlib.redirect_stdout(io.StringIO()):
+                    with self.assertRaisesRegex(RuntimeError, 'required private repository permission'):
+                        authorize.main()
+                    run.assert_not_called()
+
+
+if __name__ == '__main__':
+    (BASE / 'tmp').mkdir(exist_ok=True)
+    unittest.main()

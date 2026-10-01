@@ -1,0 +1,14 @@
+[Unit]
+Description=Private workspace GitHub synchronization
+
+[Service]
+Type=oneshot
+WorkingDirectory=/share/lws/projects/xdeeph/control/github-sync
+ExecStart=/usr/bin/python3 -B /share/lws/projects/xdeeph/control/github-sync/sync.py run
+Environment=TMPDIR=/share/lws/projects/xdeeph/tmp
+Environment=TMP=/share/lws/projects/xdeeph/tmp
+Environment=TEMP=/share/lws/projects/xdeeph/tmp
+StandardOutput=append:/share/lws/projects/xdeeph/control/github-sync/logs/systemd.log
+StandardError=append:/share/lws/projects/xdeeph/control/github-sync/logs/systemd.log
+TimeoutStartSec=180
+NoNewPrivileges=true

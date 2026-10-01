@@ -1,0 +1,465 @@
+#!/usr/bin/python3
+"""One-way, allowlisted text snapshots; source files are never modified."""
+import argparse
+import collections
+import datetime
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import shlex
+import stat
+import subprocess
+import sys
+
+BASE = Path(__file__).resolve().parent
+GH = Path('/share/lws/software/github-cli/gh_2.102.0_linux_amd64/bin/gh')
+SECRETS = [
+    re.compile(rb'gh[pousr]_[A-Za-z0-9_]{20,}'),
+    re.compile(rb'github_pat_[A-Za-z0-9_]{30,}'),
+    re.compile(rb'AKIA[A-Z0-9]{16}'),
+    re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----'),
+    re.compile(rb'https?://[^\s/:]+:[^\s/@]+@'),
+    re.compile(rb'''(?i)["']?(?:password|passwd|api_key|access_token|secret_key)["']?\s*[:=]\s*["'][A-Za-z0-9_+/=.-]{16,}["']'''),
+]
+
+
+def numeric_payload(value):
+    if isinstance(value, list):
+        if len(value) > 64 and all(isinstance(item, (int, float)) for item in value):
+            return True
+        return any(numeric_payload(item) for item in value)
+    if isinstance(value, dict):
+        return any(numeric_payload(item) for item in value.values())
+    return False
+
+
+def stamp():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def atomic(path, data, mode=0o600):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + '.new')
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, mode)
+    with os.fdopen(fd, 'wb') as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.chmod(temporary, mode)
+    os.replace(temporary, path)
+
+
+def save_json(path, value):
+    atomic(path, (json.dumps(value, indent=2, ensure_ascii=True, sort_keys=True) + '\n').encode())
+
+
+def run(args, cwd=None, accepted=(0,)):
+    process = subprocess.Popen([str(x) for x in args], cwd=cwd, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        stdout, stderr = process.communicate(timeout=120)
+    except subprocess.TimeoutExpired as error:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.communicate()
+        raise RuntimeError(f'{Path(str(args[0])).name} command timed out') from error
+    result = subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
+    if result.returncode not in accepted:
+        # Command output can contain credentials; persist only the executable and exit code.
+        raise RuntimeError(f'{Path(str(args[0])).name} failed (exit {result.returncode})')
+    return result
+
+
+class Sync:
+    def __init__(self, base=BASE, settings=None):
+        self.base = Path(base)
+        self.settings = settings or json.loads((self.base / 'settings.json').read_text())
+        self.workspace = Path(self.settings['workspace'])
+        self.repo = self.base / self.settings.get('mirror_directory', 'repository')
+        self.excluded = []
+        self.counts = collections.Counter()
+
+    def note(self, relative, reason):
+        self.counts[reason] += 1
+        self.excluded.append({'path': str(relative), 'reason': reason})
+
+    def denied(self, name):
+        return (name in self.settings['excluded_directories']
+                or any(name.startswith(x) for x in self.settings['excluded_name_prefixes'])
+                or any(name.endswith(x) for x in self.settings['protected_suffixes']))
+
+    def candidates(self):
+        for root in self.settings['recursive_roots']:
+            source = self.workspace / root
+            if not source.is_dir() or source.is_symlink():
+                self.note(root, 'missing-or-symlink-root')
+                continue
+            def onerror(error):
+                raise RuntimeError('Cannot enumerate allowlisted source directory') from error
+            for directory, children, files in os.walk(source, followlinks=False, onerror=onerror):
+                keep = []
+                for name in children:
+                    path = Path(directory) / name
+                    if self.denied(name) or path.relative_to(self.workspace).as_posix() in self.settings.get('excluded_paths', []):
+                        self.note(path.relative_to(self.workspace), 'protected-or-generated-directory')
+                    elif path.is_symlink():
+                        yield path
+                    else:
+                        keep.append(name)
+                children[:] = keep
+                for name in files:
+                    yield Path(directory) / name
+        for root in self.settings['direct_roots']:
+            source = self.workspace / root
+            if source.is_dir() and not source.is_symlink():
+                for path in sorted(source.iterdir()):
+                    if not path.is_dir() or path.is_symlink():
+                        yield path
+        # Only direct campaign metadata is eligible; models and inputs are never traversed.
+        experiments = self.workspace / 'projects/xdeeph/experiments'
+        if experiments.is_dir() and not experiments.is_symlink():
+            for campaign in sorted(experiments.iterdir()):
+                if campaign.is_dir() and not campaign.is_symlink():
+                    for path in sorted(campaign.iterdir()):
+                        if not path.is_dir() or path.is_symlink():
+                            yield path
+        for name in self.settings['exact_files'] + self.settings['aliases']:
+            yield self.workspace / name
+
+    def read_stable(self, path):
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, 'rb') as stream:
+            before = os.fstat(stream.fileno())
+            if not stat.S_ISREG(before.st_mode):
+                raise ValueError('not-regular-file')
+            if before.st_size > self.settings['max_file_bytes']:
+                raise ValueError('oversize')
+            data = stream.read(self.settings['max_file_bytes'] + 1)
+            after = os.fstat(stream.fileno())
+        current = path.lstat()
+        identity = lambda info: (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+        if identity(before) != identity(after) or identity(after) != identity(current):
+            raise ValueError('unstable')
+        if len(data) > self.settings['max_file_bytes']:
+            raise ValueError('oversize')
+        if b'\x00' in data:
+            raise ValueError('binary')
+        try:
+            data.decode('utf-8')
+        except UnicodeDecodeError as error:
+            raise ValueError('non-utf8') from error
+        if any(pattern.search(data) for pattern in SECRETS):
+            raise ValueError('possible-secret')
+        if path.suffix.lower() == '.json':
+            try:
+                value = json.loads(data)
+            except (ValueError, UnicodeError) as error:
+                raise ValueError('invalid-json') from error
+            if numeric_payload(value):
+                raise ValueError('possible-parameter-array')
+        return data, bool(before.st_mode & 0o111)
+
+    def scan(self):
+        payloads, links = {}, {}
+        for path in self.candidates():
+            relative = path.relative_to(self.workspace).as_posix()
+            if not path.exists() and not path.is_symlink():
+                self.note(relative, 'missing')
+                continue
+            if self.denied(path.name) and relative not in self.settings['aliases']:
+                self.note(relative, 'excluded-name')
+                continue
+            # Reject symlink ancestors and paths redirected outside the source tree.
+            if any(parent.is_symlink() for parent in path.parents if parent != self.workspace):
+                self.note(relative, 'symlink-ancestor')
+                continue
+            if path.is_symlink():
+                target = os.readlink(path)
+                if any(pattern.search(target.encode()) for pattern in SECRETS):
+                    self.note(relative, 'possible-secret-in-link')
+                else:
+                    links[relative] = target
+                continue
+            if path.suffix.lower() not in self.settings['text_extensions'] and path.name not in self.settings['text_names']:
+                self.note(relative, 'not-allowlisted-text')
+                continue
+            try:
+                payloads[relative] = self.read_stable(path)
+            except ValueError as error:
+                reason = str(error)
+                self.note(relative, reason)
+                if reason == 'unstable':
+                    raise RuntimeError('Source is changing; retry next cycle') from error
+            except OSError as error:
+                raise RuntimeError('Source read failed; retry next cycle') from error
+        save_json(self.base / 'exclusions.json', {'time': stamp(), 'counts': self.counts,
+                                                'entries': self.excluded})
+        manifest = {'files': {name: {'sha256': hashlib.sha256(data).hexdigest(), 'executable': executable}
+                              for name, (data, executable) in sorted(payloads.items())},
+                    'symlinks': dict(sorted(links.items()))}
+        return payloads, manifest
+
+    def git(self, *args, accepted=(0,)):
+        return run(['git', '-C', self.repo, *args], accepted=accepted).stdout.strip()
+
+    def init(self):
+        self.repo.mkdir(parents=True, exist_ok=True)
+        if not (self.repo / '.git').exists():
+            run(['git', 'init', '-b', 'main', self.repo])
+        self.git('config', 'user.name', 'Workspace Sync')
+        self.git('config', 'user.email', self.settings['email'])
+        self.git('config', 'core.hooksPath', '/dev/null')
+        self.git('config', '--replace-all', 'credential.helper', '')
+        self.git('config', '--add', 'credential.helper', f'!{GH} auth git-credential')
+        self.git('config', 'gc.auto', '0')
+        self.git('config', 'http.version', 'HTTP/1.1')
+        self.git('config', 'http.sslVersion', 'tlsv1.2')
+        self.git('config', 'http.lowSpeedLimit', '1')
+        self.git('config', 'http.lowSpeedTime', '30')
+
+    def snapshot(self, payloads, manifest):
+        previous_path = self.repo / 'SYNC_MANIFEST.json'
+        previous = json.loads(previous_path.read_text()) if previous_path.exists() else {'files': {}}
+        removals = sorted(set(previous['files']) - set(payloads))
+        save_json(self.base / 'snapshot-removals.json', {
+            'time': stamp(), 'paths': [str(self.repo / name) for name in removals],
+            'scope': 'previously managed text copies inside the dedicated repository only',
+            'source_files_modified': False})
+        for name in removals:
+            path = self.safe_destination(name)
+            if path.exists() or path.is_symlink():
+                if not path.is_file() or path.is_symlink():
+                    raise RuntimeError('Unexpected mirror object; manual review required')
+                path.unlink()
+        for name, (data, executable) in payloads.items():
+            path = self.safe_destination(name)
+            if not path.exists() or path.read_bytes() != data:
+                atomic(path, data, 0o755 if executable else 0o644)
+            else:
+                path.chmod(0o755 if executable else 0o644)
+        save_json(previous_path, manifest)
+        atomic(self.repo / 'README.md', (
+            '# Private workspace snapshots\n\n'
+            'Source: /share/lws. One-way snapshots every five minutes when files change.\n'
+            'Workspace-relative paths are retained. Original development Git history is not imported.\n'
+            'SYNC_MANIFEST.json records file hashes and link targets; links are not followed.\n'
+            'Weights, training states, datasets, raw results, environments, caches and credentials remain local.\n'
+            'This repository is not a complete model or dataset backup.\n'
+            'Make edits on the server; independent remote commits pause automatic uploads.\n'
+        ).encode(), 0o644)
+        save_json(self.repo / 'SYNC_SCOPE.json', self.settings)
+        self.git('add', '--all')
+        changed = run(['git', '-C', self.repo, 'diff', '--cached', '--quiet'], accepted=(0, 1)).returncode
+        if changed:
+            self.git('commit', '-m', 'Workspace snapshot ' + stamp())
+        return self.git('rev-parse', 'HEAD')
+
+    def safe_destination(self, name):
+        relative = Path(name)
+        if relative.is_absolute() or '..' in relative.parts or '.git' in relative.parts:
+            raise RuntimeError('Invalid managed path')
+        path = self.repo / relative
+        if path.is_symlink() or any(parent.is_symlink() for parent in path.parents):
+            raise RuntimeError('Unexpected mirror symlink')
+        return path
+
+    def gh_json(self, endpoint):
+        return json.loads(run([GH, 'api', endpoint]).stdout)
+
+    def connect(self):
+        owner = self.gh_json('user')['login']
+        name = self.settings['repository_name']
+        result = run([GH, 'api', f'repos/{owner}/{name}'], accepted=(0, 1))
+        if result.returncode:
+            if 'HTTP 404' not in result.stderr:
+                raise RuntimeError('Unable to check target repository')
+            run([GH, 'repo', 'create', f'{owner}/{name}', '--private',
+                 '--description', 'Private snapshots of /share/lws code, configuration and documentation'])
+        info = self.gh_json(f'repos/{owner}/{name}')
+        if info['owner']['login'] != owner or not info['private']:
+            raise RuntimeError('Target must be an owned private repository')
+        remote = f'https://github.com/{owner}/{name}.git'
+        branches = self.gh_json(f'repos/{owner}/{name}/branches?per_page=100')
+        if branches:
+            raise RuntimeError('Existing repository is not empty; stopped without modifying it')
+        self.init()
+        existing = self.git('remote', 'get-url', 'origin', accepted=(0, 2))
+        if existing and existing != remote:
+            raise RuntimeError('Unexpected existing remote')
+        if not existing:
+            self.git('remote', 'add', 'origin', remote)
+        save_json(self.base / 'connection.json', {'owner': owner, 'repository': name,
+                  'url': info['html_url'], 'private': True})
+        return info['html_url']
+
+    def sync(self, local=False):
+        payloads, manifest = self.scan()
+        self.init()
+        remote_head = None
+        if not local:
+            connection = json.loads((self.base / 'connection.json').read_text())
+            info = self.gh_json(f"repos/{connection['owner']}/{connection['repository']}")
+            if not info['private'] or info['owner']['login'] != connection['owner']:
+                raise RuntimeError('Repository ownership or visibility changed; upload paused')
+            branches = self.gh_json(f"repos/{connection['owner']}/{connection['repository']}/branches?per_page=100")
+            if any(branch['name'] != 'main' for branch in branches):
+                raise RuntimeError('Unexpected remote branches; upload paused')
+            remote_head = branches[0]['commit']['sha'] if branches else None
+            remote_state_path = self.base / 'remote-state.json'
+            remote_state = json.loads(remote_state_path.read_text()) if remote_state_path.exists() else {}
+            if not remote_head and remote_state.get('commit'):
+                raise RuntimeError('Previously uploaded remote branch disappeared; upload paused')
+            if remote_head:
+                expected_head = remote_state.get('commit')
+                if expected_head and remote_head != expected_head and remote_head != self.git('rev-parse', 'HEAD'):
+                    raise RuntimeError('Independent remote changes; upload paused')
+                result = run(['git', '-C', self.repo, 'merge-base', '--is-ancestor',
+                              remote_head, 'HEAD'], accepted=(0, 1, 128))
+                if result.returncode:
+                    raise RuntimeError('Independent remote changes; upload paused')
+        commit = self.snapshot(payloads, manifest)
+        if not local:
+            if remote_head != commit:
+                self.git('push', 'origin', 'HEAD:refs/heads/main')
+            remote = self.gh_json(f"repos/{connection['owner']}/{connection['repository']}/git/ref/heads/main")['object']['sha']
+            if remote != commit:
+                raise RuntimeError('Remote verification failed')
+            save_json(self.base / 'remote-state.json', {'commit': commit, 'time': stamp()})
+        state = {'state': 'local-ready' if local else 'synced', 'time': stamp(),
+                 'commit': commit, 'files': len(payloads), 'excluded': self.counts,
+                 'last_success': stamp() if not local else None}
+        save_json(self.base / 'status.json', state)
+        return state
+
+
+def environment(base):
+    for name in ['auth', 'cache', 'logs', 'tmp']:
+        (base / name).mkdir(parents=True, exist_ok=True)
+    (base / 'auth').chmod(0o700)
+    os.environ.update({'GH_CONFIG_DIR': str(base / 'auth'), 'GH_PROMPT_DISABLED': '1',
+                       'TMPDIR': str(base / 'tmp'), 'TMP': str(base / 'tmp'), 'TEMP': str(base / 'tmp'),
+                       'XDG_CACHE_HOME': str(base / 'cache'), 'MPLCONFIGDIR': str(base / 'cache/matplotlib'),
+                       'JAX_COMPILATION_CACHE_DIR': str(base / 'cache/jax'),
+                       'PYTHONPYCACHEPREFIX': str(base / 'cache/pycache'), 'GIT_TERMINAL_PROMPT': '0',
+                       'GODEBUG': 'tlsmlkem=0,http2client=0',
+                       'PATH': str(GH.parent) + ':/usr/local/bin:/usr/bin:/bin'})
+    for path in (base / 'auth').iterdir():
+        if path.is_file():
+            path.chmod(0o600)
+
+
+def cron(base, enable):
+    marker = '# xdeeph-workspace-github-sync'
+    old = run(['crontab', '-l'], accepted=(0, 1))
+    if old.returncode and 'no crontab' not in old.stderr:
+        raise RuntimeError('Cannot read existing crontab')
+    save_json(base / ('cron-before-' + datetime.datetime.now().strftime('%Y%m%dT%H%M%S') + '.json'),
+              {'time': stamp(), 'text': old.stdout})
+    lines = [line for line in old.stdout.splitlines() if marker not in line]
+    if enable:
+        command = f'/usr/bin/python3 -B {shlex.quote(str(base / "sync.py"))} run'
+        lines.append(f'*/5 * * * * {command} >> {shlex.quote(str(base / "logs/cron.log"))} 2>&1 {marker}')
+    schedule = '\n'.join(lines) + ('\n' if lines else '')
+    atomic(base / 'crontab.txt', schedule.encode())
+    run(['crontab', base / 'crontab.txt'])
+    if run(['crontab', '-l']).stdout != schedule:
+        raise RuntimeError('Crontab verification failed')
+    save_json(base / 'scheduler.json', {'backend': 'cron', 'enabled': enable, 'interval_minutes': 5, 'time': stamp()})
+
+
+def systemd_scheduler(base, enable):
+    if enable:
+        linger = run(['loginctl', 'show-user', str(os.getuid()), '-p', 'Linger', '--value']).stdout.strip()
+        if linger != 'yes':
+            raise RuntimeError('Enable user linger before enabling persistent synchronization')
+        run(['systemctl', '--user', 'daemon-reload'])
+        run(['systemctl', '--user', 'enable', '--now', 'xdeeph-github-sync.timer'])
+        run(['systemctl', '--user', 'is-active', '--quiet', 'xdeeph-github-sync.timer'])
+    else:
+        run(['systemctl', '--user', 'disable', '--now', 'xdeeph-github-sync.timer'])
+    save_json(base / 'scheduler.json', {'backend': 'systemd-user', 'enabled': enable,
+                                      'interval_minutes': 5, 'persistent': True, 'time': stamp()})
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('command', choices=['login', 'scan', 'prepare', 'connect', 'run', 'status', 'enable', 'enable-systemd', 'disable'])
+    args = parser.parse_args()
+    environment(BASE)
+    if args.command == 'status':
+        for name in ['connection.json', 'scheduler.json', 'status.json']:
+            print(name + ': ' + ((BASE / name).read_text() if (BASE / name).exists() else 'not configured'))
+        return 0
+    with (BASE / 'sync.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print('Another sync is running; skipped')
+            return 0
+        task = Sync()
+        try:
+            if args.command == 'login':
+                authenticated = subprocess.run([str(GH), 'auth', 'login', '--hostname', 'github.com',
+                                                '--git-protocol', 'https', '--web', '--skip-ssh-key'],
+                                               timeout=1200)
+                if authenticated.returncode:
+                    raise RuntimeError('GitHub browser authentication failed')
+                environment(BASE)
+                if (BASE / 'connection.json').exists():
+                    connection = json.loads((BASE / 'connection.json').read_text())
+                    if task.gh_json('user')['login'] != connection['owner']:
+                        raise RuntimeError('Authenticated account changed; review required')
+                else:
+                    print(task.connect())
+                print(json.dumps(task.sync()))
+                cron(BASE, True)
+                print('Automatic sync enabled: every five minutes')
+            elif args.command == 'scan':
+                payloads, manifest = task.scan()
+                save_json(BASE / 'inventory.json', manifest)
+                print(json.dumps({'files': len(payloads), 'excluded': task.counts}))
+            elif args.command == 'prepare':
+                print(json.dumps(task.sync(local=True)))
+            elif args.command == 'connect':
+                print(task.connect())
+            elif args.command == 'run':
+                print(json.dumps(task.sync()))
+            elif args.command in ['enable', 'enable-systemd']:
+                if not (BASE / 'connection.json').exists():
+                    raise RuntimeError('Complete GitHub connection before enabling uploads')
+                if (BASE / 'remote-state.json').exists():
+                    connection = json.loads((BASE / 'connection.json').read_text())
+                    info = task.gh_json(f"repos/{connection['owner']}/{connection['repository']}")
+                    if not info['private'] or info['owner']['login'] != connection['owner']:
+                        raise RuntimeError('Target must remain an owned private repository')
+                else:
+                    task.sync()
+                if args.command == 'enable-systemd':
+                    systemd_scheduler(BASE, True)
+                else:
+                    cron(BASE, True)
+                print('Automatic sync enabled: every five minutes')
+            elif args.command == 'disable':
+                scheduler_path = BASE / 'scheduler.json'
+                scheduler = json.loads(scheduler_path.read_text()) if scheduler_path.exists() else {}
+                if scheduler.get('backend') == 'systemd-user':
+                    systemd_scheduler(BASE, False)
+                else:
+                    cron(BASE, False)
+                print('Automatic sync disabled')
+        except Exception as error:
+            previous = json.loads((BASE / 'status.json').read_text()) if (BASE / 'status.json').exists() else {}
+            state = {**previous, 'state': 'error', 'time': stamp(),
+                     'error': str(error) if isinstance(error, RuntimeError) else type(error).__name__}
+            save_json(BASE / 'status.json', state)
+            print(json.dumps(state))
+            return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
