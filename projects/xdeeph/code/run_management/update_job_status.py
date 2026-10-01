@@ -389,7 +389,12 @@ def update_snapshot(root: Path, *, recent_days: int = RECENT_DAYS, runner=_run) 
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows[:MAX_RECENT_ROWS])
-    note = queue_error or accounting_error
+    if queue_error:
+        note = f"Slurm refresh failed; previous states were retained where available ({queue_error.split(':', 1)[0]})."
+    elif accounting_error:
+        note = "Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN."
+    else:
+        note = None
     last_checked = max((row["checked_at"] for row in rows), default=utc_now())
     md_path.write_text(render_markdown(rows[:MAX_RECENT_ROWS], last_checked, note), encoding="utf-8")
     return {"rows": len(rows), "checked_at": last_checked, "queue_error": queue_error, "accounting_error": accounting_error}

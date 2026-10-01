@@ -1,7 +1,7 @@
 # v3 MAE-filtered evaluation
 
 This document retains pre-restructure operational history. Current entrypoint:
-evaluation/v3_gated_evaluation.py; the old Python name forwards to it. fixed
+evaluation/v3_gated_evaluation.py. Fixed
 plan/tasks stay in ../experiments/v3-gated-evaluation-20261001; job
 status is in ../control/evaluations/v3-gated-evaluation-20261001, locks in
 ../control/locks, and built reports in ../results/summaries. Models resolve
@@ -96,4 +96,4 @@ directional arrays. Every structural array and all 168 magnetic states must
 match the original run plan hashes exactly. ZIP timestamps change, so
 `input-recovery.json` records the restored container signature separately.
 The formal protocol and input arrays are unchanged. Run
-`python recover_v3_evaluation.py` to preserve and verify these dependencies.
+`python evaluation/recover_v3_evaluation.py` to preserve and verify these dependencies.

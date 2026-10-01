@@ -84,7 +84,9 @@ class SyncTests(unittest.TestCase):
                     'experiments/active/nested/scientific-plan.md',
                     'code/evaluation/smoothness/inputs.py',
                     'new-subsystem/README.md', 'results/summaries/README.md',
-                    'datasets/README.md', 'runs/README.md', 'checkpoints/README.md']
+                    'datasets/README.md', 'runs/README.md', 'checkpoints/README.md',
+                    'control/jobs/README.md', 'control/jobs/current.csv',
+                    'control/jobs/current.md']
         for name in required:
             path = project / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -144,6 +146,13 @@ class SyncTests(unittest.TestCase):
         self.task.sync(local=True)
         self.assertFalse((self.task.repo / 'code/script.py').exists())
         self.assertEqual(self.task.git('show', first + ':code/script.py'), 'print(1)')
+
+    def test_job_status_refresh_failure_does_not_block_snapshot(self):
+        self.file('script.py', b'print(1)\n')
+        with patch.object(service, 'refresh_job_status', side_effect=RuntimeError('slurm unavailable')):
+            state = self.task.sync(local=True)
+        self.assertEqual(state['state'], 'local-ready')
+        self.assertTrue((self.task.repo / 'code/script.py').is_file())
 
     def test_network_failure_keeps_commit_for_retry(self):
         self.remote()

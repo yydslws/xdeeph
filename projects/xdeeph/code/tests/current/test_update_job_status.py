@@ -87,6 +87,20 @@ class JobStatusSnapshotTests(unittest.TestCase):
         for section in ("## Running", "## Pending", "## Recently submitted", "## Unknown / needs checking"):
             self.assertIn(section, text)
 
+    def test_queue_failure_keeps_previous_state_and_timestamp(self):
+        previous = [{
+            "checked_at": "2026-09-30T00:00:00+00:00", "job_id": "15231", "array_job_id": "",
+            "array_index": "", "task_type": "training", "material": "CrI3", "experiment": "exp",
+            "run_id": "run", "basis_type": "bessel", "basis_num": "12", "submitted_at": "",
+            "state": "RUNNING", "reason": "", "node": "node", "started_at": "", "finished_at": "",
+            "source_record": "control/training/exp/run/submission.json",
+        }]
+        rows = build_rows(discover_submissions(self.root), {}, {}, queue_error="squeue unavailable", previous_rows=previous)
+        row = next(item for item in rows if item["job_id"] == "15231")
+        self.assertEqual(row["state"], "RUNNING")
+        self.assertEqual(row["checked_at"], "2026-09-30T00:00:00+00:00")
+        self.assertIn("previous state retained", row["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,8 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-01T18:31:05+00:00
+Last checked: 2026-10-01T18:38:07+00:00
 
-Refresh note: sacct query failed: sacct: error: slurm_persist_conn_open: Something happened with the receiving/processing of the persistent connection init message to qdd10nbj06c04:6819: Unable to connect to database
-sacct: error: Sending PersistInit msg: Unable to connect to database
-sacct: error: Problem talking to the database: Unable to connect to database
+Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
 ## Running
 
