@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path("/share/lws/projects/xdeeph")
 sys.path.insert(0, str(ROOT / "code"))
 from evaluation.v3_gated_evaluation import checkpoint_digest
+from evaluation.evaluate_all import log_metrics
 
 PYTHON = Path("/share/lws/environments/deeph/bin/python")
 REGISTRY = ROOT / "control/mappings/models.json"
@@ -53,7 +54,8 @@ def register() -> dict[str, str]:
             raise RuntimeError(f"Training output is missing: {run_dir}")
         model = models[-1]
         log = model.parent / "deepx.log"
-        if not log.is_file() or not re.search(r"\[done\] Training completed!|Use-Best-Epoch.*Test-Loss", log.read_text()):
+        text = log.read_text() if log.is_file() else ""
+        if not re.search(r"\[done\] Training completed!|Use-Best-Epoch.*Test-Loss", text):
             raise RuntimeError(f"Training is not complete: {model}")
         config = tomllib.loads((model / "train.toml").read_text())
         advanced = config["model"]["advanced"]
@@ -65,13 +67,21 @@ def register() -> dict[str, str]:
         timestamp = model.parent.name
         model_id = f"v3-{run_id}-{timestamp}"
         key = f"{material}/{model_id}"
+        validation_mae, test_mae = log_metrics(text)
         binding = {
-            "model_id": model_id, "material": material, "source": "long-smoothness-supplement-20261002",
+            "model_id": model_id, "material": material, "source": "v3",
+            "registration_campaign": "long-smoothness-supplement-20261002",
             "run_id": run_id, "model_path": str(model), "aliases": [str(model)],
             "checkpoint_epoch": epoch, "stage": "long", "budget": 202000,
             "basis_type": basis_type, "basis_num": basis_num, "absolute_basis_num": basis_num,
             "basis_num_status": "resolved", "checkpoint_sha256": checkpoint_sha256,
-            "status": "verified", "mae_status": "unavailable", "registered_at": datetime.now(timezone.utc).isoformat(),
+            "status": "verified", "mae_status": "available" if validation_mae is not None else "unavailable",
+            "validation_mae": validation_mae, "test_mae": test_mae,
+            "backbone": advanced.get("net_irreps"), "num_blocks": advanced.get("num_blocks"),
+            "batch_size": config["data"]["dataloader"].get("batch_size"),
+            "optimizer": config["process"]["train"].get("optimizer", {}),
+            "seed": config["system"].get("random_seed"),
+            "registered_at": datetime.now(timezone.utc).isoformat(),
         }
         existing = registry["models"].get(key)
         if existing and (existing.get("model_path") != str(model) or existing.get("checkpoint_sha256") != checkpoint_sha256):
@@ -82,6 +92,10 @@ def register() -> dict[str, str]:
         if aliases and aliases != [key]:
             raise RuntimeError(f"Ambiguous run alias {alias_key}: {aliases}")
         registry["aliases"][alias_key] = [key]
+        canonical_aliases = registry["aliases"].get(key, [])
+        if canonical_aliases and canonical_aliases != [key]:
+            raise RuntimeError(f"Ambiguous model alias {key}: {canonical_aliases}")
+        registry["aliases"][key] = [key]
         registered[alias_key] = key
     temp = REGISTRY.with_suffix(".json.tmp")
     temp.write_text(json.dumps(registry, indent=2) + "\n")
@@ -107,7 +121,7 @@ def prepare_roots() -> dict[str, list[str]]:
     return roots
 
 
-def submit_scoring(roots: dict[str, list[str]]) -> dict[str, str]:
+def submit_scoring(roots: dict[str, list[str]]) -> dict[str, dict]:
     jobs = {}
     env = os.environ.copy()
     env.update({"SMOOTHNESS_NODELIST": "qdd10nb24a10g1", "SMOOTHNESS_SKIP_INDEX_REFRESH": "1"})
