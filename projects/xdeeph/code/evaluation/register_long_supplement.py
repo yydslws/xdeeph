@@ -3,15 +3,20 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
+import sys
+import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path("/share/lws/projects/xdeeph")
+sys.path.insert(0, str(ROOT / "code"))
+from evaluation.v3_gated_evaluation import checkpoint_digest
+
 PYTHON = Path("/share/lws/environments/deeph/bin/python")
 REGISTRY = ROOT / "control/mappings/models.json"
 CONTROL = ROOT / "control/evaluations/long-smoothness-supplement-20261002"
@@ -28,14 +33,6 @@ def read(path: Path, default=None):
     return json.loads(path.read_text()) if path.is_file() else default
 
 
-def digest(path: Path) -> str:
-    value = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            value.update(block)
-    return value.hexdigest()
-
-
 def checkpoint_info(model: Path) -> tuple[int, str]:
     params = {p.name for p in (model / "params" / "best.pytree").glob("epoch_*")}
     states = {p.name for p in (model / "states" / "best.pytree").glob("epoch_*")}
@@ -43,16 +40,7 @@ def checkpoint_info(model: Path) -> tuple[int, str]:
     if not common:
         raise RuntimeError(f"No paired checkpoint in {model}")
     epoch = int(common[-1].removeprefix("epoch_"))
-    files = [p for kind in ("params", "states")
-             for p in sorted((model / kind / "best.pytree" / f"epoch_{epoch}").rglob("*")) if p.is_file()]
-    files.extend(model / name for name in ("train.toml", "variables.json"))
-    if not all(path.is_file() for path in files):
-        raise RuntimeError(f"Incomplete checkpoint metadata in {model}")
-    value = hashlib.sha256()
-    for path in files:
-        value.update(str(path.relative_to(model)).encode())
-        value.update(digest(path).encode())
-    return epoch, value.hexdigest()
+    return epoch, checkpoint_digest(model, epoch)
 
 
 def register() -> dict[str, str]:
@@ -64,6 +52,15 @@ def register() -> dict[str, str]:
         if not models:
             raise RuntimeError(f"Training output is missing: {run_dir}")
         model = models[-1]
+        log = model.parent / "deepx.log"
+        if not log.is_file() or not re.search(r"\[done\] Training completed!|Use-Best-Epoch.*Test-Loss", log.read_text()):
+            raise RuntimeError(f"Training is not complete: {model}")
+        config = tomllib.loads((model / "train.toml").read_text())
+        advanced = config["model"]["advanced"]
+        if (advanced.get("basis_type"), advanced.get("basis_num")) != (basis_type, basis_num):
+            raise RuntimeError(f"Checkpoint basis mismatch: {model}")
+        if config["process"]["train"]["scheduler"].get("wcd_decay_steps") != 202000:
+            raise RuntimeError(f"Checkpoint long budget mismatch: {model}")
         epoch, checkpoint_sha256 = checkpoint_info(model)
         timestamp = model.parent.name
         model_id = f"v3-{run_id}-{timestamp}"
@@ -96,7 +93,7 @@ def register() -> dict[str, str]:
 def prepare_roots() -> dict[str, list[str]]:
     roots: dict[str, list[str]] = {"CrI3": [], "NiBr2": []}
     for material, run_id, _basis_type, _basis_num in TARGETS:
-        root = ROOT / "results" / material / "se-taylor-v1" / "long-smoothness-supplement-20261002"
+        root = ROOT / "results" / material / "se-taylor-v1" / run_id
         source = ROOT / "results" / material / "evaluations-v3" / "capacity-scan-20260929-long" / "manifest.json"
         if not source.is_file():
             raise RuntimeError(f"Missing long smoothness manifest: {source}")
@@ -115,11 +112,12 @@ def submit_scoring(roots: dict[str, list[str]]) -> dict[str, str]:
     env = os.environ.copy()
     env.update({"SMOOTHNESS_NODELIST": "qdd10nb24a10g1", "SMOOTHNESS_SKIP_INDEX_REFRESH": "1"})
     for material, run_ids in roots.items():
-        root = ROOT / "results" / material / "se-taylor-v1" / "long-smoothness-supplement-20261002"
-        command = [str(PYTHON), str(ROOT / "code/evaluation/smoothness/share_smoothness.py"), "submit",
-                   material, *run_ids, "--root", str(root), "--category", "long-smoothness-supplement-20261002", "--long"]
-        result = subprocess.run(command, env=env, text=True, capture_output=True, check=True)
-        jobs[material] = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else "submitted"
+        for run_id in run_ids:
+            root = ROOT / "results" / material / "se-taylor-v1" / run_id
+            command = [str(PYTHON), str(ROOT / "code/evaluation/smoothness/share_smoothness.py"), "submit",
+                       material, run_id, "--root", str(root), "--category", "long-smoothness-supplement-20261002", "--long"]
+            subprocess.run(command, env=env, text=True, capture_output=True, check=True)
+            jobs[f"{material}/{run_id}"] = read(root / "pipeline-jobs.json")
     (CONTROL / "scoring-submission.json").write_text(json.dumps(jobs, indent=2) + "\n")
     return jobs
 
