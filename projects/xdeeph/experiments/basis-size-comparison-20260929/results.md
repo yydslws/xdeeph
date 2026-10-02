@@ -19,8 +19,8 @@ current short-budget scan:
 | Candidate | Training evidence | Accuracy evidence | Formal smoothness | Interpretation |
 | --- | --- | --- | --- | --- |
 | CrI3 Gaussian 128 | Job 14554 ran to epoch 71, then was cancelled; checkpoint retained | Validation MAE `8.240237e-5` | unavailable | Partially run, not a completed formal evaluation |
-| NiBr2 Gaussian 128 | Job 14566 has no training log or output checkpoint; only a pending/unknown submission record | unavailable | unavailable | Run not confirmed; no usable experiment data |
-| Gaussian 128 (both materials) | See the two material rows above | CrI3 has validation MAE; NiBr2 has none | unavailable for both | The default candidate is tracked separately for CrI3 and NiBr2 |
+| NiBr2 Gaussian 128 baseline | Baseline Job 13234 completed; run record and validation evidence retained, current checkpoint is missing | Validation MAE `8.216071e-5` | unavailable | Real baseline data exists, but this historical baseline uses the backbone-sweep configuration |
+| NiBr2 Gaussian 128 capacity candidate | Job 14566 has no training log or output checkpoint; only a pending/unknown submission record | unavailable | unavailable | This later capacity-scan candidate is unconfirmed and is distinct from the completed baseline |
 
 Missing metrics are unavailable, never zero, and no other checkpoint is
 substituted for these candidates.
@@ -62,10 +62,14 @@ same material and budget; they do not imply equal Gaussian/Bessel basis sizes.
   This supports examining a budget-dependent balance, not declaring a universal law.
 - CrI3 long Gaussian 160 dominates the measured Bessel 16 point. Only two long
   candidates are available; this does not establish a within-family basis size curve.
-- Gaussian 128 is the default configuration (`basis_num = 0`) and is saved as a
-  member in both materials. CrI3 has an incomplete checkpoint and validation
-  evidence but no accepted formal score; NiBr2 has no confirmed training output
-  or accuracy evidence. Missing metrics are unavailable, never zero.
+- Gaussian 128 is the default configuration (`basis_num = 0`) and has real
+  baseline evidence in both materials. CrI3's current capacity-scan candidate
+  has an incomplete checkpoint and validation evidence but no accepted formal
+  score. NiBr2's historical `baseline` (Job 13234) completed with validation MAE
+  `8.216071e-5`; the later capacity-scan candidate (Job 14566) has no output.
+  The historical baseline uses a different backbone and is therefore not a
+  drop-in replacement for the fixed-backbone capacity comparison. Missing
+  metrics are unavailable, never zero.
 - All three NiBr2 short Bessel candidates fail the MAE filter: MAEs
   7.652059e-5, 7.563610e-5, 7.506455e-5 exceed 7.130472e-5.
   Auxiliary response curves do not supply formal smoothness scores.
