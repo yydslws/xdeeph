@@ -10,6 +10,22 @@ Summary results: `../../results/summaries/basis-size-comparison/{CrI3,NiBr2}.{cs
 Plots and source tables: `../../results/summaries/basis-size-comparison/<material>/`.
 Per-run formal results: `../../results/<material>/se-taylor-v1/<run_id>/`.
 
+## Coverage And Unavailable Candidates
+
+The default configuration is **Gaussian 128** (`basis_num = 0`). It is retained
+as an explicit candidate even when its formal score is unavailable. For the
+current short-budget scan:
+
+| Candidate | Training evidence | Accuracy evidence | Formal smoothness | Interpretation |
+| --- | --- | --- | --- | --- |
+| CrI3 Gaussian 128 | Job 14554 ran to epoch 71, then was cancelled; checkpoint retained | Validation MAE `8.240237e-5` | unavailable | Partially run, not a completed formal evaluation |
+| NiBr2 Gaussian 128 | Job 14566 has no training log or output checkpoint; only a pending/unknown submission record | unavailable | unavailable | Run not confirmed; no usable experiment data |
+| Bessel 128 | No run or checkpoint in the current or historical plans | unavailable | unavailable | Not run because Bessel 128 was never in the experiment grid; current Bessel grid is 12/16/20 |
+
+The historical Bessel sweep contains 48/96/192/288/384, also without Bessel
+128. Missing metrics are unavailable, never zero, and no other checkpoint is
+substituted for these candidates.
+
 ## Comparable Measurements
 
 MAE is validation MAE from original training evidence. Residual is the arithmetic
@@ -47,10 +63,11 @@ same material and budget; they do not imply equal Gaussian/Bessel basis sizes.
   This supports examining a budget-dependent balance, not declaring a universal law.
 - CrI3 long Gaussian 160 dominates the measured Bessel 16 point. Only two long
   candidates are available; this does not establish a within-family basis size curve.
-- Gaussian 128 is saved as a member in both materials. CrI3 has an incomplete
-  checkpoint and validation evidence but no accepted formal score; NiBr2 lacks
-  completed training/accuracy evidence in the current run records. Sentinel 0 means
-  effective 128; missing metrics are unavailable, never zero.
+- Gaussian 128 is the default configuration (`basis_num = 0`) and is saved as a
+  member in both materials. CrI3 has an incomplete checkpoint and validation
+  evidence but no accepted formal score; NiBr2 has no confirmed training output
+  or accuracy evidence. Bessel 128 was not run because it was not part of the
+  planned grid. Missing metrics are unavailable, never zero.
 - All three NiBr2 short Bessel candidates fail the MAE filter: MAEs
   7.652059e-5, 7.563610e-5, 7.506455e-5 exceed 7.130472e-5.
   Auxiliary response curves do not supply formal smoothness scores.

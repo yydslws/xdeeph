@@ -3,9 +3,10 @@
 ## Basis Size Comparison
 
 We compare radial basis sizes in neural Hamiltonian models: **Gaussian
-96/128/160 and Bessel 12/16/20**, for CrI3 and NiBr2. We measure Hamiltonian
-validation MAE and magnetic directional smoothness at fixed-|m|.
-Gaussian configuration value 0 means effective basis size 128.
+96/128/160 and Bessel 12/16/20**, for CrI3 and NiBr2. The default configuration
+is **Gaussian 128**: in the DeepH config this is written as `basis_num = 0`,
+whose effective basis size is 128. We measure Hamiltonian validation MAE and
+magnetic directional smoothness at fixed-|m|.
 
 The hypothesis is that more basis functions may improve accuracy but reduce
 smoothness. Present evidence varies with material and training budget; the

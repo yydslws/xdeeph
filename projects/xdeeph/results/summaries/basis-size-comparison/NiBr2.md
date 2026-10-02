@@ -4,6 +4,8 @@ Formal metric: `se-taylor-v1`, arithmetic mean; missing data remains unavailable
 MAE filter: MAE <= 1.20 * best completed MAE within material, stage and budget.
 Accuracy-smoothness trade-off (Pareto front) uses MAE and the formal mean residual.
 Response amplitude is diagnostic. Historical rows remain visible outside current ranking.
+The default configuration is Gaussian 128 (`basis_num = 0`) for both materials.
+NiBr2 Gaussian 128 has no confirmed training output or accuracy evidence.
 
 | stage | budget | basis_type | basis_num | absolute_basis_num | validation_mae | test_mae | accuracy_gate_pass | directional_taylor_residual_mean | directional_taylor_residual_median | directional_taylor_residual_p90 | directional_taylor_residual_worst | directional_taylor_residual_worst_structure | pareto_status | run_id |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

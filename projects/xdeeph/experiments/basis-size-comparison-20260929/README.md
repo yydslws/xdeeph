@@ -1,8 +1,10 @@
 # Basis Size Comparison
 
 Compare radial basis sizes: **Gaussian 96/128/160 and Bessel 12/16/20**.
+The default configuration is **Gaussian 128**. In the DeepH config it is
+encoded as `basis_num = 0`, which means an effective basis size of 128, not
+zero functions. Bessel 128 is not a member of this experiment's grid.
 Measure Hamiltonian validation MAE and fixed-|m| magnetic directional smoothness.
-Gaussian configuration value 0 means effective basis size 128, not zero functions.
 
 The hypothesis is that more basis functions may improve accuracy but reduce
 smoothness, giving an accuracy-smoothness trade-off (Pareto front).
