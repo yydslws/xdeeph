@@ -70,7 +70,7 @@ def complete_outputs(root: Path, run_id: str, profile: str, structure_id: str | 
         for path in (root / "jobs" / run_id / profile / "outputs").rglob("hamiltonian_pred.h5")
         if path.parent.name in expected
     }
-    return found == expected
+    return bool(expected) and found == expected
 
 
 def submit_controller(root: Path, material: str, run_id: str, stage: str, dependency: str | None = None) -> str:
