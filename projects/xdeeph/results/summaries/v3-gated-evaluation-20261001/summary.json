@@ -1,10 +1,11 @@
 {
-  "updated_at": "2026-10-02T10:22:51.310146+00:00",
+  "updated_at": "2026-10-02T10:40:21.514688+00:00",
   "plan_sha256": "7aebae40faa3f0fa4314d658deb58ae376eff40077fa5b623f1d12ea938b476e",
   "counts": {
     "unavailable": 7,
-    "completed": 31,
-    "running": 4
+    "completed": 32,
+    "failed": 1,
+    "running": 2
   },
   "records": [
     {
@@ -4751,7 +4752,7 @@
         "directional": "6ec09fa96bb9603f3bc958408ecf20ff04d2a6d7aec56394b4a2cc770a9a81df"
       },
       "formal_reused_from": "/share/lws/projects/xdeeph/results/NiBr2/evaluations-v3/capacity-scan-20260929-long",
-      "status": "running",
+      "status": "completed",
       "availability_reason": null,
       "execution_sources": {
         "model_path": "/share/lws/projects/xdeeph/checkpoints/NiBr2/capacity-scan-gaussian-n160-long/model",
@@ -4767,8 +4768,8 @@
       "formal_p90": 0.00034824680566,
       "formal_worst": 0.0003534535269,
       "formal_worst_structure": "294",
-      "derivative_consistency_mean": null,
-      "interpolation_error_mean": null,
+      "derivative_consistency_mean": 0.0027565979986803875,
+      "interpolation_error_mean": 0.0003187161902221453,
       "stages": {
         "integrity": {
           "status": "complete",
@@ -4794,8 +4795,13 @@
           "reused": false
         },
         "directional_local_tangent": {
-          "status": "running",
-          "updated_at": "2026-10-02T10:17:06.379925+00:00"
+          "status": "complete",
+          "updated_at": "2026-10-02T10:36:29.668275+00:00",
+          "reused": false
+        },
+        "directional_score": {
+          "status": "complete",
+          "updated_at": "2026-10-02T10:38:39.756926+00:00"
         }
       },
       "result_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/NiBr2/v3-capacity-scan-gaussian-n160-long-2026-09-30_11-54-02",
@@ -4878,7 +4884,7 @@
         "directional": "6ec09fa96bb9603f3bc958408ecf20ff04d2a6d7aec56394b4a2cc770a9a81df"
       },
       "formal_reused_from": "/share/lws/projects/xdeeph/results/NiBr2/evaluations-v3/capacity-scan-20260929",
-      "status": "running",
+      "status": "failed",
       "availability_reason": null,
       "execution_sources": {
         "model_path": "/share/lws/projects/xdeeph/checkpoints/NiBr2/capacity-scan-gaussian-n96/model",
@@ -4889,11 +4895,11 @@
       "mae_evidence_path": null,
       "formal_protocol": "se-taylor-v1",
       "directional_protocol": "directional-response-v1",
-      "formal_mean": null,
-      "formal_median": null,
-      "formal_p90": null,
-      "formal_worst": null,
-      "formal_worst_structure": null,
+      "formal_mean": 0.001102712599,
+      "formal_median": 0.0010535900745,
+      "formal_p90": 0.0013210726026,
+      "formal_worst": 0.001339053637,
+      "formal_worst_structure": "256",
       "derivative_consistency_mean": null,
       "interpolation_error_mean": null,
       "stages": {
@@ -4907,11 +4913,37 @@
           "error": "Reused predictions became incomplete; refusing to write into historical output"
         },
         "formal_stream": {
-          "status": "running",
-          "updated_at": "2026-10-02T09:57:43.032710+00:00"
+          "status": "complete",
+          "updated_at": "2026-10-02T10:40:19.804808+00:00"
+        },
+        "directional_full_rotation": {
+          "status": "failed",
+          "updated_at": "2026-10-02T10:40:20.290789+00:00",
+          "error": "cannot access local variable 'directory' where it is not associated with a value"
         }
       },
-      "result_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/NiBr2/v3-capacity-scan-gaussian-n96-2026-09-30_02-55-42"
+      "result_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/NiBr2/v3-capacity-scan-gaussian-n96-2026-09-30_02-55-42",
+      "se_full": "7.424997026e-02",
+      "se_onsite": "7.419496937e-02",
+      "se_nearest": "9.688875470e-02",
+      "se_radial": "2.205444856e-01",
+      "se_tangent": "1.102712599e-03",
+      "unreliable_points": "2",
+      "unreliable_directional_points": "0",
+      "unreliable_radial_points": "2",
+      "directional_snr_median": "7.847047566e+02",
+      "directional_snr_min": "4.770978754e+02",
+      "radial_snr_median": "9.416633657e+00",
+      "radial_snr_min": "2.603406452e+00",
+      "response_full": "4.334841340e+00",
+      "response_onsite": "4.183184171e+00",
+      "response_hopping": "1.136582435e+00",
+      "response_details_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/NiBr2/v3-capacity-scan-gaussian-n96-2026-09-30_02-55-42/formal/response-decomposition/v3-capacity-scan-gaussian-n96-2026-09-30_02-55-42.json",
+      "s_radial": "7.464869258e+02",
+      "tangent_points": 8,
+      "tangent_reliable_points": 8,
+      "radial_points": 4,
+      "radial_reliable_points": 2
     },
     {
       "model_id": "v3-capacity-scan-gaussian-n96-long-2026-09-30_11-54-00",
