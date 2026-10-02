@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-02T11:25:11+00:00
+Last checked: 2026-10-02T11:30:11+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -28,13 +28,13 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 | 15101 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | UNKNOWN: 2 |  |
 | 15147 (array) | evaluation | CrI3 | v3-gated-evaluation-20261001 | UNKNOWN: 1 |  |
 | 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | UNKNOWN: 31 |  |
-| 15303 | evaluation |  | all-trained-evaluation-20261001 | UNKNOWN |  |
+| 15313 | evaluation |  | all-trained-evaluation-20261001 | UNKNOWN |  |
 
 ## Recently submitted
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 15303 | evaluation |  | all-trained-evaluation-20261001 | UNKNOWN |  |
+| 15313 | evaluation |  | all-trained-evaluation-20261001 | UNKNOWN |  |
 | 15243 | training | CrI3 | retrain-20261001-basis-gaussian-n96 | PENDING |  |
 | 15241 | training | CrI3 | retrain-20261001-basis-gaussian-n64 | RUNNING | qdd10nb24a10g1 |
 | 15239 | training | CrI3 | retrain-20261001-basis-gaussian-n32 | RUNNING | qdd10nb24a10g1 |

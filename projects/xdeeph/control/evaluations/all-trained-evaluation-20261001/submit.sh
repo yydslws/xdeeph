@@ -7,7 +7,7 @@
 #SBATCH --chdir=/share/lws/projects/xdeeph/control/evaluations/all-trained-evaluation-20261001
 #SBATCH --output=/share/lws/slurm/%x-%j.out
 #SBATCH --error=/share/lws/slurm/%x-%j.err
-#SBATCH --array=0-105%1
+#SBATCH --array=0-62%1
 set -euo pipefail
 unset JAX_PLATFORMS JAX_PLATFORM_NAME
 export TMPDIR=/share/lws/projects/xdeeph/tmp
