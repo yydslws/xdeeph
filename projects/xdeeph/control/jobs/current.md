@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-02T09:00:11+00:00
+Last checked: 2026-10-02T09:05:11+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -8,13 +8,13 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | RUNNING: 6, PENDING: 4, UNKNOWN: 21 | qdd10nb24a10g1 |
+| 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | RUNNING: 6, PENDING: 3, UNKNOWN: 22 | qdd10nb24a10g1 |
 
 ## Pending
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | RUNNING: 6, PENDING: 4, UNKNOWN: 21 | qdd10nb24a10g1 |
+| 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | RUNNING: 6, PENDING: 3, UNKNOWN: 22 | qdd10nb24a10g1 |
 | 15231 | training | CrI3 | retrain-20261001-basis-bessel-n12 | PENDING |  |
 | 15233 | training | CrI3 | retrain-20261001-basis-bessel-n16 | PENDING |  |
 | 15235 | training | CrI3 | retrain-20261001-basis-bessel-n32 | PENDING |  |
@@ -30,7 +30,7 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 | 15090 | evaluation |  | all-trained-evaluation-20261001 | UNKNOWN |  |
 | 15101 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | UNKNOWN: 2 |  |
 | 15147 (array) | evaluation | CrI3 | v3-gated-evaluation-20261001 | UNKNOWN: 1 |  |
-| 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | RUNNING: 6, PENDING: 4, UNKNOWN: 21 | qdd10nb24a10g1 |
+| 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | RUNNING: 6, PENDING: 3, UNKNOWN: 22 | qdd10nb24a10g1 |
 
 ## Recently submitted
 
@@ -43,4 +43,4 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 | 15235 | training | CrI3 | retrain-20261001-basis-bessel-n32 | PENDING |  |
 | 15233 | training | CrI3 | retrain-20261001-basis-bessel-n16 | PENDING |  |
 | 15231 | training | CrI3 | retrain-20261001-basis-bessel-n12 | PENDING |  |
-| 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | RUNNING: 6, PENDING: 4, UNKNOWN: 21 | qdd10nb24a10g1 |
+| 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | RUNNING: 6, PENDING: 3, UNKNOWN: 22 | qdd10nb24a10g1 |
