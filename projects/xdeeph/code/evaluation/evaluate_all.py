@@ -242,6 +242,10 @@ def summary_root():
 
 
 def execution_record(record):
+    # Reused evaluations read their historical result only; the original
+    # checkpoint may be unavailable even though the recorded result is valid.
+    if record.get("status") == "reused":
+        return dict(record)
     registry = read_json(PROJECT / "control/mappings/models.json", {})
     key = record["material"] + "/" + record["model_id"]
     binding = registry.get("models", {}).get(key, {})
