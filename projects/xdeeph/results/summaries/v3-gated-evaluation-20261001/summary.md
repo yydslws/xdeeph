@@ -1,13 +1,13 @@
 # v3 gated checkpoint evaluation
 
-Updated: 2026-10-02T08:18:09.436639+00:00
+Updated: 2026-10-02T08:39:46.237295+00:00
 
 MAE is reused from original best-checkpoint logs. Perturbed states have no reference MAE.
 Gate: validation MAE <= 1.20 * best available completed v3 MAE within material, stage and budget.
 Short basis reruns are v3. Formal and auxiliary protocols are reported separately.
 Historical basis models do not enter current capacity ranking.
 
-Selected: 42. Status: {"unavailable": 7, "completed": 21, "running": 5, "failed": 9}
+Selected: 42. Status: {"unavailable": 7, "completed": 23, "running": 5, "failed": 7}
 
 Remaining array concurrency limit: 8; one GPU per model.
 
@@ -50,11 +50,11 @@ Remaining array concurrency limit: 8; one GPU per model.
 | CrI3 | v3-wide-batch-4-long-2026-09-27_23-16-05 | 4.616810000e-05 | 4.371546000e-05 | 2.306510192e-03 | completed |
 | CrI3 | v3-wide-blocks-5-2026-09-24_20-31-56 | 8.267267000e-05 | 7.858204000e-05 | 3.551479309e-03 | running |
 | CrI3 | v3-wide-blocks-5-long-2026-09-28_15-10-49 | 4.884883000e-05 | 4.631770000e-05 | 3.551799983e-03 | running |
-| NiBr2 | basis-short-rerun-20260927-basis-bessel-n32-2026-09-28_12-37-35 | 5.965501000e-05 | 5.809415000e-05 | 1.393908350e-03 | running |
-| NiBr2 | basis-short-rerun-20260927-basis-bessel-n64-2026-09-28_13-43-42 | 6.287185000e-05 | 6.147487000e-05 | 6.308807641e-04 | running |
+| NiBr2 | basis-short-rerun-20260927-basis-bessel-n32-2026-09-28_12-37-35 | 5.965501000e-05 | 5.809415000e-05 | 1.393908350e-03 | completed |
+| NiBr2 | basis-short-rerun-20260927-basis-bessel-n64-2026-09-28_13-43-42 | 6.287185000e-05 | 6.147487000e-05 | 6.308807641e-04 | completed |
 | NiBr2 | basis-short-rerun-20260927-basis-gaussian-n192-2026-09-28_11-28-05 | 5.724288000e-05 | 5.568716000e-05 | 2.311655654e-04 | running |
-| NiBr2 | basis-short-rerun-20260927-basis-gaussian-n64-2026-09-28_10-53-23 | 5.927523000e-05 | 5.773231000e-05 | unavailable | failed |
-| NiBr2 | basis-short-rerun-20260927-basis-gaussian-n96-2026-09-28_11-03-16 | 5.927618000e-05 | 5.761421000e-05 | unavailable | failed |
+| NiBr2 | basis-short-rerun-20260927-basis-gaussian-n64-2026-09-28_10-53-23 | 5.927523000e-05 | 5.773231000e-05 | unavailable | running |
+| NiBr2 | basis-short-rerun-20260927-basis-gaussian-n96-2026-09-28_11-03-16 | 5.927618000e-05 | 5.761421000e-05 | unavailable | running |
 | NiBr2 | v3-basis-gaussian-n192-long-2026-09-29_05-17-29 | 2.993916000e-05 | 2.926815000e-05 | unavailable | failed |
 | NiBr2 | v3-basis-gaussian-n96-long-2026-09-29_06-48-54 | 3.123833000e-05 | 3.084015000e-05 | unavailable | failed |
 | NiBr2 | v3-capacity-scan-gaussian-n160-2026-09-30_02-55-42 | 6.681693000e-05 | 6.548080000e-05 | unavailable | failed |
