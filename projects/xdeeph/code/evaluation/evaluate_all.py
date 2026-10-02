@@ -229,6 +229,12 @@ def machine_root():
     return root
 
 
+def execution_tasks():
+    """Return only models that still require inference; reused rows are read-only."""
+    return [record for record in read_json(CAMPAIGN / "tasks.json", [])
+            if record.get("status") != "reused"]
+
+
 def state_root(record):
     root = machine_root() / record["material"] / record["model_id"]
     root.mkdir(parents=True, exist_ok=True)
@@ -425,7 +431,7 @@ def validate():
 
 
 def evaluate(index):
-    record = read_json(CAMPAIGN / 'tasks.json')[index]
+    record = execution_tasks()[index]
     locks = PROJECT / 'control/locks' / CAMPAIGN.name
     locks.mkdir(parents=True, exist_ok=True)
     with (locks / (record['material'] + '-' + record['model_id'] + '.lock')).open('a') as handle:
@@ -436,7 +442,7 @@ def evaluate(index):
 def _evaluate(index):
     from evaluation.basis_size_metrics import formal_summary
     from run_management.experiment_manager import check_storage
-    record = execution_record(read_json(CAMPAIGN / "tasks.json")[index])
+    record = execution_record(execution_tasks()[index])
     from evaluation.v3_gated_evaluation import checkpoint_digest
     if checkpoint_digest(Path(record["model_path"]), record["checkpoint_epoch"]) != record["checkpoint_sha256"]:
         raise RuntimeError("Retained checkpoint identity changed")
@@ -542,7 +548,7 @@ def report():
 
 def submit():
     from run_management.experiment_manager import benchmark_script, check_storage
-    tasks = read_json(CAMPAIGN / "tasks.json")
+    tasks = execution_tasks()
     if not tasks:
         return
     checked_inference = read_json(machine_root() / "inference-preflight.json", [])
