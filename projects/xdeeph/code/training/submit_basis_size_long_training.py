@@ -53,8 +53,13 @@ class Spec:
 
 
 SPECS = (
+    Spec("CrI3", "capacity-scan-bessel-n12", "bessel", 12),
     Spec("CrI3", "capacity-scan-bessel-n16", "bessel", 16),
+    Spec("CrI3", "capacity-scan-bessel-n20", "bessel", 20),
     Spec("CrI3", "capacity-scan-gaussian-n160", "gaussian", 160),
+    Spec("NiBr2", "capacity-scan-bessel-n12", "bessel", 12),
+    Spec("NiBr2", "capacity-scan-bessel-n16", "bessel", 16),
+    Spec("NiBr2", "capacity-scan-bessel-n20", "bessel", 20),
     Spec("NiBr2", "capacity-scan-gaussian-n96", "gaussian", 96),
     Spec("NiBr2", "capacity-scan-gaussian-n160", "gaussian", 160),
 )
@@ -89,6 +94,10 @@ def submit_text(spec: Spec) -> str:
 #SBATCH --error=/share/lws/slurm/%x-%j.err
 set -euo pipefail
 if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
+export TMPDIR={ROOT / 'tmp'} TMP={ROOT / 'tmp'} TEMP={ROOT / 'tmp'}
+export XDG_CACHE_HOME={ROOT / 'tmp/cache'} MPLCONFIGDIR={ROOT / 'tmp/matplotlib'}
+export JAX_COMPILATION_CACHE_DIR={ROOT / 'tmp/jax'} PYTHONPYCACHEPREFIX={ROOT / 'tmp/pycache'}
+mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" "$MPLCONFIGDIR" "$JAX_COMPILATION_CACHE_DIR" "$PYTHONPYCACHEPREFIX"
 mkdir -p "{target}/outputs" "{target}/logs"
 exec {DEEPh} train "{target}/config.toml"
 '''
