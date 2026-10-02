@@ -10,6 +10,7 @@ if not __package__:
 
 
 import argparse
+import copy
 import io
 import json
 import os
@@ -101,6 +102,63 @@ def profile_graph_path(manifest: dict, profile: str) -> Path:
     return input_path(actual, PROJECT_ROOT)
 
 
+def structure_records(manifest: dict, profile: str, structure_id: str) -> list[tuple[int, dict]]:
+    return [(index, row) for index, row in enumerate(manifest["profiles"][profile]["records"])
+            if str(row["source_id"]) == str(structure_id)]
+
+
+def structure_manifest(manifest: dict, profile: str, structure_id: str, graph_path: Path) -> dict:
+    """Return a validation manifest view containing one structure's states."""
+    selected = [row for _, row in structure_records(manifest, profile, structure_id)]
+    if not selected:
+        raise RuntimeError(f"No {profile} records for structure {structure_id}")
+    result = copy.deepcopy(manifest)
+    result["profiles"] = {profile: {
+        **manifest["profiles"][profile], "graph_path": str(graph_path),
+        "state_count": len(selected), "records": selected,
+    }}
+    return result
+
+
+def slice_graph_cache(source: Path, destination: Path, indices: list[int], state_ids: list[str]) -> Path:
+    """Create an ephemeral DeepH graph cache containing selected graph records."""
+    if len(indices) != len(state_ids):
+        raise ValueError("Graph indices and state IDs must have matching lengths")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(source) as source_zip, zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_STORED) as target_zip:
+        indexed = set(indices)
+        for info in source_zip.infolist():
+            name = info.filename
+            prefix = name.split(":", 1)[0]
+            if prefix.isdigit() or name.startswith("__num_graphs__") or name.startswith("__info__:node_num_list") \
+                    or name.startswith("__info__:edge_num_list") or name.startswith("__info__:structure_num") \
+                    or name.startswith("__info__:all_structure_id"):
+                continue
+            target_zip.writestr(name, source_zip.read(name))
+        # np.save writes a small, portable .npy header; avoid pickle/object arrays.
+        def npy_bytes(value: np.ndarray) -> bytes:
+            buffer = io.BytesIO()
+            np.save(buffer, value, allow_pickle=False)
+            return buffer.getvalue()
+        target_zip.writestr("__num_graphs__.npy", npy_bytes(np.asarray(len(indices), dtype=np.int64)))
+        for new_index, source_index in enumerate(indices):
+            for field in required_graph_fields({"graph_type": "HSwithM" if "HSwithM" in source.name else "HwithM"}):
+                entry = f"{source_index}:{field}.npy"
+                if entry not in source_zip.namelist():
+                    raise RuntimeError(f"Missing graph field {entry} in {source}")
+                value = archive_array(source_zip, entry)
+                if field == "structure_id":
+                    value = np.asarray(state_ids[new_index])
+                target_zip.writestr(f"{new_index}:{field}.npy", npy_bytes(value))
+        target_zip.writestr("__info__:node_num_list.npy", npy_bytes(np.asarray([
+            archive_array(source_zip, f"{index}:x.npy").shape[0] for index in indices], dtype=np.int64)))
+        target_zip.writestr("__info__:edge_num_list.npy", npy_bytes(np.asarray([
+            archive_array(source_zip, f"{index}:edge_index.npy").shape[1] for index in indices], dtype=np.int64)))
+        target_zip.writestr("__info__:structure_num.npy", npy_bytes(np.asarray(len(indices), dtype=np.int64)))
+        target_zip.writestr("__info__:all_structure_id.npy", npy_bytes(np.asarray(state_ids)))
+    return destination
+
+
 def archive_array(archive: zipfile.ZipFile, name: str) -> np.ndarray:
     return np.load(io.BytesIO(archive.read(name)), allow_pickle=False)
 
@@ -143,9 +201,10 @@ def preflight_profile(manifest: dict, material: str, profile: str) -> Path:
     return graph
 
 
-def config_text(material: str, run_id: str, profile: str, output: Path, model: Path) -> str:
-    inputs = evaluation_root(material) / "inputs" / profile
-    dataset = f"{material}-magnetic-smoothness-{profile}"
+def config_text(material: str, run_id: str, profile: str, output: Path, model: Path,
+                *, inputs_dir: Path | None = None, dataset: str | None = None) -> str:
+    inputs = inputs_dir or evaluation_root(material) / "inputs" / profile
+    dataset = dataset or f"{material}-magnetic-smoothness-{profile}"
     epoch = checkpoint_binding(material, run_id, PROJECT_ROOT)["checkpoint_epoch"]
     return f'''[system]
 note = "v3 magnetic smoothness {material} {run_id} {profile}"
@@ -220,21 +279,42 @@ def main() -> None:
     parser.add_argument("material", choices=("CrI3", "NiBr2"))
     parser.add_argument("run_id")
     parser.add_argument("profile", choices=("zero", "perturbations", "full_rotation", "local_tangent"))
+    parser.add_argument("--structure-id")
     parser.add_argument("--submit", action="store_true")
     args = parser.parse_args()
     root = evaluation_root(args.material)
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     if args.profile == "perturbations" and not (root / "zero-consistency.csv").exists():
         raise RuntimeError("Zero consistency must be recorded before perturbation inference")
+    if args.structure_id:
+        selected = structure_records(manifest, args.profile, args.structure_id)
+        source_graph = profile_graph_path(manifest, args.profile)
+        slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(args.structure_id))
+        destination = root / "jobs" / args.run_id / args.profile / f"structure-{slug}"
+        if destination.exists():
+            raise FileExistsError(f"Refusing to overwrite {destination}")
+        graph = destination / "inputs" / "graph" / source_graph.name
+        if not graph.exists():
+            slice_graph_cache(source_graph, graph, [index for index, _ in selected],
+                              [str(row["state_id"]) for _, row in selected])
+        manifest = structure_manifest(manifest, args.profile, args.structure_id, graph)
+        profile_input = graph.parent.parent
+        profile_dataset = manifest["profiles"][args.profile]["dataset_name"]
+    else:
+        preflight_profile(manifest, args.material, args.profile)
+        destination = root / "jobs" / args.run_id / args.profile
+        profile_input = None
+        profile_dataset = None
     preflight_profile(manifest, args.material, args.profile)
-    destination = root / "jobs" / args.run_id / args.profile
-    if destination.exists():
+    if not args.structure_id and destination.exists():
         raise FileExistsError(f"Refusing to overwrite {destination}")
-    destination.mkdir(parents=True)
-    (destination / "outputs").mkdir()
+    destination.mkdir(parents=True, exist_ok=True)
+    (root / "jobs" / args.run_id / args.profile / "outputs").mkdir(parents=True, exist_ok=True)
     (destination / "logs").mkdir()
     model = latest_model(args.material, args.run_id)
-    (destination / "config.toml").write_text(config_text(args.material, args.run_id, args.profile, destination / "outputs", model), encoding="utf-8")
+    output = root / "jobs" / args.run_id / args.profile / "outputs"
+    (destination / "config.toml").write_text(config_text(args.material, args.run_id, args.profile, output, model,
+                                                          inputs_dir=profile_input, dataset=profile_dataset), encoding="utf-8")
     script = destination / "submit.sh"
     script.write_text(submit_text(args.material, args.run_id, args.profile, destination), encoding="utf-8")
     script.chmod(0o755)
