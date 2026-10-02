@@ -318,8 +318,6 @@ def main() -> None:
         source_graph = profile_graph_path(manifest, args.profile)
         slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(args.structure_id))
         destination = root / "jobs" / args.run_id / args.profile / f"structure-{slug}"
-        if destination.exists():
-            raise FileExistsError(f"Refusing to overwrite {destination}")
         graph = destination / "inputs" / "graph" / source_graph.name
         if not graph.exists():
             slice_graph_cache(source_graph, graph, [index for index, _ in selected],
@@ -337,7 +335,7 @@ def main() -> None:
         raise FileExistsError(f"Refusing to overwrite {destination}")
     destination.mkdir(parents=True, exist_ok=True)
     (root / "jobs" / args.run_id / args.profile / "outputs").mkdir(parents=True, exist_ok=True)
-    (destination / "logs").mkdir()
+    (destination / "logs").mkdir(exist_ok=True)
     model = latest_model(args.material, args.run_id)
     output = root / "jobs" / args.run_id / args.profile / "outputs"
     (destination / "config.toml").write_text(config_text(args.material, args.run_id, args.profile, output, model,

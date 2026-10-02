@@ -161,6 +161,12 @@ def start(root: Path, material: str, run_id: str, long: bool) -> None:
     if state.get("status") == "complete":
         return
     current = structures[len(state.get("processed_structures", []))]
+    if complete_outputs(root, run_id, "perturbations", current):
+        submit_controller(root, material, run_id, "stream-perturb")
+        return
+    if complete_outputs(root, run_id, "zero", current):
+        submit_controller(root, material, run_id, "stream-zero")
+        return
     zero_job = infer_submit(root, material, run_id, "zero", long, current)
     submit_controller(root, material, run_id, "stream-zero", f"afterok:{zero_job}")
 
