@@ -1,10 +1,11 @@
 {
-  "updated_at": "2026-10-02T06:38:36.938803+00:00",
+  "updated_at": "2026-10-02T07:22:09.133062+00:00",
   "plan_sha256": "7aebae40faa3f0fa4314d658deb58ae376eff40077fa5b623f1d12ea938b476e",
   "counts": {
     "unavailable": 7,
-    "completed": 19,
-    "failed": 16
+    "completed": 20,
+    "running": 5,
+    "failed": 10
   },
   "records": [
     {
@@ -3167,7 +3168,7 @@
         "directional": "0affcf8015a644ba22075a87df5df35b2aff1982ed7688e29f9870404a1d1476"
       },
       "formal_reused_from": "/share/lws/projects/xdeeph/results/CrI3/evaluations-v3/magnetic-smoothness",
-      "status": "failed",
+      "status": "completed",
       "availability_reason": "historical_predictions_deleted_after_scoring",
       "execution_sources": {
         "model_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/wide-batch-4/model",
@@ -3178,65 +3179,69 @@
       "mae_evidence_path": null,
       "formal_protocol": "se-taylor-v1",
       "directional_protocol": "directional-response-v1",
-      "formal_mean": 0.002116306494,
-      "formal_median": 0.0021132666025000003,
-      "formal_p90": 0.0021811085084999997,
-      "formal_worst": 0.002218133577,
-      "formal_worst_structure": "84_4",
+      "formal_mean": 0.002045090483,
+      "formal_median": 0.0020486488805000003,
+      "formal_p90": 0.0020995094424,
+      "formal_worst": 0.002109525755,
+      "formal_worst_structure": "74_9",
       "derivative_consistency_mean": 0.0025026598802992857,
       "interpolation_error_mean": 0.00024080398339208246,
       "stages": {
         "formal_zero": {
-          "status": "failed",
-          "updated_at": "2026-10-01T13:42:44.657865+00:00",
-          "error": "Reused predictions became incomplete; refusing to write into historical output"
+          "status": "complete",
+          "updated_at": "2026-10-02T06:55:24.491116+00:00",
+          "reused": false
         },
         "formal_perturbations": {
           "status": "complete",
-          "updated_at": "2026-10-01T08:10:55.769667+00:00",
-          "reused": true
+          "updated_at": "2026-10-02T07:20:04.455822+00:00",
+          "reused": false
         },
         "formal_score": {
           "status": "complete",
-          "updated_at": "2026-10-01T08:11:41.832389+00:00"
+          "updated_at": "2026-10-02T07:20:24.291475+00:00"
         },
         "directional_full_rotation": {
           "status": "complete",
-          "updated_at": "2026-10-01T08:27:50.477663+00:00",
-          "reused": false
+          "updated_at": "2026-10-02T07:20:25.925531+00:00",
+          "reused": true
         },
         "directional_local_tangent": {
           "status": "complete",
-          "updated_at": "2026-10-01T08:43:23.195454+00:00",
-          "reused": false
+          "updated_at": "2026-10-02T07:20:26.778256+00:00",
+          "reused": true
         },
         "directional_score": {
           "status": "complete",
-          "updated_at": "2026-10-01T09:04:32.416837+00:00"
+          "updated_at": "2026-10-02T07:22:05.312353+00:00"
         },
         "integrity": {
           "status": "complete",
-          "updated_at": "2026-10-01T13:42:43.905495+00:00"
+          "updated_at": "2026-10-02T06:38:45.622604+00:00"
         }
       },
       "result_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/CrI3/v3-wide-batch-4-2026-09-24_20-35-04",
-      "se_full": "4.526717253e-02",
-      "se_onsite": "5.418285649e-02",
-      "se_nearest": "1.731799829e-01",
-      "se_radial": "1.315689046e-01",
-      "se_tangent": "2.116306494e-03",
-      "unreliable_points": "6",
-      "unreliable_directional_points": "6",
+      "se_full": "4.521452969e-02",
+      "se_onsite": "5.410455266e-02",
+      "se_nearest": "1.729495048e-01",
+      "se_radial": "1.315534081e-01",
+      "se_tangent": "2.045090483e-03",
+      "unreliable_points": "0",
+      "unreliable_directional_points": "0",
       "unreliable_radial_points": "0",
-      "directional_snr_median": "3.108347323e+02",
-      "directional_snr_min": "1.328078749e+00",
-      "radial_snr_median": "3.547558459e+02",
-      "radial_snr_min": "7.656548799e+01",
-      "response_full": "2.854628973e+00",
-      "response_onsite": "1.923860983e+00",
-      "response_hopping": "2.108948907e+00",
-      "response_details_path": "/share/lws/projects/xdeeph/experiments/v3-gated-evaluation-20261001/CrI3/models/v3-wide-batch-4-2026-09-24_20-35-04/formal/response-decomposition/v3-wide-batch-4-2026-09-24_20-35-04.json",
-      "s_radial": "3.553968646e+00"
+      "directional_snr_median": "3.220216632e+02",
+      "directional_snr_min": "1.018453859e+00",
+      "radial_snr_median": "3.716324151e+02",
+      "radial_snr_min": "7.693077445e+01",
+      "response_full": "2.854624503e+00",
+      "response_onsite": "1.923853101e+00",
+      "response_hopping": "2.108950047e+00",
+      "response_details_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/CrI3/v3-wide-batch-4-2026-09-24_20-35-04/formal/response-decomposition/v3-wide-batch-4-2026-09-24_20-35-04.json",
+      "s_radial": "3.553743781e+00",
+      "tangent_points": 8,
+      "tangent_reliable_points": 8,
+      "radial_points": 4,
+      "radial_reliable_points": 4
     },
     {
       "model_id": "v3-wide-batch-4-long-2026-09-27_23-16-05",
@@ -3295,7 +3300,7 @@
         "directional": "0affcf8015a644ba22075a87df5df35b2aff1982ed7688e29f9870404a1d1476"
       },
       "formal_reused_from": "/share/lws/projects/xdeeph/results/CrI3/evaluations-v3/magnetic-smoothness-20260928-new-trains",
-      "status": "failed",
+      "status": "running",
       "availability_reason": null,
       "execution_sources": {
         "model_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/wide-batch-4-long/model",
@@ -3316,12 +3321,16 @@
       "stages": {
         "integrity": {
           "status": "complete",
-          "updated_at": "2026-10-01T13:42:55.109824+00:00"
+          "updated_at": "2026-10-02T06:48:11.455646+00:00"
         },
         "formal_zero": {
-          "status": "failed",
-          "updated_at": "2026-10-01T13:42:55.817206+00:00",
-          "error": "Reused predictions became incomplete; refusing to write into historical output"
+          "status": "complete",
+          "updated_at": "2026-10-02T07:07:09.682371+00:00",
+          "reused": false
+        },
+        "formal_perturbations": {
+          "status": "running",
+          "updated_at": "2026-10-02T07:07:11.517794+00:00"
         }
       },
       "result_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/CrI3/v3-wide-batch-4-long-2026-09-27_23-16-05"
@@ -3383,7 +3392,7 @@
         "directional": "0affcf8015a644ba22075a87df5df35b2aff1982ed7688e29f9870404a1d1476"
       },
       "formal_reused_from": "/share/lws/projects/xdeeph/results/CrI3/evaluations-v3/magnetic-smoothness",
-      "status": "failed",
+      "status": "running",
       "availability_reason": null,
       "execution_sources": {
         "model_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/wide-blocks-5/model",
@@ -3404,12 +3413,16 @@
       "stages": {
         "integrity": {
           "status": "complete",
-          "updated_at": "2026-10-01T13:43:06.770295+00:00"
+          "updated_at": "2026-10-02T06:54:38.559737+00:00"
         },
         "formal_zero": {
-          "status": "failed",
-          "updated_at": "2026-10-01T13:43:07.498290+00:00",
-          "error": "Reused predictions became incomplete; refusing to write into historical output"
+          "status": "complete",
+          "updated_at": "2026-10-02T07:21:15.132897+00:00",
+          "reused": false
+        },
+        "formal_perturbations": {
+          "status": "running",
+          "updated_at": "2026-10-02T07:21:16.946162+00:00"
         }
       },
       "result_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/CrI3/v3-wide-blocks-5-2026-09-24_20-31-56"
@@ -3471,7 +3484,7 @@
         "directional": "0affcf8015a644ba22075a87df5df35b2aff1982ed7688e29f9870404a1d1476"
       },
       "formal_reused_from": "/share/lws/projects/xdeeph/results/CrI3/evaluations-v3/magnetic-smoothness-20260928-new-trains",
-      "status": "failed",
+      "status": "running",
       "availability_reason": null,
       "execution_sources": {
         "model_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/wide-blocks-5-long/model",
@@ -3492,12 +3505,16 @@
       "stages": {
         "integrity": {
           "status": "complete",
-          "updated_at": "2026-10-01T13:43:18.125281+00:00"
+          "updated_at": "2026-10-02T06:54:58.694345+00:00"
         },
         "formal_zero": {
-          "status": "failed",
-          "updated_at": "2026-10-01T13:43:18.798833+00:00",
-          "error": "Reused predictions became incomplete; refusing to write into historical output"
+          "status": "complete",
+          "updated_at": "2026-10-02T07:21:31.173753+00:00",
+          "reused": false
+        },
+        "formal_perturbations": {
+          "status": "running",
+          "updated_at": "2026-10-02T07:21:32.950929+00:00"
         }
       },
       "result_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/CrI3/v3-wide-blocks-5-long-2026-09-28_15-10-49"
@@ -3559,7 +3576,7 @@
         "directional": "6ec09fa96bb9603f3bc958408ecf20ff04d2a6d7aec56394b4a2cc770a9a81df"
       },
       "formal_reused_from": "/share/lws/projects/xdeeph/results/NiBr2/evaluations-v3/magnetic-smoothness-20260929-tangent-5-10-20",
-      "status": "failed",
+      "status": "running",
       "availability_reason": null,
       "execution_sources": {
         "model_path": "/share/lws/projects/xdeeph/checkpoints/NiBr2/basis-bessel-n32/model",
@@ -3580,12 +3597,16 @@
       "stages": {
         "integrity": {
           "status": "complete",
-          "updated_at": "2026-10-01T13:44:00.086915+00:00"
+          "updated_at": "2026-10-02T06:56:48.775896+00:00"
         },
         "formal_zero": {
-          "status": "failed",
-          "updated_at": "2026-10-01T13:44:02.430609+00:00",
-          "error": "Reused predictions became incomplete; refusing to write into historical output"
+          "status": "complete",
+          "updated_at": "2026-10-02T07:21:32.107586+00:00",
+          "reused": false
+        },
+        "formal_perturbations": {
+          "status": "running",
+          "updated_at": "2026-10-02T07:21:34.195587+00:00"
         }
       },
       "result_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/NiBr2/basis-short-rerun-20260927-basis-bessel-n32-2026-09-28_12-37-35"
@@ -3647,7 +3668,7 @@
         "directional": "6ec09fa96bb9603f3bc958408ecf20ff04d2a6d7aec56394b4a2cc770a9a81df"
       },
       "formal_reused_from": "/share/lws/projects/xdeeph/results/NiBr2/evaluations-v3/magnetic-smoothness-20260929-tangent-5-10-20",
-      "status": "failed",
+      "status": "running",
       "availability_reason": null,
       "execution_sources": {
         "model_path": "/share/lws/projects/xdeeph/checkpoints/NiBr2/basis-bessel-n64/model",
@@ -3668,12 +3689,16 @@
       "stages": {
         "integrity": {
           "status": "complete",
-          "updated_at": "2026-10-01T13:44:13.756685+00:00"
+          "updated_at": "2026-10-02T06:57:39.093853+00:00"
         },
         "formal_zero": {
-          "status": "failed",
-          "updated_at": "2026-10-01T13:44:16.401796+00:00",
-          "error": "Reused predictions became incomplete; refusing to write into historical output"
+          "status": "complete",
+          "updated_at": "2026-10-02T07:21:54.366250+00:00",
+          "reused": false
+        },
+        "formal_perturbations": {
+          "status": "running",
+          "updated_at": "2026-10-02T07:21:56.432294+00:00"
         }
       },
       "result_path": "/share/lws/projects/xdeeph/control/evaluations/v3-gated-evaluation-20261001/NiBr2/basis-short-rerun-20260927-basis-bessel-n64-2026-09-28_13-43-42"
