@@ -236,6 +236,57 @@ def submit(target: Path, spec: dict[str, object]) -> str:
     return job_id
 
 
+def write_control_record(target: Path, spec: dict[str, object], job_id: str) -> None:
+    """Register the pending run without claiming a checkpoint is available."""
+    material = str(spec["material"])
+    record = {
+        "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+        "basis": {
+            "absolute_basis_num": 128,
+            "basis_num": 0,
+            "basis_num_status": "resolved",
+            "basis_type": "gaussian",
+            "effective_basis_num": 128,
+        },
+        "batch_size": 1,
+        "budget": float(SHORT_DECAY),
+        "display_name": "gaussian-basis128",
+        "experiment_id": f"{material.lower()}-capacity-scan-20260929",
+        "experiment_type": "basis_size_completion",
+        "learning_rate": spec["learning_rate"],
+        "material": material,
+        "num_blocks": spec["num_blocks"],
+        "run_id": RUN_TAG,
+        "run_type": "short",
+        "schema_version": "xdeeph-lifecycle-v1",
+        "seed": 42,
+        "source": {
+            "index": str(ROOT / "experiments/basis-size-comparison-20260929/manifest.json"),
+            "source_run": spec["backbone_run"],
+        },
+        "stage": "short",
+        "training": {
+            "config_path": str(target / "config.toml"),
+            "checkpoint_path": str(target / "outputs"),
+            "indexed_status": "pending",
+            "job_id": job_id.removeprefix("reused-active:"),
+            "status": "pending",
+        },
+        "validation": {
+            "accuracy_gate": None,
+            "accuracy_gate_pass": None,
+            "mae": None,
+            "test_mae": None,
+        },
+    }
+    control_path = ROOT / "control" / "runs" / material / f"{RUN_TAG}.json"
+    if control_path.exists():
+        existing = json.loads(control_path.read_text(encoding="utf-8"))
+        if existing.get("training", {}).get("job_id") not in {None, record["training"]["job_id"]}:
+            raise RuntimeError(f"Refusing to overwrite control record with a different job: {control_path}")
+    control_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=("prepare", "submit"))
@@ -243,6 +294,8 @@ def main() -> None:
     for spec in SPECS:
         target = prepare(spec)
         job_id = submit(target, spec) if args.command == "submit" else "prepared"
+        if args.command == "submit":
+            write_control_record(target, spec, job_id)
         print(f"{spec['material']},{target},{job_id}")
 
 

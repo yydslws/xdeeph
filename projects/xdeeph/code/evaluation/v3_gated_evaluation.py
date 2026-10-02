@@ -591,15 +591,10 @@ def evaluate(index, require_pilots=False):
             if checked.get("plan_sha256") != frozen["plan_sha256"] or checked.get("model_path") != record["model_path"]:
                 validate([index])
             formal_root = root / "formal"
-            for profile in PROFILES["formal"]:
-                current = f"formal_{profile}"
-                run_inference(record, "formal", profile)
-                if profile == "zero":
-                    tool_context(record, formal_root).evaluate_zero(record["material"], record["model_id"])
-            current = "formal_score"
+            current = "formal_stream"
             stage_status(record, current, "running")
             score = tool_context(record, formal_root)
-            score.evaluate(record["material"], record["model_id"])
+            run_streaming_formal(record, formal_root, score)
             formal = validate_formal(record, formal_root, score)
             write_json(formal_root / "summary.json", formal)
             stage_status(record, current, "complete")
@@ -633,8 +628,12 @@ def evaluate(index, require_pilots=False):
             })
             stage_status(record, current, "complete")
             status = read_json(root / "status.json")
-            if not all(outputs_complete(root / kind, record["model_id"], profile) for kind, profiles in PROFILES.items() for profile in profiles):
-                raise RuntimeError("Predictions disappeared before final coverage validation")
+            formal_state = read_json(formal_root / "jobs" / record["model_id"] / "streaming-state.json", {})
+            if formal_state.get("status") != "complete":
+                raise RuntimeError("Formal streaming state is incomplete")
+            if not all(outputs_complete(root / "directional", record["model_id"], profile)
+                       for profile in PROFILES["directional"]):
+                raise RuntimeError("Directional benchmark predictions are incomplete")
             status.update(status="completed" if record["mae_status"] == "available" else "unavailable",
                           checkpoint_sha256=record["checkpoint_sha256"], plan_sha256=frozen["plan_sha256"],
                           completed_at=now(), formal=formal, quality=quality,

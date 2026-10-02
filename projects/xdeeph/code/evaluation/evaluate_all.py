@@ -321,6 +321,17 @@ def score_module(record, root):
 def response_curves(record, root, score):
     import numpy as np
     from evaluation.basis_size_metrics import statistics
+    state_path = root / "jobs" / record["evaluation_model_id"] / "streaming-state.json"
+    if state_path.is_file():
+        state = read_json(state_path, {})
+        curves = state.get("response_curves", [])
+        summary = {partition: statistics([r["amplitude"] for r in curves if r["partition"] == partition])
+                   for partition in ("full", "onsite", "hopping")}
+        for partition in summary:
+            values = [r for r in curves if r["partition"] == partition]
+            if values:
+                summary[partition]["worst_structure"] = max(values, key=lambda r: r["amplitude"])["structure_id"]
+        return curves, summary
     manifest = read_json(root / "manifest.json")
     curves = []
     for structure in manifest["structures"]:
@@ -346,18 +357,36 @@ def response_curves(record, root, score):
     return curves, summary
 
 
-def inference_configs(record):
+def inference_configs(record, structure_id=None):
     import tomli_w
     root = model_root(record)
     score_module(record, root)
     infer = load_tool("infer")
+    manifest = read_json(root / "manifest.json")
     model = infer.compatible_model(record["material"], record["model_id"], Path(record["model_path"]))
     paths = {}
     for profile in ("zero", "perturbations"):
         infer.preflight_profile(read_json(root / "manifest.json"), record["material"], profile)
-        directory = root / "jobs" / record["model_id"] / profile
+        output = root / "jobs" / record["model_id"] / profile / "outputs"
+        inputs_dir = root / "inputs" / profile
+        dataset = manifest["profiles"][profile]["dataset_name"]
+        if structure_id is not None:
+            import re
+            slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(structure_id))
+            directory = root / "jobs" / record["model_id"] / profile / f"structure-{slug}"
+            source_graph = Path(manifest["profiles"][profile]["graph_path"])
+            graph = directory / "inputs" / "graph" / source_graph.name
+            if not graph.exists():
+                infer = load_tool("infer")
+                selected = infer.structure_records(manifest, profile, structure_id)
+                infer.slice_graph_cache(source_graph, graph, [index for index, _ in selected],
+                                        [str(row["state_id"]) for _, row in selected])
+            inputs_dir = graph.parent.parent
+        else:
+            directory = root / "jobs" / record["model_id"] / profile
         directory.mkdir(parents=True, exist_ok=True)
-        config = tomllib.loads(infer.config_text(record["material"], record["model_id"], profile, directory / "outputs", model))
+        config = tomllib.loads(infer.config_text(record["material"], record["model_id"], profile, output, model,
+                                                inputs_dir=inputs_dir, dataset=dataset))
         config["model"]["load_model_epoch"] = record["checkpoint_epoch"]
         path = directory / "config.toml"
         path.write_text(tomli_w.dumps(config))
@@ -419,27 +448,28 @@ def _evaluate(index):
             taylor = record["taylor"]
         else:
             score = score_module(record, root)
-            control = load_tool("share_smoothness")
-            configs = inference_configs(record)
-            for profile in ("zero", "perturbations"):
-                directory = root / "jobs" / record["model_id"] / profile
-                if not control.complete_outputs(root, record["model_id"], profile):
-                    output = directory / 'outputs'
-                    if output.exists() or output.is_symlink():
-                        protected = [p for p in output.rglob('*') if p.name in {'params', 'states', 'train.toml', 'variables.json'} or '.pytree' in p.name]
-                        if protected:
-                            raise RuntimeError(f'Protected model evidence inside inference output: {protected}')
-                        archive = directory / 'attempts' / str(time.time_ns()) / 'interrupted-outputs'
-                        archive.parent.mkdir(parents=True, exist_ok=True)
-                        output.rename(archive)
-                    attempt = directory / 'attempts' / str(time.time_ns()) / 'outputs'
-                    attempt.mkdir(parents=True, exist_ok=True)
-                    output.symlink_to(attempt, target_is_directory=True)
-                    with (directory / "inference.log").open("a") as log:
-                        subprocess.run([PYTHON, str(PROJECT / "code/evaluation/basis_size_infer.py"), str(configs[profile])], check=True, stdout=log, stderr=subprocess.STDOUT)
-                if profile == "zero":
-                    score.evaluate_zero(record["material"], record["model_id"])
-            score.evaluate(record["material"], record["model_id"], accuracy_tolerance=0.20)
+            manifest = read_json(root / "manifest.json")
+            state = score.load_streaming_state(root, record["model_id"], manifest)
+            for structure_id in [str(item["structure_id"]) for item in manifest["structures"]]:
+                if structure_id in {str(value) for value in state["processed_structures"]}:
+                    continue
+                configs = inference_configs(record, structure_id=structure_id)
+                for profile in ("zero", "perturbations"):
+                    expected = {str(row["state_id"]) for row in manifest["profiles"][profile]["records"]
+                                if str(row["source_id"]) == structure_id}
+                    found = {key for key in score.prediction_index(root, record["model_id"], profile) if key in expected}
+                    if found != expected:
+                        with (configs[profile].parent / "inference.log").open("a") as log:
+                            subprocess.run([PYTHON, str(PROJECT / "code/evaluation/basis_size_infer.py"), str(configs[profile])], check=True, stdout=log, stderr=subprocess.STDOUT)
+                    if profile == "zero":
+                        score.evaluate_zero_structure(root, manifest, record["model_id"], structure_id)
+                score.accumulate_structure(root, manifest, record["model_id"], structure_id)
+                zero_ids = [str(row["state_id"]) for row in manifest["profiles"]["zero"]["records"] if str(row["source_id"]) == structure_id]
+                perturb_ids = [str(row["state_id"]) for row in manifest["profiles"]["perturbations"]["records"] if str(row["source_id"]) == structure_id]
+                score.cleanup_structure_outputs(root, record["model_id"], "zero", zero_ids)
+                score.cleanup_structure_outputs(root, record["model_id"], "perturbations", perturb_ids)
+                state = score.load_streaming_state(root, record["model_id"], manifest)
+            score.finalize_streaming(record["material"], record["model_id"], accuracy_tolerance=0.20)
             taylor = formal_summary(root, record["model_id"])
             if not all(key in taylor for key in ("mean", "median", "p90", "worst", "worst_structure")):
                 raise RuntimeError("Incomplete formal Taylor statistics")
