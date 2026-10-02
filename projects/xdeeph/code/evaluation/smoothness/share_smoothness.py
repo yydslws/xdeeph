@@ -216,6 +216,9 @@ def _stream_perturb(root: Path, material: str, run_id: str, long: bool) -> None:
     else:
         subprocess.run([str(PYTHON), str(TOOLS / "score.py"), material, run_id,
                         "--finalize"], env=env(root, long=long), check=True)
+        run_ids = json.loads((root / "expected-models.json").read_text(encoding="utf-8"))["run_ids"]
+        if len(score_rows(root, run_ids)) == len(run_ids):
+            report(root)
 
 
 def score_rows(root: Path, run_ids: list[str]) -> list[dict[str, str]]:
