@@ -242,6 +242,7 @@ def configured_controller(root: Path, material: str, stage: str):
         output = result_root / "jobs" / run_id / profile / "outputs"
         output.mkdir(parents=True, exist_ok=True)
         expected = infer.config_text(mat, run_id, profile, output, model)
+        structure_manifest = None
         if structure_id is not None:
             selected = infer.structure_records(manifest, profile, structure_id)
             source_graph = infer.profile_graph_path(manifest, profile)
@@ -249,6 +250,7 @@ def configured_controller(root: Path, material: str, stage: str):
             if not graph.exists():
                 infer.slice_graph_cache(source_graph, graph, [index for index, _ in selected],
                                         [str(row["state_id"]) for _, row in selected])
+            structure_manifest = infer.structure_manifest(manifest, profile, structure_id, graph)
             expected = infer.config_text(mat, run_id, profile, output, model,
                                          inputs_dir=graph.parent.parent,
                                          dataset=manifest["profiles"][profile]["dataset_name"])
@@ -259,7 +261,7 @@ def configured_controller(root: Path, material: str, stage: str):
             import tomli_w
 
             expected = tomli_w.dumps(
-                isolated_cache_config(expected, directory, manifest, profile, generation)
+                isolated_cache_config(expected, directory, structure_manifest or manifest, profile, generation)
             )
             config = directory / f"config-jit-{generation}.toml"
         if config.exists() and config.read_text(encoding="utf-8") != expected:

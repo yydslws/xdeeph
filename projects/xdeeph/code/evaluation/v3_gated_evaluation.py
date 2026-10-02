@@ -601,6 +601,8 @@ def evaluate(index, require_pilots=False):
             stage_status(record, current, "running")
             score = tool_context(record, formal_root)
             run_streaming_formal(record, formal_root, score)
+            for formal_stage in ("formal_zero", "formal_perturbations", "formal_score"):
+                stage_status(record, formal_stage, "complete", streamed=True)
             formal = validate_formal(record, formal_root, score)
             write_json(formal_root / "summary.json", formal)
             stage_status(record, current, "complete")

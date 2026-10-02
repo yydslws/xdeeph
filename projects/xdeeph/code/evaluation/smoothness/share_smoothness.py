@@ -130,6 +130,12 @@ def submit(root: Path, material: str, run_ids: list[str], category: str, snr_gat
     create_expected(root, material, run_ids, category, snr_gate, long)
     submitted: dict[str, dict[str, str]] = {}
     for run_id in run_ids:
+        if complete_outputs(root, run_id, "perturbations"):
+            submitted[run_id] = {"state": "legacy-complete", "score": submit_controller(root, material, run_id, "score")}
+            continue
+        if complete_outputs(root, run_id, "zero"):
+            submitted[run_id] = {"state": "legacy-zero-complete", "zero": submit_controller(root, material, run_id, "zero")}
+            continue
         state_path = root / "jobs" / run_id / "streaming-state.json"
         if state_path.is_file() and json.loads(state_path.read_text(encoding="utf-8")).get("status") == "complete":
             submitted[run_id] = {"state": "already-complete"}
@@ -260,11 +266,16 @@ def report(root: Path) -> None:
     completed = []
     for run_id in run_ids:
         state_path = root / "jobs" / run_id / "streaming-state.json"
-        if not state_path.is_file() or json.loads(state_path.read_text(encoding="utf-8")).get("status") != "complete":
+        stream_complete = state_path.is_file() and json.loads(state_path.read_text(encoding="utf-8")).get("status") == "complete"
+        legacy_complete = complete_outputs(root, run_id, "zero") and complete_outputs(root, run_id, "perturbations")
+        if not (stream_complete or legacy_complete):
             continue
         result = existing.get(run_id, {})
         if result.get("status") != "done":
-            subprocess.run([str(PYTHON), str(TOOLS / "score.py"), material, run_id, "--finalize"], env=env(root, long=long), check=True)
+            command = [str(PYTHON), str(TOOLS / "score.py"), material, run_id]
+            if stream_complete:
+                command.append("--finalize")
+            subprocess.run(command, env=env(root, long=long), check=True)
         completed.append(run_id)
     result_rows = score_rows(root, run_ids)
     ranked: list[dict[str, str]] = []
