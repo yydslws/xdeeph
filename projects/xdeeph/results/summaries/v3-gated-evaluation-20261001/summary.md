@@ -1,13 +1,13 @@
 # v3 gated checkpoint evaluation
 
-Updated: 2026-10-02T10:40:21.956558+00:00
+Updated: 2026-10-02T10:56:04.720893+00:00
 
 MAE is reused from original best-checkpoint logs. Perturbed states have no reference MAE.
 Gate: validation MAE <= 1.20 * best available completed v3 MAE within material, stage and budget.
 Short basis reruns are v3. Formal and auxiliary protocols are reported separately.
 Historical basis models do not enter current capacity ranking.
 
-Selected: 42. Status: {"unavailable": 7, "completed": 32, "failed": 1, "running": 2}
+Selected: 42. Status: {"unavailable": 7, "completed": 32, "failed": 3}
 
 Remaining array concurrency limit: 8; one GPU per model.
 
@@ -60,8 +60,8 @@ Remaining array concurrency limit: 8; one GPU per model.
 | NiBr2 | v3-capacity-scan-gaussian-n160-2026-09-30_02-55-42 | 6.681693000e-05 | 6.548080000e-05 | 3.134494154e-04 | completed |
 | NiBr2 | v3-capacity-scan-gaussian-n160-long-2026-09-30_11-54-02 | 3.038679000e-05 | 3.000470000e-05 | 3.175634742e-04 | completed |
 | NiBr2 | v3-capacity-scan-gaussian-n96-2026-09-30_02-55-42 | 5.942060000e-05 | 5.771932000e-05 | 1.102712599e-03 | failed |
-| NiBr2 | v3-capacity-scan-gaussian-n96-long-2026-09-30_11-54-00 | 3.104780000e-05 | 3.053516000e-05 | unavailable | running |
-| NiBr2 | v3-wide-lr-2p5e-4-long-2026-09-27_23-16-20 | 3.263041000e-05 | 3.217437000e-05 | unavailable | running |
+| NiBr2 | v3-capacity-scan-gaussian-n96-long-2026-09-30_11-54-00 | 3.104780000e-05 | 3.053516000e-05 | 2.352011558e-04 | failed |
+| NiBr2 | v3-wide-lr-2p5e-4-long-2026-09-27_23-16-20 | 3.263041000e-05 | 3.217437000e-05 | 2.575870408e-04 | failed |
 
 Indexed completed models missing checkpoints: 13.
 See excluded.csv for unavailable checkpoints, incomplete training and gate exclusions.
