@@ -733,12 +733,23 @@ def main() -> None:
     parser.add_argument("material", choices=("CrI3", "NiBr2"))
     parser.add_argument("run_id")
     parser.add_argument("--zero-only", action="store_true")
+    parser.add_argument("--zero-structure")
+    parser.add_argument("--structure")
+    parser.add_argument("--finalize", action="store_true")
     parser.add_argument("--initialize", action="store_true")
     parser.add_argument("--accuracy-gate", type=float, default=0.20)
     args = parser.parse_args()
     root = evaluation_root(args.material)
     if args.initialize:
         update_manifest(root)
+    elif args.zero_structure:
+        manifest = update_manifest(root)
+        evaluate_zero_structure(root, manifest, args.run_id, args.zero_structure)
+    elif args.structure:
+        manifest = update_manifest(root)
+        accumulate_structure(root, manifest, args.run_id, args.structure)
+    elif args.finalize:
+        finalize_streaming(args.material, args.run_id, accuracy_tolerance=args.accuracy_gate)
     elif args.zero_only:
         evaluate_zero(args.material, args.run_id)
     else:

@@ -59,9 +59,12 @@ def rows(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
-def complete_outputs(root: Path, run_id: str, profile: str) -> bool:
+def complete_outputs(root: Path, run_id: str, profile: str, structure_id: str | None = None) -> bool:
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    expected = {str(row["state_id"]) for row in manifest["profiles"][profile]["records"]}
+    records = manifest["profiles"][profile]["records"]
+    if structure_id is not None:
+        records = [row for row in records if str(row["source_id"]) == str(structure_id)]
+    expected = {str(row["state_id"]) for row in records}
     found = {
         path.parent.name
         for path in (root / "jobs" / run_id / profile / "outputs").rglob("hamiltonian_pred.h5")
@@ -102,14 +105,19 @@ def create_expected(root: Path, material: str, run_ids: list[str], category: str
     atomic_json(path, {"material": material, "run_ids": run_ids, "category": category, "snr_gate": snr_gate, "long": long})
 
 
-def infer_submit(root: Path, material: str, run_id: str, profile: str, long: bool) -> str:
-    command = [str(PYTHON), str(TOOLS / "infer.py"), material, run_id, profile, "--submit"]
+def infer_submit(root: Path, material: str, run_id: str, profile: str, long: bool,
+                 structure_id: str | None = None) -> str:
+    command = [str(PYTHON), str(TOOLS / "infer.py"), material, run_id, profile]
+    if structure_id is not None:
+        command.extend(("--structure-id", str(structure_id)))
+    command.append("--submit")
     result = subprocess.run(command, env=env(root, long=long), text=True, capture_output=True, check=True)
     return result.stdout.strip().splitlines()[-1]
 
 
-def active_infer_job(material: str, run_id: str, profile: str) -> str | None:
-    name = f"xDeepH-v3-smoothness-{material}-{run_id}-{profile}"
+def active_infer_job(material: str, run_id: str, profile: str, structure_id: str | None = None) -> str | None:
+    suffix = f"-{structure_id}" if structure_id is not None else ""
+    name = f"xDeepH-v3-smoothness-{material}-{run_id}-{profile}{suffix}"
     result = subprocess.run(["squeue", "-u", "lws", "-h", "-o", "%i|%j"], text=True, capture_output=True, check=True)
     for line in result.stdout.splitlines():
         job_id, job_name = line.split("|", 1)
@@ -149,8 +157,51 @@ def defer_submit(root: Path, material: str, run_ids: list[str], category: str, s
 
 
 def start(root: Path, material: str, run_id: str, long: bool) -> None:
-    zero_job = infer_submit(root, material, run_id, "zero", long)
-    submit_controller(root, material, run_id, "zero", f"afterok:{zero_job}")
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    import score
+    state = score.load_streaming_state(root, run_id, manifest)
+    structures = state["structures"]
+    if state.get("status") == "complete":
+        return
+    current = structures[len(state.get("processed_structures", []))]
+    zero_job = infer_submit(root, material, run_id, "zero", long, current)
+    submit_controller(root, material, run_id, "stream-zero", f"afterok:{zero_job}")
+
+
+def _stream_zero(root: Path, material: str, run_id: str, long: bool) -> None:
+    import score
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    state = score.load_streaming_state(root, run_id, manifest)
+    current = state["structures"][len(state.get("processed_structures", []))]
+    if not complete_outputs(root, run_id, "zero", current):
+        raise RuntimeError(f"Incomplete zero outputs for {run_id}/{current}")
+    subprocess.run([str(PYTHON), str(TOOLS / "score.py"), material, run_id,
+                    "--zero-structure", str(current)], env=env(root, long=long), check=True)
+    perturb_job = infer_submit(root, material, run_id, "perturbations", long, current)
+    submit_controller(root, material, run_id, "stream-perturb", f"afterok:{perturb_job}")
+
+
+def _stream_perturb(root: Path, material: str, run_id: str, long: bool) -> None:
+    import score
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    state = score.load_streaming_state(root, run_id, manifest)
+    current = state["structures"][len(state.get("processed_structures", []))]
+    if not complete_outputs(root, run_id, "perturbations", current):
+        raise RuntimeError(f"Incomplete perturbation outputs for {run_id}/{current}")
+    subprocess.run([str(PYTHON), str(TOOLS / "score.py"), material, run_id,
+                    "--structure", str(current)], env=env(root, long=long), check=True)
+    zero_records = [row for row in manifest["profiles"]["zero"]["records"] if str(row["source_id"]) == str(current)]
+    perturb_records = [row for row in manifest["profiles"]["perturbations"]["records"] if str(row["source_id"]) == str(current)]
+    score.cleanup_structure_outputs(root, run_id, "zero", [str(row["state_id"]) for row in zero_records])
+    score.cleanup_structure_outputs(root, run_id, "perturbations", [str(row["state_id"]) for row in perturb_records])
+    state = score.load_streaming_state(root, run_id, manifest)
+    if len(state["processed_structures"]) < len(state["structures"]):
+        next_structure = state["structures"][len(state["processed_structures"])]
+        zero_job = infer_submit(root, material, run_id, "zero", long, next_structure)
+        submit_controller(root, material, run_id, "stream-zero", f"afterok:{zero_job}")
+    else:
+        subprocess.run([str(PYTHON), str(TOOLS / "score.py"), material, run_id,
+                        "--finalize"], env=env(root, long=long), check=True)
 
 
 def score_rows(root: Path, run_ids: list[str]) -> list[dict[str, str]]:
@@ -250,6 +301,12 @@ def controller(root: Path, material: str, run_id: str, stage: str) -> None:
         subprocess.run([str(PYTHON), str(TOOLS / "score.py"), material, run_id, "--zero-only"], env=env(root, long=long), check=True)
         perturb_job = infer_submit(root, material, run_id, "perturbations", long)
         submit_controller(root, material, run_id, "score", f"afterok:{perturb_job}")
+        return
+    if stage == "stream-zero":
+        _stream_zero(root, material, run_id, long)
+        return
+    if stage == "stream-perturb":
+        _stream_perturb(root, material, run_id, long)
         return
     if stage == "score":
         if not complete_outputs(root, run_id, "perturbations"):
