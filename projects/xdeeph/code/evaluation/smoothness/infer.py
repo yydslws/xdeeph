@@ -258,9 +258,14 @@ vr_grid_energy_cutoff = -1.0
 '''
 
 
-def submit_text(material: str, run_id: str, profile: str, directory: Path) -> str:
+def submit_text(material: str, run_id: str, profile: str, directory: Path,
+                structure_id: str | None = None) -> str:
+    suffix = ""
+    if structure_id is not None:
+        label = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(structure_id))
+        suffix = f"-{label[-12:]}"
     return f'''#!/bin/bash
-#SBATCH --job-name=xDeepH-v3-smoothness-{material}-{run_id}-{profile}
+#SBATCH --job-name=xDeepH-v3-smoothness-{material}-{run_id}-{profile}{suffix}
 #SBATCH --gres=gpu:1
 #SBATCH --partition=gpu
 #SBATCH --time=02:00:00
@@ -317,7 +322,7 @@ def main() -> None:
     (destination / "config.toml").write_text(config_text(args.material, args.run_id, args.profile, output, model,
                                                           inputs_dir=profile_input, dataset=profile_dataset), encoding="utf-8")
     script = destination / "submit.sh"
-    script.write_text(submit_text(args.material, args.run_id, args.profile, destination), encoding="utf-8")
+    script.write_text(submit_text(args.material, args.run_id, args.profile, destination, args.structure_id), encoding="utf-8")
     script.chmod(0o755)
     check = subprocess.run([str(DEEPh), "infer", "--dry-run", str(destination / "config.toml")], text=True, capture_output=True)
     (destination / "logs" / "dry-run.log").write_text(check.stdout + check.stderr, encoding="utf-8")

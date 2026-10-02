@@ -116,7 +116,7 @@ def infer_submit(root: Path, material: str, run_id: str, profile: str, long: boo
 
 
 def active_infer_job(material: str, run_id: str, profile: str, structure_id: str | None = None) -> str | None:
-    suffix = f"-{structure_id}" if structure_id is not None else ""
+    suffix = f"-{str(structure_id)[-12:]}" if structure_id is not None else ""
     name = f"xDeepH-v3-smoothness-{material}-{run_id}-{profile}{suffix}"
     result = subprocess.run(["squeue", "-u", "lws", "-h", "-o", "%i|%j"], text=True, capture_output=True, check=True)
     for line in result.stdout.splitlines():
