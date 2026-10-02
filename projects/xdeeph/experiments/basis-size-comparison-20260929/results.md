@@ -20,10 +20,9 @@ current short-budget scan:
 | --- | --- | --- | --- | --- |
 | CrI3 Gaussian 128 | Job 14554 ran to epoch 71, then was cancelled; checkpoint retained | Validation MAE `8.240237e-5` | unavailable | Partially run, not a completed formal evaluation |
 | NiBr2 Gaussian 128 | Job 14566 has no training log or output checkpoint; only a pending/unknown submission record | unavailable | unavailable | Run not confirmed; no usable experiment data |
-| Bessel 128 | No run or checkpoint in the current or historical plans | unavailable | unavailable | Not run because Bessel 128 was never in the experiment grid; current Bessel grid is 12/16/20 |
+| Gaussian 128 (both materials) | See the two material rows above | CrI3 has validation MAE; NiBr2 has none | unavailable for both | The default candidate is tracked separately for CrI3 and NiBr2 |
 
-The historical Bessel sweep contains 48/96/192/288/384, also without Bessel
-128. Missing metrics are unavailable, never zero, and no other checkpoint is
+Missing metrics are unavailable, never zero, and no other checkpoint is
 substituted for these candidates.
 
 ## Comparable Measurements
@@ -66,8 +65,7 @@ same material and budget; they do not imply equal Gaussian/Bessel basis sizes.
 - Gaussian 128 is the default configuration (`basis_num = 0`) and is saved as a
   member in both materials. CrI3 has an incomplete checkpoint and validation
   evidence but no accepted formal score; NiBr2 has no confirmed training output
-  or accuracy evidence. Bessel 128 was not run because it was not part of the
-  planned grid. Missing metrics are unavailable, never zero.
+  or accuracy evidence. Missing metrics are unavailable, never zero.
 - All three NiBr2 short Bessel candidates fail the MAE filter: MAEs
   7.652059e-5, 7.563610e-5, 7.506455e-5 exceed 7.130472e-5.
   Auxiliary response curves do not supply formal smoothness scores.
