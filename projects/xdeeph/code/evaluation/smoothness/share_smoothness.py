@@ -180,6 +180,7 @@ def _stream_zero(root: Path, material: str, run_id: str, long: bool) -> None:
 
 def _stream_perturb(root: Path, material: str, run_id: str, long: bool) -> None:
     import score
+    import infer
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     state = score.load_streaming_state(root, run_id, manifest)
     current = state["structures"][len(state.get("processed_structures", []))]
@@ -191,6 +192,10 @@ def _stream_perturb(root: Path, material: str, run_id: str, long: bool) -> None:
     perturb_records = [row for row in manifest["profiles"]["perturbations"]["records"] if str(row["source_id"]) == str(current)]
     score.cleanup_structure_outputs(root, run_id, "zero", [str(row["state_id"]) for row in zero_records])
     score.cleanup_structure_outputs(root, run_id, "perturbations", [str(row["state_id"]) for row in perturb_records])
+    import re
+    slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(current))
+    infer.cleanup_structure_cache(root / "jobs" / run_id / "zero" / f"structure-{slug}")
+    infer.cleanup_structure_cache(root / "jobs" / run_id / "perturbations" / f"structure-{slug}")
     state = score.load_streaming_state(root, run_id, manifest)
     if len(state["processed_structures"]) < len(state["structures"]):
         next_structure = state["structures"][len(state["processed_structures"])]

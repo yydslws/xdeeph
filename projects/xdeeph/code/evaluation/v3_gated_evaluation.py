@@ -468,14 +468,17 @@ def run_inference(record, kind, profile):
 
 def run_streaming_formal(record, root, score):
     """Run the formal four-structure protocol with bounded prediction storage."""
+    infer = load_module("stream_infer", TOOLS / "infer.py")
     manifest = read_json(root / "manifest.json")
     state = score.load_streaming_state(root, record["model_id"], manifest)
     structures = [str(item["structure_id"]) for item in manifest["structures"]]
     for structure_id in structures:
         if structure_id in {str(value) for value in state["processed_structures"]}:
             continue
+        structure_paths = {}
         for profile in ("zero", "perturbations"):
             path = config(record, "formal", profile, structure_id)
+            structure_paths[profile] = path
             expected = {str(row["state_id"]) for row in manifest["profiles"][profile]["records"]
                         if str(row["source_id"]) == structure_id}
             found = {key for key in score.prediction_index(root, record["model_id"], profile) if key in expected}
@@ -492,6 +495,8 @@ def run_streaming_formal(record, root, score):
                        if str(row["source_id"]) == structure_id]
         score.cleanup_structure_outputs(root, record["model_id"], "zero", zero_ids)
         score.cleanup_structure_outputs(root, record["model_id"], "perturbations", perturb_ids)
+        for path in structure_paths.values():
+            infer.cleanup_structure_cache(path.parent)
         state = score.load_streaming_state(root, record["model_id"], manifest)
     if state.get("status") != "complete":
         score.finalize_streaming(record["material"], record["model_id"])

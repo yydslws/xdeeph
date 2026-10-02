@@ -160,6 +160,27 @@ def slice_graph_cache(source: Path, destination: Path, indices: list[int], state
     return destination
 
 
+def cleanup_structure_cache(directory: Path, graph_path: Path | None = None) -> None:
+    """Remove only the ephemeral graph cache created for one structure."""
+    inputs = directory / "inputs"
+    candidates = list(inputs.glob("graph/*.infer-*.memory.npz"))
+    if graph_path is None and len(candidates) > 1:
+        raise RuntimeError(f"Multiple inference caches require explicit cleanup: {candidates}")
+    candidate = graph_path or (candidates[0] if candidates else None)
+    if candidate is None:
+        return
+    if not candidate.is_file() or candidate.is_symlink():
+        raise RuntimeError(f"Refusing to remove unsafe inference cache: {candidate}")
+    candidate.unlink()
+    current = candidate.parent
+    while current != directory and current.is_dir():
+        try:
+            current.rmdir()
+        except OSError:
+            break
+        current = current.parent
+
+
 def archive_array(archive: zipfile.ZipFile, name: str) -> np.ndarray:
     return np.load(io.BytesIO(archive.read(name)), allow_pickle=False)
 

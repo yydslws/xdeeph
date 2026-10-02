@@ -454,6 +454,7 @@ def _evaluate(index):
             score = score_module(record, root)
             manifest = read_json(root / "manifest.json")
             state = score.load_streaming_state(root, record["model_id"], manifest)
+            infer_tool = load_tool("infer")
             for structure_id in [str(item["structure_id"]) for item in manifest["structures"]]:
                 if structure_id in {str(value) for value in state["processed_structures"]}:
                     continue
@@ -472,6 +473,8 @@ def _evaluate(index):
                 perturb_ids = [str(row["state_id"]) for row in manifest["profiles"]["perturbations"]["records"] if str(row["source_id"]) == structure_id]
                 score.cleanup_structure_outputs(root, record["model_id"], "zero", zero_ids)
                 score.cleanup_structure_outputs(root, record["model_id"], "perturbations", perturb_ids)
+                for path in configs.values():
+                    infer_tool.cleanup_structure_cache(path.parent)
                 state = score.load_streaming_state(root, record["model_id"], manifest)
             score.finalize_streaming(record["material"], record["model_id"], accuracy_tolerance=0.20)
             taylor = formal_summary(root, record["model_id"])
