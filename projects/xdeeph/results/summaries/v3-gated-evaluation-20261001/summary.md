@@ -1,13 +1,13 @@
 # v3 gated checkpoint evaluation
 
-Updated: 2026-10-01T18:15:20.350275+00:00
+Updated: 2026-10-02T06:38:37.145480+00:00
 
 MAE is reused from original best-checkpoint logs. Perturbed states have no reference MAE.
 Gate: validation MAE <= 1.20 * best available completed v3 MAE within material, stage and budget.
 Short basis reruns are v3. Formal and auxiliary protocols are reported separately.
 Historical basis models do not enter current capacity ranking.
 
-Selected: 42. Status: {"unavailable": 7, "completed": 9, "failed": 26}
+Selected: 42. Status: {"unavailable": 7, "completed": 19, "failed": 16}
 
 Remaining array concurrency limit: 8; one GPU per model.
 
@@ -36,16 +36,16 @@ Remaining array concurrency limit: 8; one GPU per model.
 | CrI3 | v3-basis-gaussian-n576-2026-09-26_14-10-56 | 8.205951000e-05 | 7.785483000e-05 | 3.439359976e-03 | completed |
 | CrI3 | v3-basis-gaussian-n96-long-2026-09-28_16-47-54 | 4.718937000e-05 | 4.474178000e-05 | 2.800736213e-03 | completed |
 | CrI3 | v3-batch-4-2026-09-24_15-24-36 | 9.390906000e-05 | 8.921753000e-05 | 2.031757554e-03 | completed |
-| CrI3 | v3-blocks-5-2026-09-24_14-13-21 | 9.289257000e-05 | 8.812373000e-05 | unavailable | failed |
-| CrI3 | v3-capacity-scan-bessel-n12-2026-09-30_00-18-10 | 8.304154000e-05 | 7.905840000e-05 | unavailable | failed |
-| CrI3 | v3-capacity-scan-bessel-n16-2026-09-30_02-07-09 | 8.131116000e-05 | 7.750273000e-05 | unavailable | failed |
-| CrI3 | v3-capacity-scan-bessel-n16-long-2026-09-30_11-36-06 | 4.752744000e-05 | 4.517771000e-05 | unavailable | failed |
-| CrI3 | v3-capacity-scan-bessel-n20-2026-09-30_02-07-29 | 8.335813000e-05 | 7.957004000e-05 | unavailable | failed |
-| CrI3 | v3-capacity-scan-gaussian-n160-2026-09-29_23-17-24 | 8.181373000e-05 | 7.788860000e-05 | unavailable | failed |
-| CrI3 | v3-capacity-scan-gaussian-n160-long-2026-09-30_11-54-00 | 4.743669000e-05 | 4.494177000e-05 | unavailable | failed |
-| CrI3 | v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50 | 8.049959000e-05 | 7.665077000e-05 | unavailable | failed |
-| CrI3 | v3-irreps-medium-wide-2026-09-24_14-13-21 | 9.225369000e-05 | 8.856289000e-05 | unavailable | failed |
-| CrI3 | v3-irreps-wide-2026-09-24_14-13-21 | 8.686546000e-05 | 8.272998000e-05 | unavailable | failed |
+| CrI3 | v3-blocks-5-2026-09-24_14-13-21 | 9.289257000e-05 | 8.812373000e-05 | 2.394458767e-03 | completed |
+| CrI3 | v3-capacity-scan-bessel-n12-2026-09-30_00-18-10 | 8.304154000e-05 | 7.905840000e-05 | 3.069384329e-03 | completed |
+| CrI3 | v3-capacity-scan-bessel-n16-2026-09-30_02-07-09 | 8.131116000e-05 | 7.750273000e-05 | 3.778023669e-03 | completed |
+| CrI3 | v3-capacity-scan-bessel-n16-long-2026-09-30_11-36-06 | 4.752744000e-05 | 4.517771000e-05 | 3.289908194e-03 | completed |
+| CrI3 | v3-capacity-scan-bessel-n20-2026-09-30_02-07-29 | 8.335813000e-05 | 7.957004000e-05 | 3.494016336e-03 | completed |
+| CrI3 | v3-capacity-scan-gaussian-n160-2026-09-29_23-17-24 | 8.181373000e-05 | 7.788860000e-05 | 2.297870426e-03 | completed |
+| CrI3 | v3-capacity-scan-gaussian-n160-long-2026-09-30_11-54-00 | 4.743669000e-05 | 4.494177000e-05 | 2.488583594e-03 | completed |
+| CrI3 | v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50 | 8.049959000e-05 | 7.665077000e-05 | 3.712521111e-03 | completed |
+| CrI3 | v3-irreps-medium-wide-2026-09-24_14-13-21 | 9.225369000e-05 | 8.856289000e-05 | 3.628292390e-03 | completed |
+| CrI3 | v3-irreps-wide-2026-09-24_14-13-21 | 8.686546000e-05 | 8.272998000e-05 | 2.797515647e-03 | completed |
 | CrI3 | v3-wide-batch-4-2026-09-24_20-35-04 | 8.375276000e-05 | 7.982262000e-05 | 2.116306494e-03 | failed |
 | CrI3 | v3-wide-batch-4-long-2026-09-27_23-16-05 | 4.616810000e-05 | 4.371546000e-05 | unavailable | failed |
 | CrI3 | v3-wide-blocks-5-2026-09-24_20-31-56 | 8.267267000e-05 | 7.858204000e-05 | unavailable | failed |

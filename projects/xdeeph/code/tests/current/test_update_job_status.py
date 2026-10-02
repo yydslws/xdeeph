@@ -46,6 +46,13 @@ class JobStatusSnapshotTests(unittest.TestCase):
         self.assertEqual(array["material"], "NiBr2")
         self.assertEqual(array["array_index"], "12")
 
+    def test_discovery_accepts_slurm_array_spec_in_job_id(self):
+        path = self.root / "control/evaluations/spec"
+        path.mkdir(parents=True)
+        (path / "submission.json").write_text(json.dumps({"job_id": "17000[3-4]%2"}), encoding="utf-8")
+        rows = discover_submissions(self.root)
+        self.assertEqual({row["job_id"] for row in rows}, {"15231", "15228_11", "15228_12", "17000_3", "17000_4"})
+
     def test_queue_states_map_to_rows_and_non_project_jobs_are_ignored(self):
         queue = parse_queue_output(
             "15231|15231|15231|N/A|PENDING||N/A|2026-10-01T14:32:30|(Resources)|train\n"

@@ -178,7 +178,9 @@ def discover_submissions(root: Path, recent_days: int = RECENT_DAYS,
             continue
         if not isinstance(data, dict) or not data.get("job_id"):
             continue
-        job_id = _job_base(_text(data["job_id"]))
+        raw_job_id = _text(data["job_id"]).strip()
+        array_spec = re.fullmatch(r"(\d+)(?:\[([^]]+)\])?(?:%\d+)?", raw_job_id)
+        job_id = _job_base(raw_job_id if array_spec is None else array_spec.group(1))
         if not re.fullmatch(r"\d+(?:_\d+)?", job_id):
             continue
         metadata = _record_metadata(root, path, data)
@@ -186,6 +188,8 @@ def discover_submissions(root: Path, recent_days: int = RECENT_DAYS,
         indices = _array_indices(data.get("indices"))
         if not indices:
             indices = _array_indices(data.get("array_indices"))
+        if not indices and array_spec is not None:
+            indices = _array_indices(array_spec.group(2))
         entries = indices or [None]
         for index in entries:
             item = dict(metadata)
@@ -226,8 +230,10 @@ def parse_queue_output(output: str) -> dict[str, dict[str, str]]:
             key = f"{_job_base(array_id)}_{array_index}"
         else:
             key = job
-        states[key] = {"state": _state(state), "node": node, "started_at": started if started != "N/A" else "",
-                       "submitted_at": submitted if submitted != "N/A" else "", "reason": reason.strip(" ()")}
+        normalized = _state(state)
+        states[key] = {"state": normalized, "node": node, "started_at": started if started != "N/A" else "",
+                       "submitted_at": submitted if submitted != "N/A" else "",
+                       "reason": "" if normalized == "RUNNING" else reason.strip(" ()")}
     return states
 
 
@@ -292,8 +298,8 @@ def build_rows(submissions: list[dict[str, Any]], queue: dict[str, dict[str, str
         if slurm:
             row.update({field: _text(slurm.get(field, row.get(field, ""))) for field in
                         ("state", "reason", "node", "started_at", "finished_at", "submitted_at")})
-            if not row["submitted_at"]:
-                row["submitted_at"] = _text(item.get("submitted_at"))
+            if item.get("submitted_at"):
+                row["submitted_at"] = _text(item["submitted_at"])
         elif queue_error:
             old = previous.get(key)
             if old:
