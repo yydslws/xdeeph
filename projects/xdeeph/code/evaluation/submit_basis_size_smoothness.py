@@ -222,19 +222,35 @@ def configured_controller(root: Path, material: str, stage: str):
         script = controller_script(result_root, mat, run_id, stage, phase)
         return checked_submit(result_root, script, dependency)
 
-    def infer_submit(result_root, mat, run_id, profile, long):
+    def infer_submit(result_root, mat, run_id, profile, long, structure_id=None):
         storage_guard(result_root)
         infer = load_tool("infer")
         manifest = read_json(result_root / "manifest.json")
         infer.preflight_profile(manifest, mat, profile)
-        directory = result_root / "jobs" / run_id / profile
+        if structure_id is not None:
+            import re
+            slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(structure_id))
+            directory = result_root / "jobs" / run_id / profile / f"structure-{slug}"
+        else:
+            directory = result_root / "jobs" / run_id / profile
         existing = active_job(directory)
         if existing:
             return existing
         directory.mkdir(parents=True, exist_ok=True)
         (directory / "outputs").mkdir(exist_ok=True)
         model = infer.latest_model(mat, run_id)
-        expected = infer.config_text(mat, run_id, profile, directory / "outputs", model)
+        output = result_root / "jobs" / run_id / profile / "outputs"
+        expected = infer.config_text(mat, run_id, profile, output, model)
+        if structure_id is not None:
+            selected = infer.structure_records(manifest, profile, structure_id)
+            source_graph = infer.profile_graph_path(manifest, profile)
+            graph = directory / "inputs" / "graph" / source_graph.name
+            if not graph.exists():
+                infer.slice_graph_cache(source_graph, graph, [index for index, _ in selected],
+                                        [str(row["state_id"]) for _, row in selected])
+            expected = infer.config_text(mat, run_id, profile, output, model,
+                                         inputs_dir=graph.parent.parent,
+                                         dataset=manifest["profiles"][profile]["dataset_name"])
         config = directory / "config.toml"
         options = read_json(result_root / "jobs" / run_id / "runtime-options.json", {})
         generation = options.get("jit_cache_generation")

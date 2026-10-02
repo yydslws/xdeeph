@@ -130,19 +130,16 @@ def submit(root: Path, material: str, run_ids: list[str], category: str, snr_gat
     create_expected(root, material, run_ids, category, snr_gate, long)
     submitted: dict[str, dict[str, str]] = {}
     for run_id in run_ids:
-        if complete_outputs(root, run_id, "perturbations"):
-            submitted[run_id] = {"state": "already-complete", "score": submit_controller(root, material, run_id, "score")}
+        state_path = root / "jobs" / run_id / "streaming-state.json"
+        if state_path.is_file() and json.loads(state_path.read_text(encoding="utf-8")).get("status") == "complete":
+            submitted[run_id] = {"state": "already-complete"}
             continue
-        if complete_outputs(root, run_id, "zero"):
-            submitted[run_id] = {"state": "zero-complete", "zero": submit_controller(root, material, run_id, "zero")}
-            continue
-        zero_job = active_infer_job(material, run_id, "zero") or infer_submit(root, material, run_id, "zero", long)
-        dependency = f"afterok:{zero_job}"
         if run_id in train_dependencies:
             # Inference itself must wait for the long checkpoint to be final.
             # Re-submit it with the train dependency instead of using an early model.
             raise RuntimeError("train dependency requires --defer-infer; infer job was unexpectedly submitted")
-        submitted[run_id] = {"state": "zero-submitted", "zero": zero_job, "zero_controller": submit_controller(root, material, run_id, "zero", dependency)}
+        start_job = submit_controller(root, material, run_id, "start")
+        submitted[run_id] = {"state": "stream-submitted", "start_controller": start_job}
     atomic_json(root / "pipeline-jobs.json", submitted)
 
 
@@ -251,11 +248,12 @@ def report(root: Path) -> None:
     existing = {row.get("model_id", ""): row for row in rows(root / "results.csv")}
     completed = []
     for run_id in run_ids:
-        if not (complete_outputs(root, run_id, "zero") and complete_outputs(root, run_id, "perturbations")):
+        state_path = root / "jobs" / run_id / "streaming-state.json"
+        if not state_path.is_file() or json.loads(state_path.read_text(encoding="utf-8")).get("status") != "complete":
             continue
         result = existing.get(run_id, {})
         if result.get("status") != "done":
-            subprocess.run([str(PYTHON), str(TOOLS / "score.py"), material, run_id], env=env(root, long=long), check=True)
+            subprocess.run([str(PYTHON), str(TOOLS / "score.py"), material, run_id, "--finalize"], env=env(root, long=long), check=True)
         completed.append(run_id)
     result_rows = score_rows(root, run_ids)
     ranked: list[dict[str, str]] = []
@@ -343,7 +341,7 @@ def main() -> None:
     controller_parser = sub.add_parser("controller")
     controller_parser.add_argument("material", choices=("CrI3", "NiBr2"))
     controller_parser.add_argument("run_id")
-    controller_parser.add_argument("stage", choices=("start", "zero", "score"))
+    controller_parser.add_argument("stage", choices=("start", "zero", "score", "stream-zero", "stream-perturb"))
     controller_parser.add_argument("--root", type=Path, required=True)
     report_parser = sub.add_parser("report")
     report_parser.add_argument("--root", type=Path, required=True)

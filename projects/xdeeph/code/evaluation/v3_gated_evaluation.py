@@ -369,7 +369,7 @@ def tool_context(record, root):
     return score
 
 
-def config(record, kind, profile):
+def config(record, kind, profile, structure_id=None):
     import tomli_w
     root = model_root(record) / kind
     tool_context(record, root)
@@ -377,11 +377,25 @@ def config(record, kind, profile):
     manifest = read_json(root / "manifest.json")
     infer.preflight_profile(manifest, record["material"], profile)
     model = infer.compatible_model(record["material"], record["model_id"], Path(record["model_path"]))
-    directory = root / "jobs" / record["model_id"] / profile
+    output = root / "jobs" / record["model_id"] / profile / "outputs"
+    inputs_dir = root / "inputs" / profile
+    dataset = manifest["profiles"][profile]["dataset_name"]
+    if structure_id is not None:
+        selected = infer.structure_records(manifest, profile, structure_id)
+        slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(structure_id))
+        directory = root / "jobs" / record["model_id"] / profile / f"structure-{slug}"
+        source_graph = infer.profile_graph_path(manifest, profile)
+        graph = directory / "inputs" / "graph" / source_graph.name
+        if not graph.exists():
+            infer.slice_graph_cache(source_graph, graph, [index for index, _ in selected],
+                                    [str(row["state_id"]) for _, row in selected])
+        manifest = infer.structure_manifest(manifest, profile, structure_id, graph)
+        infer.preflight_profile(manifest, record["material"], profile)
+        inputs_dir = graph.parent.parent
     directory.mkdir(parents=True, exist_ok=True)
     value = tomllib.loads(infer.config_text(record["material"], record["model_id"], profile,
-                                          directory / "outputs", model))
-    value["data"]["graph"]["dataset_name"] = manifest["profiles"][profile]["dataset_name"]
+                                          output, model, inputs_dir=inputs_dir, dataset=dataset))
+    value["data"]["graph"]["dataset_name"] = dataset
     # Retained graph arrays are read-only; runtime caches belong to this attempt.
     value["data"]["inputs_dir"] = str(root / "inputs" / profile)
     value["model"]["load_model_epoch"] = record["checkpoint_epoch"]
@@ -449,6 +463,37 @@ def run_inference(record, kind, profile):
     if not outputs_complete(root, record["model_id"], profile):
         raise RuntimeError(f"Missing predictions for {stage}")
     stage_status(record, stage, "complete", reused=False)
+
+
+def run_streaming_formal(record, root, score):
+    """Run the formal four-structure protocol with bounded prediction storage."""
+    manifest = read_json(root / "manifest.json")
+    state = score.load_streaming_state(root, record["model_id"], manifest)
+    structures = [str(item["structure_id"]) for item in manifest["structures"]]
+    for structure_id in structures:
+        if structure_id in {str(value) for value in state["processed_structures"]}:
+            continue
+        for profile in ("zero", "perturbations"):
+            path = config(record, "formal", profile, structure_id)
+            expected = {str(row["state_id"]) for row in manifest["profiles"][profile]["records"]
+                        if str(row["source_id"]) == structure_id}
+            found = {key for key in score.prediction_index(root, record["model_id"], profile) if key in expected}
+            if found != expected:
+                with (path.parent / "inference.log").open("a") as log:
+                    subprocess.run([PYTHON, str(CODE / "evaluation/basis_size_infer.py"), str(path)],
+                                   check=True, stdout=log, stderr=subprocess.STDOUT)
+            if profile == "zero":
+                score.evaluate_zero_structure(root, manifest, record["model_id"], structure_id)
+        score.accumulate_structure(root, manifest, record["model_id"], structure_id)
+        zero_ids = [str(row["state_id"]) for row in manifest["profiles"]["zero"]["records"]
+                    if str(row["source_id"]) == structure_id]
+        perturb_ids = [str(row["state_id"]) for row in manifest["profiles"]["perturbations"]["records"]
+                       if str(row["source_id"]) == structure_id]
+        score.cleanup_structure_outputs(root, record["model_id"], "zero", zero_ids)
+        score.cleanup_structure_outputs(root, record["model_id"], "perturbations", perturb_ids)
+        state = score.load_streaming_state(root, record["model_id"], manifest)
+    if state.get("status") != "complete":
+        score.finalize_streaming(record["material"], record["model_id"])
 
 
 def validate_formal(record, root, score):
