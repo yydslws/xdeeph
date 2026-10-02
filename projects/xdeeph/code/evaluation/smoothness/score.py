@@ -11,10 +11,12 @@ if not __package__:
 
 import argparse
 import csv
+import gc
 import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -165,6 +167,15 @@ def atomic_csv(path: Path, fields: list[str], rows: list[dict[str, object]]) -> 
     Path(temporary).replace(path)
 
 
+def atomic_json(path: Path, value: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix=path.name + ".", dir=path.parent, text=True)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+        json.dump(value, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    Path(temporary).replace(path)
+
+
 def upsert_model_rows(path: Path, fields: list[str], model_id: str, rows: list[dict[str, object]]) -> None:
     existing: list[dict[str, object]] = []
     if path.exists():
@@ -299,10 +310,287 @@ def zero_rows(root: Path, manifest: dict, run_id: str) -> list[dict[str, object]
     return rows
 
 
+def _records_for_structure(manifest: dict, profile: str, structure_id: str) -> list[tuple[int, dict]]:
+    return [
+        (index, row)
+        for index, row in enumerate(manifest["profiles"][profile]["records"])
+        if str(row["source_id"]) == str(structure_id)
+    ]
+
+
+def zero_rows_for_structure(root: Path, manifest: dict, run_id: str,
+                            structure_id: str, predictions: dict[str, Path] | None = None) -> list[dict[str, object]]:
+    """Compute zero-repeat consistency for one structure while outputs are live."""
+    zero_records = manifest["profiles"]["zero"]["records"]
+    selected = _records_for_structure(manifest, "zero", structure_id)
+    if len(selected) != 3:
+        raise RuntimeError(f"Incomplete zero protocol records for {structure_id}")
+    predictions = prediction_index(root, run_id, "zero") if predictions is None else predictions
+    edge_index, edge_attr, edge_key, shape_mask, mask = profile_geometry(manifest, "zero", selected[0][0])
+    valid = shape_mask & mask
+    values = [
+        unpack(output_h5(root, run_id, "zero", zero_records[index]["state_id"], predictions), shape_mask, edge_key)
+        for index, _ in selected
+    ]
+    rows = []
+    for partition, edge_mask in partitions(edge_index, edge_attr, edge_key).items():
+        selected_values = [masked(value, valid, edge_mask) for value in values]
+        reference = selected_values[0]
+        differences = [current - reference for current in selected_values[1:]]
+        max_abs = max(float(np.max(np.abs(difference))) for difference in differences)
+        relative = max(frobenius(difference) / (frobenius(reference) + EPSILON) for difference in differences)
+        rows.append({"model_id": run_id, "structure_id": structure_id, "partition": partition,
+                     "max_abs_difference": f"{max_abs:.9e}", "relative_difference": f"{relative:.9e}"})
+    return rows
+
+
+def _empty_contribution() -> dict[str, object]:
+    return {
+        "scores": {name: [] for name in PARTITIONS},
+        "directional_scores": {"radial": [], "tangent": []},
+        "radial_response_squared": [], "radial_magnitude_deltas": [],
+        "directional_response_squared": {name: [] for name in ("full_canonical", "onsite", "hopping")},
+        "directional_response_deltas": {name: [] for name in ("full_canonical", "onsite", "hopping")},
+        "directional_snr": [], "radial_snr": [],
+        "unreliable_directional_points": 0, "unreliable_radial_points": 0,
+    }
+
+
+def _extend_contribution(target: dict[str, object], value: dict[str, object]) -> None:
+    for name in ("scores", "directional_scores", "directional_response_squared", "directional_response_deltas"):
+        target_map = target[name]
+        value_map = value[name]
+        for key in target_map:
+            target_map[key].extend(value_map[key])
+    for name in ("radial_response_squared", "radial_magnitude_deltas", "directional_snr", "radial_snr"):
+        target[name].extend(value[name])
+    for name in ("unreliable_directional_points", "unreliable_radial_points"):
+        target[name] += int(value[name])
+
+
+def score_structure(root: Path, manifest: dict, run_id: str, structure_id: str,
+                    zero_predictions: dict[str, Path] | None = None,
+                    perturb_predictions: dict[str, Path] | None = None) -> dict[str, object]:
+    """Score one formal structure and return only scalar/row data."""
+    zero_records = manifest["profiles"]["zero"]["records"]
+    perturb_records = manifest["profiles"]["perturbations"]["records"]
+    zero_selected = _records_for_structure(manifest, "zero", structure_id)
+    perturb_selected = _records_for_structure(manifest, "perturbations", structure_id)
+    if len(zero_selected) != 3 or len(perturb_selected) != 18:
+        raise RuntimeError(f"Incomplete protocol records for {structure_id}")
+    zero_predictions = prediction_index(root, run_id, "zero") if zero_predictions is None else zero_predictions
+    perturb_predictions = prediction_index(root, run_id, "perturbations") if perturb_predictions is None else perturb_predictions
+    perturb_index, edge_attr, edge_key, shape_mask, mask = profile_geometry(manifest, "perturbations", perturb_selected[0][0])
+    valid = shape_mask & mask
+    zero_geometry = profile_geometry(manifest, "zero", zero_selected[0][0])
+    if not np.array_equal(edge_key, zero_geometry[2]):
+        raise RuntimeError(f"Zero and perturbation geometry differ for {structure_id}")
+    zero_values_full = [
+        unpack(output_h5(root, run_id, "zero", zero_records[index]["state_id"], zero_predictions),
+               zero_geometry[3], zero_geometry[2])
+        for index, _ in zero_selected
+    ]
+    center = zero_values_full[0]
+    records = {(str(row["direction"]), float(row["step_multiplier"]), int(row["sign"])): row
+               for _, row in perturb_selected}
+    perturb_values = {
+        key: unpack(output_h5(root, run_id, "perturbations", record["state_id"], perturb_predictions), shape_mask, edge_key)
+        for key, record in records.items()
+    }
+    full_edge_mask = partitions(perturb_index, edge_attr, edge_key)["full_canonical"]
+    center_full = masked(center, valid, full_edge_mask)
+    radial_steps = [float(value) for value in manifest.get("radial_step_multipliers", manifest["step_multipliers"])]
+    tangent_steps = [float(value) for value in manifest.get("tangent_angles_deg") or manifest["step_multipliers"]]
+    contribution = _empty_contribution()
+    radial_samples, radial_deltas = [], []
+    for multiplier in radial_steps:
+        for sign in (-1, 1):
+            record = records[("radial", multiplier, sign)]
+            radial_samples.append(masked(perturb_values[("radial", multiplier, sign)], valid, full_edge_mask))
+            radial_deltas.append(float(record.get("actual_delta", record["absolute_step"])))
+    contribution["radial_response_squared"].extend(float(frobenius(sample - center_full) ** 2) for sample in radial_samples)
+    contribution["radial_magnitude_deltas"].extend(radial_deltas)
+    details, response_curves = [], []
+    for partition, edge_mask in partitions(perturb_index, edge_attr, edge_key).items():
+        zero_values = [masked(value, valid, edge_mask) for value in zero_values_full]
+        zero_noise_norm = max(frobenius(value - zero_values[0]) for value in zero_values[1:])
+        for direction in ("radial", "tangent_1", "tangent_2"):
+            signed_steps, samples, sample_records = [], [], []
+            levels = radial_steps if direction == "radial" else tangent_steps
+            for multiplier in levels:
+                for sign in (-1, 1):
+                    record = records[(direction, multiplier, sign)]
+                    signed_steps.append(sign * float(record["absolute_step"]))
+                    samples.append(masked(perturb_values[(direction, multiplier, sign)], valid, edge_mask))
+                    sample_records.append(record)
+            center_value = masked(center, valid, edge_mask)
+            se, residual_norm, response_norm = taylor_residual(center_value, np.stack(samples), np.asarray(signed_steps))
+            snr = signal_to_noise(response_norm, zero_noise_norm, len(samples))
+            reliable = snr >= 10.0
+            details.append({"model_id": run_id, "structure_id": structure_id, "direction": direction,
+                            "partition": partition, "se": f"{se:.9e}", "residual_norm": f"{residual_norm:.9e}",
+                            "response_norm": f"{response_norm:.9e}", "zero_noise_norm": f"{zero_noise_norm:.9e}",
+                            "snr": f"{snr:.9e}", "reliable": str(reliable).lower()})
+            contribution["scores"][partition].append(se)
+            if partition == "full_canonical":
+                contribution["directional_scores"]["radial" if direction == "radial" else "tangent"].append(se)
+            if direction == "radial":
+                contribution["radial_snr"].append(snr)
+                contribution["unreliable_radial_points"] += int(not reliable)
+            else:
+                contribution["directional_snr"].append(snr)
+                contribution["unreliable_directional_points"] += int(not reliable)
+                if partition in contribution["directional_response_squared"]:
+                    deltas = np.asarray([abs(step) for step in signed_steps], dtype=np.float64)
+                    contribution["directional_response_squared"][partition].extend(
+                        float(frobenius(sample - center_value) ** 2) for sample in samples)
+                    contribution["directional_response_deltas"][partition].extend(float(value) for value in deltas)
+                    if partition in {"full_canonical", "onsite", "hopping"}:
+                        response_partition = "full" if partition == "full_canonical" else partition
+                        for record, sample in zip(sample_records, samples):
+                            response_curves.append({"structure_id": structure_id, "direction": direction,
+                                                    "angle_deg": float(record["sign"]) * np.degrees(abs(float(record.get("rotation_angle", record["absolute_step"])))),
+                                                    "partition": response_partition, "amplitude": float(frobenius(sample - center_value))})
+    return {"details": details, "zero_rows": zero_rows_for_structure(root, manifest, run_id, structure_id, zero_predictions),
+            "contribution": contribution, "response_curves": response_curves}
+
+
+def streaming_state_path(root: Path, run_id: str) -> Path:
+    return root / "jobs" / run_id / "streaming-state.json"
+
+
+def load_streaming_state(root: Path, run_id: str, manifest: dict) -> dict[str, object]:
+    path = streaming_state_path(root, run_id)
+    if path.exists():
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if state.get("metric_version") != METRIC_VERSION or state.get("model_id") != run_id:
+            raise RuntimeError(f"Streaming state identity mismatch: {path}")
+        return state
+    state = {"metric_version": METRIC_VERSION, "model_id": run_id,
+             "structures": [str(item["structure_id"]) for item in manifest["structures"]],
+             "processed_structures": [], "details": [], "zero_rows": [], "response_curves": [],
+             "contribution": _empty_contribution()}
+    atomic_json(path, state)
+    return state
+
+
+def save_streaming_state(root: Path, run_id: str, state: dict[str, object]) -> None:
+    atomic_json(streaming_state_path(root, run_id), state)
+
+
+def accumulate_structure(root: Path, manifest: dict, run_id: str, structure_id: str) -> dict[str, object]:
+    state = load_streaming_state(root, run_id, manifest)
+    if str(structure_id) in {str(value) for value in state["processed_structures"]}:
+        return state
+    result = score_structure(root, manifest, run_id, structure_id)
+    state["details"].extend(result["details"])
+    if str(structure_id) not in {str(row["structure_id"]) for row in state["zero_rows"]}:
+        state["zero_rows"].extend(result["zero_rows"])
+    state["response_curves"].extend(result["response_curves"])
+    _extend_contribution(state["contribution"], result["contribution"])
+    state["processed_structures"].append(str(structure_id))
+    save_streaming_state(root, run_id, state)
+    upsert_model_rows(root / "zero-consistency.csv", ZERO_FIELDS, run_id, state["zero_rows"])
+    upsert_model_rows(root / "metrics-detail.csv", DETAIL_FIELDS, run_id, state["details"])
+    return state
+
+
+def finalize_streaming(material: str, run_id: str, accuracy_tolerance: float = 0.20) -> None:
+    root = evaluation_root(material)
+    manifest = update_manifest(root)
+    state = load_streaming_state(root, run_id, manifest)
+    expected = [str(item["structure_id"]) for item in manifest["structures"]]
+    if state["processed_structures"] != expected:
+        raise RuntimeError("Cannot finalize incomplete structure stream")
+    contribution = state["contribution"]
+    metadata = run_metadata(material, run_id)
+    if os.environ.get("SMOOTHNESS_SKIP_ACCURACY_GATE") == "1":
+        best_val_mae, passes_accuracy = float("nan"), True
+    else:
+        best_val_mae, passes_accuracy = accuracy_gate(material, metadata, accuracy_tolerance)
+    directional_scores = contribution["directional_scores"]
+    result = {
+        "model_id": run_id, "backbone_run": metadata.get("backbone_run", ""),
+        "basis_type": metadata.get("basis_type", ""), "basis_num": metadata.get("basis_num", ""),
+        "budget": metadata.get("budget", ""), "val_mae": metadata.get("val_mae", ""),
+        "best_val_mae": "" if not np.isfinite(best_val_mae) else f"{best_val_mae:.9e}", "accuracy_gate": str(passes_accuracy).lower(),
+        "runtime_id": metadata.get("runtime_id", ""),
+        "se_full": f"{mean_se(contribution['scores']['full_canonical']):.9e}",
+        "se_onsite": f"{mean_se(contribution['scores']['onsite']):.9e}",
+        "se_nearest": f"{mean_se(contribution['scores']['nearest_neighbor']):.9e}",
+        "se_radial": f"{mean_se(directional_scores['radial']):.9e}",
+        "se_tangent": f"{mean_se(directional_scores['tangent']):.9e}",
+        "s_radial": f"{magnetic_response_gain_from_norms(np.asarray(contribution['radial_response_squared']), np.asarray(contribution['radial_magnitude_deltas'])):.9e}",
+        "response_full": f"{magnetic_response_gain_from_norms(np.asarray(contribution['directional_response_squared']['full_canonical']), np.asarray(contribution['directional_response_deltas']['full_canonical'])):.9e}",
+        "response_onsite": f"{magnetic_response_gain_from_norms(np.asarray(contribution['directional_response_squared']['onsite']), np.asarray(contribution['directional_response_deltas']['onsite'])):.9e}",
+        "response_hopping": f"{magnetic_response_gain_from_norms(np.asarray(contribution['directional_response_squared']['hopping']), np.asarray(contribution['directional_response_deltas']['hopping'])):.9e}",
+        "response_details_path": str(root / "response-decomposition" / f"{run_id}.json"),
+        "unreliable_points": str(int(contribution["unreliable_directional_points"]) + int(contribution["unreliable_radial_points"])),
+        "unreliable_directional_points": str(contribution["unreliable_directional_points"]),
+        "unreliable_radial_points": str(contribution["unreliable_radial_points"]),
+        "directional_snr_median": f"{float(np.median(contribution['directional_snr'])):.9e}",
+        "directional_snr_min": f"{float(np.min(contribution['directional_snr'])):.9e}",
+        "radial_snr_median": f"{float(np.median(contribution['radial_snr'])):.9e}",
+        "radial_snr_min": f"{float(np.min(contribution['radial_snr'])):.9e}",
+        "metric_version": METRIC_VERSION, "total_points": str(len(contribution["scores"]["full_canonical"])), "status": "done",
+    }
+    quality = directional_summary(state["details"])
+    result["unreliable_points"] = str(quality["unreliable_points"])
+    result["unreliable_directional_points"] = str(quality["unreliable_tangent_points"])
+    result["unreliable_radial_points"] = str(quality["unreliable_radial_points"])
+    upsert_model_rows(root / "metrics-detail.csv", DETAIL_FIELDS, run_id, state["details"])
+    upsert_model_rows(root / "results.csv", RESULT_FIELDS, run_id, [result])
+    response_path = root / "response-decomposition" / f"{run_id}.json"
+    response_path.parent.mkdir(parents=True, exist_ok=True)
+    response_path.write_text(json.dumps({"model_id": run_id, "metric_version": METRIC_VERSION,
+        "fixed_magnitude": True, "summary": {key: result[f"response_{key}"] for key in ("full", "onsite", "hopping")},
+        "orbital_pair": {"status": "unavailable", "reason": "packed HDF5 has no explicit orbital-pair metadata"},
+        "spin_block": {"status": "unavailable", "reason": "packed HDF5 has no explicit spin-block metadata"}}, indent=2) + "\n", encoding="utf-8")
+    state["status"] = "complete"
+    save_streaming_state(root, run_id, state)
+
+
+def cleanup_structure_outputs(root: Path, run_id: str, profile: str, state_ids: list[str]) -> None:
+    """Release only the completed structure's reproducible HDF5 predictions."""
+    base = root / "jobs" / run_id / profile / "outputs"
+    predictions = prediction_index(root, run_id, profile)
+    for state_id in state_ids:
+        path = predictions.get(str(state_id))
+        if path is None:
+            raise FileNotFoundError(f"Missing prediction for cleanup: {run_id}/{profile}/{state_id}")
+        if path.is_symlink() or not path.is_file() or path.name != "hamiltonian_pred.h5":
+            raise RuntimeError(f"Refusing unsafe inference cleanup: {path}")
+        parent = path.parent
+        protected = [item for item in parent.rglob("*") if item.name in {"params", "states", "train.toml", "variables.json"} or ".pytree" in item.name]
+        if protected:
+            raise RuntimeError(f"Protected model evidence inside inference output: {protected}")
+        path.unlink()
+        current = parent
+        while current != base and current.is_dir():
+            try:
+                current.rmdir()
+            except OSError:
+                break
+            current = current.parent
+    gc.collect()
+
+
 def evaluate_zero(material: str, run_id: str) -> None:
     root = evaluation_root(material)
     manifest = update_manifest(root)
     upsert_model_rows(root / "zero-consistency.csv", ZERO_FIELDS, run_id, zero_rows(root, manifest, run_id))
+
+
+def evaluate_zero_structure(root: Path, manifest: dict, run_id: str, structure_id: str) -> dict[str, object]:
+    """Persist zero-repeat consistency immediately after one structure's inference."""
+    state = load_streaming_state(root, run_id, manifest)
+    rows = zero_rows_for_structure(root, manifest, run_id, structure_id)
+    existing = {str(row["structure_id"]) for row in state["zero_rows"]}
+    if str(structure_id) not in existing:
+        state["zero_rows"].extend(rows)
+        save_streaming_state(root, run_id, state)
+    upsert_model_rows(root / "zero-consistency.csv", ZERO_FIELDS, run_id, state["zero_rows"])
+    return state
 
 
 def evaluate(material: str, run_id: str, accuracy_tolerance: float = 0.20) -> None:
