@@ -368,6 +368,7 @@ def inference_configs(record, structure_id=None):
     for profile in ("zero", "perturbations"):
         infer.preflight_profile(read_json(root / "manifest.json"), record["material"], profile)
         output = root / "jobs" / record["model_id"] / profile / "outputs"
+        output.mkdir(parents=True, exist_ok=True)
         inputs_dir = root / "inputs" / profile
         dataset = manifest["profiles"][profile]["dataset_name"]
         if structure_id is not None:

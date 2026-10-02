@@ -127,7 +127,6 @@ def slice_graph_cache(source: Path, destination: Path, indices: list[int], state
         raise ValueError("Graph indices and state IDs must have matching lengths")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(source) as source_zip, zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_STORED) as target_zip:
-        indexed = set(indices)
         for info in source_zip.infolist():
             name = info.filename
             prefix = name.split(":", 1)[0]
@@ -143,7 +142,8 @@ def slice_graph_cache(source: Path, destination: Path, indices: list[int], state
             return buffer.getvalue()
         target_zip.writestr("__num_graphs__.npy", npy_bytes(np.asarray(len(indices), dtype=np.int64)))
         for new_index, source_index in enumerate(indices):
-            for field in required_graph_fields({"graph_type": "HSwithM" if "HSwithM" in source.name else "HwithM"}):
+            graph_type = source.name.split(".infer-", 1)[1].split(".", 1)[0] if ".infer-" in source.name else "HwithM"
+            for field in required_graph_fields({"graph_type": graph_type}):
                 entry = f"{source_index}:{field}.npy"
                 if entry not in source_zip.namelist():
                     raise RuntimeError(f"Missing graph field {entry} in {source}")

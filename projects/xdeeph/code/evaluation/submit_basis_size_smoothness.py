@@ -240,6 +240,7 @@ def configured_controller(root: Path, material: str, stage: str):
         (directory / "outputs").mkdir(exist_ok=True)
         model = infer.latest_model(mat, run_id)
         output = result_root / "jobs" / run_id / profile / "outputs"
+        output.mkdir(parents=True, exist_ok=True)
         expected = infer.config_text(mat, run_id, profile, output, model)
         if structure_id is not None:
             selected = infer.structure_records(manifest, profile, structure_id)

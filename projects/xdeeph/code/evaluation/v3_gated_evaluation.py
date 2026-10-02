@@ -378,6 +378,7 @@ def config(record, kind, profile, structure_id=None):
     infer.preflight_profile(manifest, record["material"], profile)
     model = infer.compatible_model(record["material"], record["model_id"], Path(record["model_path"]))
     output = root / "jobs" / record["model_id"] / profile / "outputs"
+    output.mkdir(parents=True, exist_ok=True)
     inputs_dir = root / "inputs" / profile
     dataset = manifest["profiles"][profile]["dataset_name"]
     if structure_id is not None:
