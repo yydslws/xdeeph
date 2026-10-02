@@ -416,7 +416,7 @@ def main():
     parser.add_argument("--run-id")
     parser.add_argument("--fresh-jit-cache", action="store_true")
     parser.add_argument("--test-only", action="store_true")
-    parser.add_argument("--phase", choices=("start", "zero", "score"), default="start")
+    parser.add_argument("--phase", choices=("start", "zero", "score", "stream-zero", "stream-perturb"), default="start")
     args = parser.parse_args()
     if args.fresh_jit_cache and (args.command != "submit" or not args.run_id):
         parser.error("--fresh-jit-cache requires submit and --run-id")

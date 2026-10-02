@@ -187,7 +187,9 @@ def historical_evaluations(material, source_manifest):
             identity, epoch = None, None
             profiles = []
             for profile in ("zero", "perturbations"):
-                configs = sorted((root / "jobs" / row["model_id"] / profile).glob("config*.toml"))
+                profile_root = root / "jobs" / row["model_id"] / profile
+                configs = sorted(profile_root.rglob("config*.toml"))
+                stream_complete = read_json(root / "jobs" / row["model_id"] / "streaming-state.json", {}).get("status") == "complete"
                 matching = []
                 for path in configs:
                     config = tomllib.loads(path.read_text()).get("model", {})
@@ -200,7 +202,8 @@ def historical_evaluations(material, source_manifest):
                     newest_param = max((p.stat().st_mtime for p in params if p.is_file()), default=math.inf)
                     expected = {str(r["state_id"]) for r in manifest["profiles"][profile]["records"]}
                     complete = {p.parent.name for p in predictions} == expected
-                    if candidate and predictions and complete and newest_param <= min(p.stat().st_mtime for p in predictions):
+                    if candidate and ((stream_complete and row.get("status") == "done") or
+                                      (predictions and complete and newest_param <= min(p.stat().st_mtime for p in predictions))):
                         matching.append((candidate, candidate_epoch))
                 unique = set(matching)
                 if len(unique) == 1:
