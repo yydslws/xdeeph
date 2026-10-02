@@ -96,7 +96,7 @@ def register() -> dict[str, str]:
 def prepare_roots() -> dict[str, list[str]]:
     roots: dict[str, list[str]] = {"CrI3": [], "NiBr2": []}
     for material, run_id, _basis_type, _basis_num in TARGETS:
-        root = ROOT / "results" / material / "se-taylor-v1" / run_id
+        root = ROOT / "results" / material / "se-taylor-v1" / "long-smoothness-supplement-20261002"
         source = ROOT / "results" / material / "evaluations-v3" / "capacity-scan-20260929-long" / "manifest.json"
         if not source.is_file():
             raise RuntimeError(f"Missing long smoothness manifest: {source}")
@@ -115,7 +115,7 @@ def submit_scoring(roots: dict[str, list[str]]) -> dict[str, str]:
     env = os.environ.copy()
     env.update({"SMOOTHNESS_NODELIST": "qdd10nb24a10g1", "SMOOTHNESS_SKIP_INDEX_REFRESH": "1"})
     for material, run_ids in roots.items():
-        root = ROOT / "results" / material / "se-taylor-v1"
+        root = ROOT / "results" / material / "se-taylor-v1" / "long-smoothness-supplement-20261002"
         command = [str(PYTHON), str(ROOT / "code/evaluation/smoothness/share_smoothness.py"), "submit",
                    material, *run_ids, "--root", str(root), "--category", "long-smoothness-supplement-20261002", "--long"]
         result = subprocess.run(command, env=env, text=True, capture_output=True, check=True)
