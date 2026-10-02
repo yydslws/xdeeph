@@ -114,7 +114,8 @@ def structure_manifest(manifest: dict, profile: str, structure_id: str, graph_pa
         raise RuntimeError(f"No {profile} records for structure {structure_id}")
     result = copy.deepcopy(manifest)
     result["profiles"] = {profile: {
-        **manifest["profiles"][profile], "graph_path": str(graph_path),
+        **manifest["profiles"][profile], "input_dir": str(graph_path.parent.parent),
+        "graph_path": str(graph_path),
         "state_count": len(selected), "records": selected,
     }}
     return result
