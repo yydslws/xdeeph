@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path("/share/lws/projects/xdeeph")
-PYTHON = ROOT / "environments/deeph/bin/python"
+PYTHON = Path("/share/lws/environments/deeph/bin/python")
 REGISTRY = ROOT / "control/mappings/models.json"
 CONTROL = ROOT / "control/evaluations/long-smoothness-supplement-20261002"
 TARGETS = (
@@ -85,7 +85,7 @@ def register() -> dict[str, str]:
         if aliases and aliases != [key]:
             raise RuntimeError(f"Ambiguous run alias {alias_key}: {aliases}")
         registry["aliases"][alias_key] = [key]
-        registered[run_id] = key
+        registered[alias_key] = key
     temp = REGISTRY.with_suffix(".json.tmp")
     temp.write_text(json.dumps(registry, indent=2) + "\n")
     temp.replace(REGISTRY)
