@@ -102,6 +102,22 @@ class LongSupplementTests(unittest.TestCase):
             self.assertEqual(record["model_path"], str(model))
             self.assertNotIn("CrI3/capacity-scan-gaussian-default128", data["aliases"])
 
+    def test_streaming_controller_resolves_tools_and_attaches_inference_dependency(self):
+        import importlib
+        from evaluation import submit_basis_size_smoothness as smoothness
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "manifest.json").write_text("{}")
+            control = smoothness.configured_controller(root, "CrI3", "long")
+            scorer = importlib.import_module("score")
+            importlib.import_module("infer")
+            with patch.object(scorer, "load_streaming_state", return_value={"structures": ["s1"], "processed_structures": []}), \
+                    patch.object(control, "complete_outputs", return_value=False), \
+                    patch.object(control, "infer_submit", return_value="15400"), \
+                    patch.object(control, "submit_controller") as submit:
+                control.start(root, "CrI3", "run-long", True)
+            submit.assert_called_once_with(root, "CrI3", "run-long", "stream-zero", "afterok:15400")
+
 
 if __name__ == "__main__":
     unittest.main()

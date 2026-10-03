@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-03T09:50:11+00:00
+Last checked: 2026-10-03T09:55:11+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -12,7 +12,17 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 
 ## Pending
 
-No jobs.
+| Job | Type | Material | Model / Run | State | Node |
+|---|---|---|---|---|---|
+| 15393 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15397 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15399 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15403 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15405 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15407 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15409 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15411 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15413 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
 
 ## Unknown / needs checking
 
@@ -33,11 +43,11 @@ No jobs.
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 15313 | evaluation |  | all-trained-evaluation-20261001 | UNKNOWN |  |
-| 15243 | training | CrI3 | retrain-20261001-basis-gaussian-n96 | RUNNING | qdd10nb24a10g1 |
-| 15241 | training | CrI3 | retrain-20261001-basis-gaussian-n64 | UNKNOWN |  |
-| 15239 | training | CrI3 | retrain-20261001-basis-gaussian-n32 | UNKNOWN |  |
-| 15237 | training | CrI3 | retrain-20261001-basis-bessel-n64 | UNKNOWN |  |
-| 15235 | training | CrI3 | retrain-20261001-basis-bessel-n32 | UNKNOWN |  |
-| 15233 | training | CrI3 | retrain-20261001-basis-bessel-n16 | UNKNOWN |  |
-| 15231 | training | CrI3 | retrain-20261001-basis-bessel-n12 | UNKNOWN |  |
+| 15413 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15411 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15409 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15407 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15405 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15403 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15399 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15397 | evaluation |  | basis-dependencies-20261003 | PENDING |  |

@@ -206,6 +206,8 @@ def controller_script(
 
 
 def configured_controller(root: Path, material: str, stage: str):
+    if str(TOOLS) not in sys.path:
+        sys.path.insert(0, str(TOOLS))
     # Run management applies the MAE filter; the scorer keeps its recorded formula.
     os.environ.update(
         {
