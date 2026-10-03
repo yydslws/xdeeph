@@ -868,11 +868,17 @@ def prepare_benchmark_plans(root: Path, records: list[dict[str, Any]], *, node: 
     base = benchmark_store(root)
     plans: list[dict[str, Any]] = []
     for record in records:
-        checkpoint_root = Path(str(record["training"].get("checkpoint_path", "")))
-        checkpoint_ready = checkpoint_root.is_dir() and bool(
-            list(checkpoint_root.glob("params/best.pytree/epoch_*"))
-            or list(checkpoint_root.glob("*/model/params/best.pytree/epoch_*"))
-            or list(checkpoint_root.glob("**/model/params/best.pytree/epoch_*"))
+        checkpoint_text = str(record["training"].get("checkpoint_path", "")).strip()
+        checkpoint_root = Path(checkpoint_text) if checkpoint_text else None
+        checkpoint_ready = bool(
+            checkpoint_root
+            and checkpoint_root not in {Path("."), Path("/")}
+            and checkpoint_root.is_dir()
+            and (
+                list(checkpoint_root.glob("params/best.pytree/epoch_*"))
+                or list(checkpoint_root.glob("*/model/params/best.pytree/epoch_*"))
+                or list(checkpoint_root.glob("**/model/params/best.pytree/epoch_*"))
+            )
         )
         eligible = (record["training"]["status"] == "completed"
                     and checkpoint_ready)
