@@ -111,7 +111,7 @@ def submit_text(spec: dict[str, object], target: Path) -> str:
 #SBATCH --error=/share/lws/slurm/%x-%j.err
 #SBATCH --no-requeue
 set -euo pipefail
-export XLA_FLAGS="${XLA_FLAGS:-} --xla_gpu_enable_command_buffer=false"
+export XLA_FLAGS="${XLA_FLAGS:-} --xla_gpu_enable_command_buffer=invalid"
 export TMPDIR={tmp_root}/tmp
 export TMP="$TMPDIR"
 export TEMP="$TMPDIR"
