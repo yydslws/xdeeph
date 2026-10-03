@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from unittest.mock import Mock
 
 from evaluation import register_long_supplement as supplement
 from evaluation.v3_gated_evaluation import checkpoint_digest
@@ -62,16 +63,44 @@ class LongSupplementTests(unittest.TestCase):
                     directory = root / "results" / material / "se-taylor-v1" / run_id
                     directory.mkdir(parents=True)
                     (directory / "pipeline-jobs.json").write_text('{"start_controller": "123"}')
+            from evaluation import submit_basis_size_smoothness as smoothness
+            controller = Mock()
             with patch.multiple(supplement, ROOT=root, CONTROL=root), \
-                    patch.object(supplement.subprocess, "run") as submit:
+                    patch.object(smoothness, "configured_controller", return_value=controller), \
+                    patch.object(smoothness, "controller_script", side_effect=lambda directory, *args: directory / "submit.sh"), \
+                    patch.object(smoothness, "checked_submit", return_value="123") as submit:
                 jobs = supplement.submit_scoring(runs)
             self.assertEqual(len(jobs), 3)
             for call in submit.call_args_list:
-                command = call.args[0]
-                self.assertEqual(command[0], "/share/lws/environments/deeph/bin/python")
-                material, run_id = command[3:5]
-                self.assertEqual(command[6], str(root / "results" / material / "se-taylor-v1" / run_id))
-                self.assertEqual(command[-1], "--long")
+                directory, script = call.args
+                self.assertEqual(script, directory / "submit.sh")
+                self.assertEqual(jobs[f"{directory.parent.parent.name}/{directory.name}"]["start_controller"], "123")
+            self.assertEqual(controller.create_expected.call_count, 3)
+
+    def test_single_short_completion_keeps_its_identity_and_default_basis(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            registry = root / "models.json"
+            registry.write_text(json.dumps({"models": {}, "aliases": {}}))
+            run_id = "retrain-20261002-basis-gaussian-default128"
+            model = root / "runs/CrI3/runs-v3" / run_id / "outputs/completed/model"
+            model.mkdir(parents=True)
+            (model.parent / "deepx.log").write_text("Val-Loss 1.0\n[done] Training completed!\n")
+            (model / "train.toml").write_text(
+                '[model.advanced]\nbasis_type = "gaussian"\nbasis_num = 0\n'
+                '[process.train.scheduler]\nwcd_decay_steps = 44000\n'
+                '[data.dataloader]\nbatch_size = 1\n[system]\nrandom_seed = 42\n'
+            )
+            with patch.multiple(supplement, ROOT=root, REGISTRY=registry, CONTROL=root), \
+                    patch.object(supplement, "checkpoint_info", return_value=(100, "digest")):
+                supplement.register([("CrI3", run_id, "gaussian", 0)], "short")
+            data = json.loads(registry.read_text())
+            self.assertEqual(len(data["models"]), 1)
+            record = next(iter(data["models"].values()))
+            self.assertEqual(record["stage"], "short")
+            self.assertEqual(record["absolute_basis_num"], 128)
+            self.assertEqual(record["model_path"], str(model))
+            self.assertNotIn("CrI3/capacity-scan-gaussian-default128", data["aliases"])
 
 
 if __name__ == "__main__":
