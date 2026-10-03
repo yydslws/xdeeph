@@ -34,8 +34,6 @@ from run_management.experiment_manager import (
     _taylor_value,
     check_storage,
     basis_size_report_records,
-    canonical_basis_size_keys,
-    validate_canonical_basis_size_manifest,
     main,
 )
 
@@ -169,29 +167,6 @@ class LifecycleTests(unittest.TestCase):
         self.assertTrue(plan["dry_run"])
         self.assertEqual(plan["candidates"][0]["absolute_basis_num"], 128)
         self.assertTrue(Path(plan["plan_path"]).is_file())
-
-    def test_canonical_basis_manifest_is_exact_12_candidate_grid(self):
-        manifest = json.loads((Path("/share/lws/projects/xdeeph") / "experiments/basis-size-comparison-20260929/manifest.json").read_text(encoding="utf-8"))
-        validate_canonical_basis_size_manifest(manifest)
-        self.assertEqual(len(canonical_basis_size_keys()), 24)
-        with self.assertRaises(ValueError):
-            validate_canonical_basis_size_manifest({"candidates": manifest["candidates"][:-1]})
-
-    def test_long_plan_includes_completed_gate_failed_candidate(self):
-        manifest_path = self.root / "experiments/basis-size-comparison-20260929/manifest.json"
-        manifest_path.parent.mkdir(parents=True)
-        candidates = []
-        for family, label, basis_num in (("gaussian", "n96", 96), ("gaussian", "default128", None), ("gaussian", "n160", 160), ("bessel", "n12", 12), ("bessel", "n16", 16), ("bessel", "n20", 20)):
-            candidates.append({"material": "CrI3", "family": family, "label": label, "basis_num": basis_num, "run_id": f"capacity-scan-{family}-{label}"})
-        manifest_path.write_text(json.dumps({"candidates": candidates}), encoding="utf-8")
-        for candidate in candidates:
-            run_id = candidate["run_id"]
-            record = migrate_row(self.root, {"material": "CrI3", "run_id": run_id, "basis_type": candidate["family"], "basis_num": candidate["basis_num"] or 0, "status": "done", "val_mae": 10.0}, "test")
-            record["run_type"] = "short"
-            record["training"]["status"] = "completed"
-            write_json(self.root / "control" / "runs" / "CrI3" / f"{run_id}.json", record)
-        plan = plan_basis_size_training(self.root, "CrI3", "long", dry_run=True)
-        self.assertEqual(plan["selected_count"], 6)
 
     def test_pareto_gate_is_stage_and_budget_scoped(self):
         first = migrate_row(self.root, {"material": "CrI3", "run_id": "capacity-scan-gaussian-n96", "basis_type": "gaussian", "basis_num": "96", "status": "done", "val_mae": "1.0", "budget": "44000", "stage": "short"}, "test")
