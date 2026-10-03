@@ -590,14 +590,10 @@ def update_gate(records: list[dict[str, Any]]) -> None:
                 "threshold": threshold,
                 "scope": {"material": record["material"], "stage": record.get("stage", record["run_type"]), "budget": record.get("budget")},
             }
-            if validation["accuracy_gate_pass"]:
-                if record["directional_benchmark"].get("status") in {"not_requested", "skipped_accuracy_gate"}:
-                    record["directional_benchmark"]["status"] = "eligible_pending"
-                if record["evaluation"]["status"] == "not_requested":
-                    record["evaluation"]["status"] = "eligible_pending"
-            elif record["evaluation"]["status"] == "eligible_pending":
-                record["evaluation"]["status"] = "skipped_accuracy_gate"
-                record["directional_benchmark"]["status"] = "skipped_accuracy_gate"
+            if record["directional_benchmark"].get("status") in {"not_requested", "skipped_accuracy_gate"}:
+                record["directional_benchmark"]["status"] = "eligible_pending"
+            if record["evaluation"]["status"] in {"not_requested", "skipped_accuracy_gate"}:
+                record["evaluation"]["status"] = "eligible_pending"
 
 
 def _taylor_value(record: dict[str, Any]) -> float | None:

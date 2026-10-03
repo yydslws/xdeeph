@@ -27,8 +27,8 @@ class SelectionTests(unittest.TestCase):
         selected, excluded, gates = campaign.select_records([
             record(), record("boundary", 1.2), record("outside", 1.20001),
             record("old", 0.01, source="historical")])
-        self.assertEqual({r["model_id"] for r in selected}, {"a", "boundary"})
-        self.assertEqual([r["model_id"] for r in excluded], ["outside"])
+        self.assertEqual({r["model_id"] for r in selected}, {"a", "boundary", "outside"})
+        self.assertEqual([r["model_id"] for r in excluded], [])
         self.assertEqual(gates[0]["threshold"], 1.2)
 
     def test_rerun_merges_with_v3_and_material_budget_stage_are_separate(self):
@@ -38,8 +38,8 @@ class SelectionTests(unittest.TestCase):
             record("other-material", 1.0, material="NiBr2"),
             record("other-budget", 1.0, budget=88000)])
         self.assertEqual(len(gates), 4)
-        self.assertEqual([r["model_id"] for r in excluded], ["v3"])
-        self.assertEqual(len(selected), 4)
+        self.assertEqual([r["model_id"] for r in excluded], [])
+        self.assertEqual(len(selected), 5)
 
     def test_missing_and_nonfinite_mae_never_set_gate(self):
         selected, excluded, _ = campaign.select_records([

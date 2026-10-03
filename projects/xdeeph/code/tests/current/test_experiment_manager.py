@@ -115,6 +115,16 @@ class LifecycleTests(unittest.TestCase):
         self.assertIn("#SBATCH --nodelist=qdd10nb24a10g1", script)
         self.assertIn("#SBATCH --gres=gpu:1", script)
 
+    def test_benchmark_plan_keeps_gate_failed_completed_checkpoint(self):
+        record = migrate_row(self.root, {"material": "CrI3", "run_id": "gate-failed", "basis_type": "bessel", "basis_num": 12, "status": "done", "val_mae": "2.0"}, "test")
+        record["training"]["status"] = "completed"
+        record["training"]["checkpoint_path"] = str(self.root / "checkpoint-gate-failed")
+        checkpoint = self.root / "checkpoint-gate-failed" / "params" / "best.pytree" / "epoch_1"
+        checkpoint.mkdir(parents=True)
+        record["validation"]["accuracy_gate_pass"] = False
+        plans = prepare_benchmark_plans(self.root, [record])
+        self.assertEqual(len(plans), 1)
+
     def test_evaluation_lifecycle_register_plan_and_summary(self):
         record = migrate_row(self.root, {"material": "CrI3", "run_id": "eval-run", "basis_type": "gaussian", "basis_num": "0", "status": "done", "val_mae": "1.0"}, "test")
         record["training"]["status"] = "completed"
@@ -216,7 +226,7 @@ class LifecycleTests(unittest.TestCase):
         update_gate(records)
         update_pareto(records)
         self.assertEqual(records[0]["validation"]["gate_threshold"], 1.2)
-        self.assertEqual(records[1]["pareto_status"], "gate_failed")
+        self.assertIn(records[1]["pareto_status"], {"pareto", "dominated"})
         self.assertEqual(records[2]["validation"]["gate_threshold"], 0.12)
         self.assertEqual(records[3]["pareto_status"], "metric_unavailable")
 
