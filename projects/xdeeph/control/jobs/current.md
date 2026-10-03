@@ -1,14 +1,12 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-03T10:15:11+00:00
+Last checked: 2026-10-03T10:20:11+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
 ## Running
 
-| Job | Type | Material | Model / Run | State | Node |
-|---|---|---|---|---|---|
-| 15243 | training | CrI3 | retrain-20261001-basis-gaussian-n96 | RUNNING | qdd10nb24a10g1 |
+No jobs.
 
 ## Pending
 
@@ -37,6 +35,7 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 | 15237 | training | CrI3 | retrain-20261001-basis-bessel-n64 | UNKNOWN |  |
 | 15239 | training | CrI3 | retrain-20261001-basis-gaussian-n32 | UNKNOWN |  |
 | 15241 | training | CrI3 | retrain-20261001-basis-gaussian-n64 | UNKNOWN |  |
+| 15243 | training | CrI3 | retrain-20261001-basis-gaussian-n96 | UNKNOWN |  |
 | 15313 | evaluation |  | all-trained-evaluation-20261001 | UNKNOWN |  |
 
 ## Recently submitted
