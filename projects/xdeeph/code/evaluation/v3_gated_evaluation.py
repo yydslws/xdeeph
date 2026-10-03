@@ -116,7 +116,7 @@ def finite(value):
 
 
 def select_records(records):
-    """Sources do not split the gate; unavailable MAE never establishes a baseline."""
+    """Select every supported completed record; retain MAE gate metadata for reporting."""
     groups = collections.defaultdict(list)
     excluded, candidates = [], []
     for original in records:
@@ -134,13 +134,10 @@ def select_records(records):
         for row in group:
             row.update(best_mae=best, gate_threshold=threshold,
                        accuracy_gate_pass=float(row["validation_mae"]) <= threshold)
-            if row["accuracy_gate_pass"]:
-                candidates.append(row)
-            else:
-                excluded.append({**row, "reason": "outside_accuracy_gate"})
+            candidates.append(row)
         gates.append({"material": key[0], "stage": key[1], "budget": key[2],
                       "best_mae": best, "threshold": threshold, "factor": GATE_FACTOR,
-                      "available": len(group), "selected": sum(r["accuracy_gate_pass"] for r in group)})
+                      "available": len(group), "selected": len(group)})
     return sorted(candidates, key=lambda r: (r["material"], r["model_id"])), excluded, gates
 
 

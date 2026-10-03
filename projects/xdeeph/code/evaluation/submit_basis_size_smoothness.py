@@ -330,7 +330,6 @@ def plan(material: str, stage: str) -> dict:
             retained = None
         eligible = (
             record["training"]["status"] == "completed"
-            and record["validation"].get("accuracy_gate_pass") is True
             and retained is not None
         )
         candidate_root = evaluation_root(material, stage, record["run_id"])

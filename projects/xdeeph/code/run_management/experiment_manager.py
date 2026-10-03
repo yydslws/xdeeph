@@ -625,12 +625,9 @@ def update_pareto(records: list[dict[str, Any]]) -> None:
         if record.get("current_capacity_candidate") is False:
             continue
         validation = record.get("validation", {})
-        if validation.get("accuracy_gate_pass") is False:
-            record["pareto_status"] = "gate_failed"
-            continue
         mae = number(validation.get("mae"))
         smoothness = _taylor_value(record)
-        if validation.get("accuracy_gate_pass") is not True or mae is None or smoothness is None:
+        if mae is None or smoothness is None:
             continue
         groups[(record["material"], record.get("stage", record.get("run_type", "short")), number(record.get("budget")))].append(record)
     for group in groups.values():
@@ -784,8 +781,7 @@ def plan_basis_size_training(root: Path, material: str, stage: str = "short", *,
         selected_ids = {record.get("run_id") for record in short_records if record.get("pareto_status") == "pareto"}
         by_family: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for record in short_records:
-            if record.get("validation", {}).get("accuracy_gate_pass") is True:
-                by_family[(record.get("basis", {}).get("basis_type", ""), record.get("budget"))].append(record)
+            by_family[(record.get("basis", {}).get("basis_type", ""), record.get("budget"))].append(record)
         for family_records in by_family.values():
             ordered = sorted(family_records, key=lambda item: item.get("basis", {}).get("absolute_basis_num") or 0)
             for index in range(1, len(ordered) - 1):
@@ -795,7 +791,7 @@ def plan_basis_size_training(root: Path, material: str, stage: str = "short", *,
                         selected_ids.add(ordered[index].get("run_id"))
         selected = [record for record in short_records if record.get("run_id") in selected_ids]
         for record in selected:
-            reason = "pareto" if record.get("pareto_status") == "pareto" else "turning_point"
+            reason = "all_basis_candidates"
             run_id = str(record.get("run_id", ""))
             target_id = f"{run_id}-long"
             status = _basis_size_run_state(root, material, target_id)
@@ -883,7 +879,6 @@ def prepare_benchmark_plans(root: Path, records: list[dict[str, Any]], *, node: 
             or list(checkpoint_root.glob("**/model/params/best.pytree/epoch_*"))
         )
         eligible = (record["training"]["status"] == "completed"
-                    and record["validation"].get("accuracy_gate_pass") is True
                     and checkpoint_ready)
         if not eligible:
             continue
