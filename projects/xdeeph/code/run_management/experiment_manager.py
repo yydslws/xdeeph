@@ -47,6 +47,8 @@ BASIS_SIZE_GRID = {
     "gaussian": {"n96": 96, "default128": 0, "n160": 160},
     "bessel": {"n12": 12, "n16": 16, "n20": 20},
 }
+CANONICAL_BASIS_MATERIALS = ("CrI3", "NiBr2")
+CANONICAL_BASIS_STAGES = ("short", "long")
 ACTIVE_STATES = {"PENDING", "RUNNING", "CONFIGURING", "COMPLETING"}
 BENCHMARK_PROTOCOL_ID = "directional-response-v1"
 EVALUATION_SCHEMA_VERSION = "xdeeph-directional-evaluation-v1"
@@ -651,6 +653,46 @@ def basis_size_run_plan_path(root: Path) -> Path:
     return root / BASIS_SIZE_RUN_PLAN_RELATIVE
 
 
+def canonical_basis_size_keys() -> set[tuple[str, str, str, int]]:
+    """Return the complete material/stage/family/effective-basis grid."""
+    return {
+        (material, stage, family, effective_basis_num(family, basis_num))
+        for material in CANONICAL_BASIS_MATERIALS
+        for stage in CANONICAL_BASIS_STAGES
+        for family, entries in BASIS_SIZE_GRID.items()
+        for basis_num in entries.values()
+    }
+
+
+def validate_canonical_basis_size_manifest(manifest: dict[str, Any]) -> None:
+    """Reject manifests that do not describe exactly the 12 canonical candidates.
+
+    The persisted basis manifest stores candidates once; short/long are the two
+    stages of each candidate and therefore expand to 24 comparison rows.
+    """
+    candidates = manifest.get("candidates", [])
+    expected_candidates = {
+        (material, family, effective_basis_num(family, basis_num))
+        for material in CANONICAL_BASIS_MATERIALS
+        for family, entries in BASIS_SIZE_GRID.items()
+        for basis_num in entries.values()
+    }
+    actual: list[tuple[str, str, int]] = []
+    for raw in candidates:
+        family = str(raw.get("family", raw.get("basis_type", "")))
+        value = raw.get("basis_num")
+        if value is None:
+            value = BASIS_SIZE_GRID.get(family, {}).get(str(raw.get("label", "")))
+        actual.append((str(raw.get("material", "")), family,
+                       effective_basis_num(family, value)))
+    if len(actual) != len(set(actual)):
+        raise ValueError("canonical basis manifest contains duplicate candidates")
+    if set(actual) != expected_candidates:
+        missing = sorted(expected_candidates - set(actual))
+        extra = sorted(set(actual) - expected_candidates)
+        raise ValueError(f"canonical basis manifest coverage mismatch: missing={missing}, extra={extra}")
+
+
 def load_basis_size_candidates(root: Path, material: str) -> list[dict[str, Any]]:
     """Load and validate only the current absolute basis size grid."""
     path = basis_size_run_plan_path(root)
@@ -774,7 +816,10 @@ def plan_basis_size_training(root: Path, material: str, stage: str = "short", *,
         candidate_ids = {item["run_id"] for item in candidates}
         short_records = [record for record in records.values() if record and record.get("run_type") == "short" and record.get("run_id") in candidate_ids]
         update_pareto(short_records)
-        selected_ids = {record.get("run_id") for record in short_records if record.get("pareto_status") == "pareto"}
+        selected_ids = {
+            record.get("run_id") for record in short_records
+            if record.get("training", {}).get("status") == "completed"
+        }
         by_family: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for record in short_records:
             by_family[(record.get("basis", {}).get("basis_type", ""), record.get("budget"))].append(record)
