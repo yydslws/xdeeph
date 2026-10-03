@@ -53,6 +53,7 @@ class Spec:
 
 
 SPECS = (
+    Spec("CrI3", "capacity-scan-gaussian-n96", "gaussian", 96),
     Spec("CrI3", "capacity-scan-bessel-n12", "bessel", 12),
     Spec("CrI3", "capacity-scan-bessel-n16", "bessel", 16),
     Spec("CrI3", "capacity-scan-bessel-n20", "bessel", 20),
