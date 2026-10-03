@@ -54,6 +54,7 @@ class Spec:
 
 SPECS = (
     Spec("CrI3", "capacity-scan-gaussian-n96", "gaussian", 96),
+    Spec("CrI3", "capacity-scan-gaussian-default128", "gaussian", 0),
     Spec("CrI3", "capacity-scan-bessel-n12", "bessel", 12),
     Spec("CrI3", "capacity-scan-bessel-n16", "bessel", 16),
     Spec("CrI3", "capacity-scan-bessel-n20", "bessel", 20),
@@ -117,7 +118,8 @@ def validate(spec: Spec) -> None:
     target = parse(spec.target / "config.toml")
     source_adv = source["model"]["advanced"]
     target_adv = target["model"]["advanced"]
-    if (target_adv.get("basis_type"), target_adv.get("basis_num")) != (spec.basis_type, spec.basis_num):
+    actual_basis = (target_adv.get("basis_type") or ("gaussian" if "basis_num" not in target_adv else None), target_adv.get("basis_num", 0))
+    if actual_basis != (spec.basis_type, spec.basis_num):
         raise RuntimeError(f"Basis mismatch in {spec.target}")
     if target["data"]["outputs_dir"] != str(spec.target / "outputs"):
         raise RuntimeError(f"Output path is not canonical: {spec.target}")

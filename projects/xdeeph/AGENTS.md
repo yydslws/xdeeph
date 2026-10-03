@@ -1,90 +1,287 @@
-# xDeepH Working Rules
+# xDeepH 工作规则
 
-These rules apply to all of /share/lws/projects/xdeeph. Also follow
-/share/lws/AGENTS.md and code/AGENTS.md.
+适用于 `/share/lws/projects/xdeeph`。
 
-## Start Here
+这是科研项目。默认目标是推进当前科学任务，不是治理整个代码仓库。
 
-Read HANDOFF.md before choosing work. Current experiment settings and scientific
-interpretation live in experiments/<experiment>/experiment.json, README.md and
-results.md. The formal metric is methods/directional_smoothness/CURRENT.md.
-Current code is in code/{training,evaluation,run_management,analysis,common}.
-Old entrypoints only forward to that code. Retired code is recovered from Git.
+## 执行原则
 
-Control holds run records, model/path mappings, submissions, job status updates
-and locks. New job records belong under control, including control/evaluations.
-Older experiment-local job records stay in place as history.
-Per-run results use results/<material>/<evaluation-method>/<run_id>/.
-Combined tables belong in results/summaries/; scientific conclusions belong in
-the experiment's results.md. Older summary tables are historical evidence.
+如果有两种方案：
 
-Formal comparison uses validation MAE and Directional Taylor Residual, with
-MAE <= 1.20 * best comparable MAE within material/stage/budget.
-The accuracy-smoothness trade-off (Pareto front) uses those two metrics only.
-Directional response, derivative consistency, interpolation and PCA are
-auxiliary. Radial/magnitude response is diagnostic.
+A. 用局部小改动完成当前任务  
+B. 做更统一、更优雅的全局重构
+
+默认选择 A。
+
+遵守：
+
+- 严格限制在用户明确要求的范围内。
+- 只做完成当前任务所需的最小修改。
+- 不主动重构无关代码。
+- 不主动统一 schema、gate、benchmark、registry、workflow 或历史结构。
+- 不阻塞当前任务的问题不要顺手修。
+- 已有代码能复用就直接复用。
+- 默认只跑针对当前修改的测试，不跑全量测试。
+- 如果认为必须扩大范围，先询问用户。
+
+默认流程：
+
+1. 检查当前状态
+2. 做最小修改
+3. 做针对性验证
+4. 执行实际任务
+5. 简洁汇报
+
+`dry-run`、preflight、`sbatch --test-only` 都只是检查，不算任务完成。
+
+如果用户要求“提交任务”，检查通过后必须实际提交，并汇报 job ID。
+
+---
+
+## 当前科研主线
+
+当前主实验：
+
+**Basis Size Comparison**
+
+研究 radial basis 的：
+
+- `basis_type`
+- `basis_num`
+
+对以下量的影响：
+
+- Hamiltonian validation MAE
+- fixed-|m| magnetic directional smoothness
+
+当前网格：
+
+Gaussian：
+
+- 96
+- 128
+- 160
+
+Bessel：
+
+- 12
+- 16
+- 20
+
+Gaussian 配置中的 `basis_num = 0` 表示默认 **Gaussian 128**。
+
+当前实验不要使用 c2/c3/c4/c6 等相对命名。
+
+Gaussian 与 Bessel 的 basis 数量尺度不同，不要求使用相同绝对大小。
+
+除非用户明确要求，不把 Gaussian 32/64、Bessel 32/64 等历史或 supporting runs 加入当前主实验。
+
+---
+
+## short / long
+
+当前实验希望同一 basis 配置有对应 short / long。
+
+配对时保持：
+
+- material
+- dataset / split
+- backbone
+- optimizer
+- batch
+- blocks
+- seed
+- basis_type
+- basis_num
+
+一致，只改变训练 budget。
+
+已有 completed 或 RUNNING/PENDING 的对应任务不要重复提交。
+
+不要用不同 backbone 或其他历史模型替代缺失模型。
+
+---
+
+## directional smoothness
+
+正式方法见：
+
+`methods/directional_smoothness/CURRENT.md`
+
+当前正式指标是：
+
+**Directional Taylor Residual (DTR)**
+
+保持现有：
+
+- fixed-|m|
+- 4 个 validation structures
+- 2 个 tangent directions
+- signed perturbations
+- cubic Taylor fit
+- 完整 Hamiltonian
+
+除非用户明确要求，不修改科学定义。
+
+对于 Basis Size Comparison：
+
+只要训练完成且 checkpoint 可用，就计算 DTR。
+
+MAE gate：
+
+`MAE <= 1.20 * best comparable validation MAE`
+
+只用于后续 accuracy-smoothness 比较，不决定是否测 DTR。
+
+Radial / magnitude response 只作为诊断，不是当前科学主线。
+
+---
+
+## smoothness 存储
+
+smoothness evaluation 使用 streaming：
+
+对每个 structure：
+
+1. infer
+2. 立即计算统计量
+3. 保存小型结果
+4. 删除本 structure 新生成的可重复 inference 中间文件
+5. 处理下一个 structure
+
+不要先保存所有 structure 的 Hamiltonian 再统一统计。
+
+可以删除的仅限：
+
+本次 evaluation 新产生、已经统计完成、可由现有 checkpoint 和输入重新生成的临时 prediction/cache。
+
+不要借此删除历史结果、训练数据或模型。
+
+---
+
+## 文件职责
+
+- `methods/`：科学方法
+- `experiments/`：实验定义和科学结论
+- `code/`：当前实现
+- `runs/`：训练输出
+- `checkpoints/`：正式保存模型
+- `results/`：测评结果
+- `control/`：任务状态、提交记录、模型映射
+- `datasets/`：数据和 split 说明
+- `tmp/`：临时文件
+
+单模型结果：
+
+`results/<material>/<evaluation-method>/<run_id>/`
+
+汇总结果：
+
+`results/summaries/`
+
+科学结论：
+
+`experiments/<experiment>/results.md`
+
+不要把机器任务状态当成科学结论。
+
+---
 
 ## HANDOFF
 
-Update HANDOFF only when the user explicitly asks, such as "update HANDOFF" or
-"更新交接". Replace current information; keep history in experiment/results.md.
-Routine code changes and task completion do not authorize a HANDOFF update.
+`HANDOFF.md` 只在用户明确要求“更新 HANDOFF”或“更新交接”时修改。
 
-## Model Locations And Protection
+普通代码修改、训练提交或测评完成都不要自动更新。
 
-- New training outputs, including short reruns, must use
-  /share/lws/projects/xdeeph/runs/<material>/<run-id>/outputs/<timestamp>/model.
-- Official saved models use
-  /share/lws/projects/xdeeph/checkpoints/<material>/<run-id>/model.
-  IDs, paths and availability are in control/mappings/models.json, the model index.
-- Historical checkpoints in runs/<material>/runs, retries, runs/checkpoints-v3,
-  results, experiments and tmp stay protected in place. Do not reorganize them
-  during cleanup. Never put a new model's only checkpoint in evaluation or tmp.
-- Preserve params, paired states, train.toml, variables.json, splits, logs,
-  training history and source records together, including incomplete checkpoints.
-- Compatibility copies remain protected until their source identity and saved
-  official model are verified. The model index is the official model record;
-  compatibility mapping files refer to it.
+---
 
-Moving a model requires an independent copy, verification of every file/hash and
-successful model loading, then updated references. Preserve the source, training
-location and evidence. Do not rewrite fixed run plans or weaken recorded hash
-checks when a path changes. Never edit saved weights/configuration in place;
-runtime adjustments use independent working copies. Hardlinks are not independent
-backups and must not be overwritten.
+## 模型保护
 
-A complete checkpoint identity includes parameter epoch, paired training-state
-epoch, every checkpoint file, train.toml and variables.json. Use the recorded
-hash algorithm. Two matching compatibility copies do not prove agreement with
-the original record. A full hash mismatch does not alone prove parameters differ:
-configuration and metadata are included. State exactly what was checked.
+所有 checkpoint、params、states、`*.pytree`、train.toml、variables.json、dataset split 和训练记录都必须保护。
 
-## Cleanup
+正式模型位置：
 
-General intermediate-file cleanup never includes checkpoints or training evidence.
-Protect every listed checkpoint and every weight-like directory, even if absent
-from the index. Do not recursively delete outputs, source-compatible, runs, jobs
-or inputs containers. Do not delete files by .h5/.npz extension alone.
+`checkpoints/<material>/<run_id>/model`
 
-Before separately authorized cleanup, record exact paths and checkpoint protection
-checks in control/cleanup/. Missing inputs/checkpoints, unknown files and paths used
-by running or queued jobs are excluded. Preserve model index entries, recorded
-hashes and available referenced checkpoints. Stop if a protection check fails.
-Disk pressure does not authorize cleanup.
+训练输出：
 
-## Missing Originals
+`runs/<material>/<run_id>/outputs/`
 
-Unavailable original identities stay unavailable. Never substitute another run,
-fabricate history or retrain without authorization. Separately authorized retraining
-creates a new identity; it does not recover the missing original. HANDOFF and the
-model index document availability.
+模型索引：
 
-## GitHub
+`control/mappings/models.json`
 
-The mirror keeps projects/xdeeph paths and the README -> AGENTS -> HANDOFF reading
-order. Upload code, documents, public job records, small per-run scientific results
-and summary results. Weights, datasets, Hamiltonian matrix containers, prediction
-arrays, logs, credentials, caches, tmp and environments remain on the server.
-control/server-files/index.json describes server files; it does not verify models
-or replace scientific records. See control/github-sync/README.md and datasets/README.md.
-Historical result tables are evidence only; current commands use results/summaries.
+检查模型时优先使用：
+
+1. model index
+2. experiment/run 记录
+3. 明确的 checkpoint 路径
+
+不要因为路径字段缺失，就从整个项目根目录递归扫描模型。
+
+缺失原始 checkpoint 就标记 unavailable。
+
+未经授权：
+
+- 不替换
+- 不冒充
+- 不重新训练
+- 不改写历史身份
+
+---
+
+## 运行环境
+
+项目：
+
+`/share/lws/projects/xdeeph`
+
+Python：
+
+`/share/lws/environments/deeph/bin/python`
+
+DeepH：
+
+`/share/lws/environments/deeph/bin/deeph`
+
+不要自动退回旧 `/home/lws` 环境。
+
+GPU 任务通常使用：
+
+- partition: `gpu`
+- node: `qdd10nb24a10g1`
+- GPU: 1
+
+日志：
+
+`/share/lws/slurm/%x-%j.out`
+`/share/lws/slurm/%x-%j.err`
+
+提交前：
+
+1. 检查配置
+2. DeepH dry-run
+3. `sbatch --test-only`
+4. 正式提交
+
+---
+
+## Slurm 状态
+
+优先使用：
+
+- `squeue`
+- `sacct`
+- `scontrol`
+- Slurm stdout/stderr
+- `control/` 中的提交记录
+
+如果 accounting 不可用，任务不在 queue 只能标记为 `UNKNOWN`，不能直接判断为失败。
+
+---
+
+## 最重要的三条
+
+1. **能局部解决，就不要全局治理。**
+2. **不阻塞当前任务的问题，不要顺手修。**
+3. **dry-run / test-only 是检查，不是任务完成。**
