@@ -100,6 +100,7 @@ def submit_text(candidate: Candidate, target: Path) -> str:
 #SBATCH --output=/share/lws/slurm/%x-%j.out
 #SBATCH --error=/share/lws/slurm/%x-%j.err
 set -euo pipefail
+export XLA_FLAGS="${XLA_FLAGS:-} --xla_gpu_enable_command_buffer="
 export TMPDIR={ROOT / 'tmp'} TMP={ROOT / 'tmp'} TEMP={ROOT / 'tmp'}
 export XDG_CACHE_HOME={ROOT / 'tmp/cache'} MPLCONFIGDIR={ROOT / 'tmp/matplotlib'}
 export JAX_COMPILATION_CACHE_DIR={ROOT / 'tmp/jax'} PYTHONPYCACHEPREFIX={ROOT / 'tmp/pycache'}

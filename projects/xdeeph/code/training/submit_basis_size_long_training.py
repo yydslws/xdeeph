@@ -95,6 +95,7 @@ def submit_text(spec: Spec) -> str:
 #SBATCH --output=/share/lws/slurm/%x-%j.out
 #SBATCH --error=/share/lws/slurm/%x-%j.err
 set -euo pipefail
+export XLA_FLAGS="${XLA_FLAGS:-} --xla_gpu_enable_command_buffer="
 if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
 export TMPDIR={ROOT / 'tmp'} TMP={ROOT / 'tmp'} TEMP={ROOT / 'tmp'}
 export XDG_CACHE_HOME={ROOT / 'tmp/cache'} MPLCONFIGDIR={ROOT / 'tmp/matplotlib'}
