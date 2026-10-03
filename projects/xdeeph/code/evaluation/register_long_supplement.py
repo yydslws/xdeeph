@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import argparse
+import fcntl
 import json
 import os
 import re
@@ -17,6 +19,7 @@ ROOT = Path("/share/lws/projects/xdeeph")
 sys.path.insert(0, str(ROOT / "code"))
 from evaluation.v3_gated_evaluation import checkpoint_digest
 from evaluation.evaluate_all import log_metrics
+from common.paths import run_directory
 
 PYTHON = Path("/share/lws/environments/deeph/bin/python")
 REGISTRY = ROOT / "control/mappings/models.json"
@@ -44,11 +47,19 @@ def checkpoint_info(model: Path) -> tuple[int, str]:
     return epoch, checkpoint_digest(model, epoch)
 
 
-def register() -> dict[str, str]:
+def register(targets=None, stage="long") -> dict[str, str]:
+    REGISTRY.parent.mkdir(parents=True, exist_ok=True)
+    with REGISTRY.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _register(TARGETS if targets is None else targets, stage)
+
+
+def _register(targets, stage) -> dict[str, str]:
     registry = read(REGISTRY)
     registered = {}
-    for material, run_id, basis_type, basis_num in TARGETS:
-        run_dir = ROOT / "runs" / material / run_id
+    budget = 202000 if stage == "long" else 44000
+    for material, run_id, basis_type, basis_num in targets:
+        run_dir = run_directory(material, run_id, ROOT)
         models = sorted(run_dir.glob("outputs/*/model"), key=lambda path: path.stat().st_mtime_ns)
         if not models:
             raise RuntimeError(f"Training output is missing: {run_dir}")
@@ -59,10 +70,10 @@ def register() -> dict[str, str]:
             raise RuntimeError(f"Training is not complete: {model}")
         config = tomllib.loads((model / "train.toml").read_text())
         advanced = config["model"]["advanced"]
-        if (advanced.get("basis_type"), advanced.get("basis_num")) != (basis_type, basis_num):
+        if (advanced.get("basis_type", "gaussian"), advanced.get("basis_num", 0)) != (basis_type, basis_num):
             raise RuntimeError(f"Checkpoint basis mismatch: {model}")
-        if config["process"]["train"]["scheduler"].get("wcd_decay_steps") != 202000:
-            raise RuntimeError(f"Checkpoint long budget mismatch: {model}")
+        if config["process"]["train"]["scheduler"].get("wcd_decay_steps") != budget:
+            raise RuntimeError(f"Checkpoint {stage} budget mismatch: {model}")
         epoch, checkpoint_sha256 = checkpoint_info(model)
         timestamp = model.parent.name
         model_id = f"v3-{run_id}-{timestamp}"
@@ -72,8 +83,9 @@ def register() -> dict[str, str]:
             "model_id": model_id, "material": material, "source": "v3",
             "registration_campaign": "long-smoothness-supplement-20261002",
             "run_id": run_id, "model_path": str(model), "aliases": [str(model)],
-            "checkpoint_epoch": epoch, "stage": "long", "budget": 202000,
-            "basis_type": basis_type, "basis_num": basis_num, "absolute_basis_num": basis_num,
+            "checkpoint_epoch": epoch, "stage": stage, "budget": budget,
+            "basis_type": basis_type, "basis_num": basis_num,
+            "absolute_basis_num": 128 if basis_type == "gaussian" and basis_num == 0 else basis_num,
             "basis_num_status": "resolved", "checkpoint_sha256": checkpoint_sha256,
             "status": "verified", "mae_status": "available" if validation_mae is not None else "unavailable",
             "validation_mae": validation_mae, "test_mae": test_mae,
@@ -100,15 +112,17 @@ def register() -> dict[str, str]:
     temp = REGISTRY.with_suffix(".json.tmp")
     temp.write_text(json.dumps(registry, indent=2) + "\n")
     temp.replace(REGISTRY)
-    (CONTROL / "registration.json").write_text(json.dumps(registered, indent=2) + "\n")
+    record = CONTROL / "registrations" / f"{os.environ.get('SLURM_JOB_ID', 'manual')}.json"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps(registered, indent=2) + "\n")
     return registered
 
 
-def prepare_roots() -> dict[str, list[str]]:
+def prepare_roots(targets=None, stage="long") -> dict[str, list[str]]:
     roots: dict[str, list[str]] = {"CrI3": [], "NiBr2": []}
-    for material, run_id, _basis_type, _basis_num in TARGETS:
+    for material, run_id, _basis_type, _basis_num in (TARGETS if targets is None else targets):
         root = ROOT / "results" / material / "se-taylor-v1" / run_id
-        source = ROOT / "results" / material / "evaluations-v3" / "capacity-scan-20260929-long" / "manifest.json"
+        source = ROOT / "results" / material / "evaluations-v3" / ("capacity-scan-20260929" + ("-long" if stage == "long" else "")) / "manifest.json"
         if not source.is_file():
             raise RuntimeError(f"Missing long smoothness manifest: {source}")
         root.mkdir(parents=True, exist_ok=True)
@@ -121,24 +135,46 @@ def prepare_roots() -> dict[str, list[str]]:
     return roots
 
 
-def submit_scoring(roots: dict[str, list[str]]) -> dict[str, dict]:
+def submit_scoring(roots: dict[str, list[str]], stage="long") -> dict[str, dict]:
+    from evaluation import submit_basis_size_smoothness as smoothness
+    from evaluation.basis_size_metrics import formal_summary
     jobs = {}
-    env = os.environ.copy()
-    env.update({"SMOOTHNESS_NODELIST": "qdd10nb24a10g1", "SMOOTHNESS_SKIP_INDEX_REFRESH": "1"})
     for material, run_ids in roots.items():
         for run_id in run_ids:
             root = ROOT / "results" / material / "se-taylor-v1" / run_id
-            command = [str(PYTHON), str(ROOT / "code/evaluation/smoothness/share_smoothness.py"), "submit",
-                       material, run_id, "--root", str(root), "--category", "long-smoothness-supplement-20261002", "--long"]
-            subprocess.run(command, env=env, text=True, capture_output=True, check=True)
-            jobs[f"{material}/{run_id}"] = read(root / "pipeline-jobs.json")
-    (CONTROL / "scoring-submission.json").write_text(json.dumps(jobs, indent=2) + "\n")
+            if formal_summary(root, run_id):
+                jobs[f"{material}/{run_id}"] = {"state": "already-complete"}
+                continue
+            control = smoothness.configured_controller(root, material, stage)
+            control.create_expected(root, material, [run_id], "basis_capacity_scan", False, stage == "long")
+            options = root / "jobs" / run_id / "runtime-options.json"
+            if not options.exists():
+                smoothness.write_json(options, {"jit_cache_generation": 1})
+            script = smoothness.controller_script(root, material, run_id, stage, "start")
+            job = smoothness.checked_submit(root, script)
+            jobs[f"{material}/{run_id}"] = {"state": "stream-submitted", "start_controller": job}
+            smoothness.write_json(root / "pipeline-jobs.json", {run_id: jobs[f"{material}/{run_id}"]})
+    record = CONTROL / "scoring-submissions" / f"{os.environ.get('SLURM_JOB_ID', 'manual')}.json"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps(jobs, indent=2) + "\n")
     return jobs
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--material", choices=("CrI3", "NiBr2"))
+    parser.add_argument("--run-id")
+    parser.add_argument("--basis-type", choices=("gaussian", "bessel"))
+    parser.add_argument("--basis-num", type=int)
+    parser.add_argument("--stage", choices=("short", "long"), default="long")
+    args = parser.parse_args()
+    selected = [args.material, args.run_id, args.basis_type, args.basis_num]
+    if any(value is not None for value in selected) and any(value is None for value in selected):
+        parser.error("Single-model operation requires material, run-id, basis-type and basis-num")
+    overrides = read(CONTROL / "dependency-targets.json", {})
+    targets = [tuple(selected)] if args.material else overrides.get(os.environ.get("SLURM_JOB_ID"), TARGETS)
     CONTROL.mkdir(parents=True, exist_ok=True)
-    registered = register()
-    roots = prepare_roots()
-    jobs = submit_scoring(roots)
+    registered = register(targets, args.stage)
+    roots = prepare_roots(targets, args.stage)
+    jobs = submit_scoring(roots, args.stage)
     print(json.dumps({"registered": registered, "jobs": jobs}, indent=2))

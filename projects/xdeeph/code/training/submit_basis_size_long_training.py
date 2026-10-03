@@ -113,7 +113,7 @@ def checkpoint_dirs(spec: Spec) -> list[Path]:
     return sorted(spec.source.glob("outputs/*/model/params/best.pytree/epoch_*"))
 
 
-def validate(spec: Spec) -> None:
+def validate(spec: Spec, *, source_pending: bool = False) -> None:
     source = parse(spec.source / "config.toml")
     target = parse(spec.target / "config.toml")
     source_adv = source["model"]["advanced"]
@@ -144,7 +144,7 @@ def validate(spec: Spec) -> None:
     for key, value in source_scheduler.items():
         if key not in {"wcd_warmup_steps", "wcd_decay_steps"} and scheduler.get(key) != value:
             raise RuntimeError(f"Unexpected scheduler drift: {spec.target_id} {key}")
-    if not checkpoint_dirs(spec):
+    if not source_pending and not checkpoint_dirs(spec):
         raise RuntimeError(f"No source checkpoint found: {spec.source}")
     runtime = spec.source / "runtime.json"
     if not runtime.is_file():
@@ -155,7 +155,16 @@ def validate(spec: Spec) -> None:
             raise RuntimeError(f"Missing submit requirement {required}: {spec.target}")
 
 
-def prepare(spec: Spec) -> None:
+def prepare(spec: Spec, dependency: str | None = None) -> None:
+    if dependency:
+        if not re.fullmatch(r"afterok:\d+", dependency):
+            raise ValueError(f"Expected one afterok training dependency: {dependency}")
+        parent = subprocess.run(
+            ["scontrol", "show", "job", "-o", dependency.split(":")[1]],
+            check=True, text=True, capture_output=True,
+        ).stdout
+        if not re.search(r"JobState=(PENDING|RUNNING|CONFIGURING|COMPLETING|COMPLETED)\b", parent):
+            raise RuntimeError(f"Training dependency is not usable: {parent}")
     if not spec.source.is_dir():
         raise FileNotFoundError(spec.source)
     expected_config = config_text(spec)
@@ -173,12 +182,15 @@ def prepare(spec: Spec) -> None:
         script = spec.target / "submit.sh"
         script.write_text(expected_script, encoding="utf-8")
         script.chmod(0o755)
-    validate(spec)
+    validate(spec, source_pending=bool(dependency))
     dry_run = subprocess.run([str(DEEPh), "train", "--dry-run", str(spec.target / "config.toml")], text=True, capture_output=True)
     (spec.target / "logs" / "dry-run.log").write_text(dry_run.stdout + dry_run.stderr, encoding="utf-8")
     if dry_run.returncode:
         raise RuntimeError(f"DeepH dry-run failed for {spec.target_id}: {dry_run.stderr}")
-    subprocess.run(["sbatch", "--test-only", str(spec.target / "submit.sh")], cwd=spec.target, check=True, text=True)
+    command = ["sbatch", "--test-only"]
+    if dependency:
+        command.append(f"--dependency={dependency}")
+    subprocess.run(command + [str(spec.target / "submit.sh")], cwd=spec.target, check=True, text=True)
 
 
 def active_job(spec: Spec) -> str | None:
@@ -190,11 +202,14 @@ def active_job(spec: Spec) -> str | None:
     return None
 
 
-def submit(spec: Spec) -> str:
+def submit(spec: Spec, dependency: str | None = None) -> str:
     current = active_job(spec)
     if current:
         return f"reused-active:{current}"
-    result = subprocess.run(["sbatch", "--parsable", str(spec.target / "submit.sh")], cwd=spec.target, text=True, capture_output=True, check=True)
+    command = ["sbatch", "--parsable"]
+    if dependency:
+        command.append(f"--dependency={dependency}")
+    result = subprocess.run(command + [str(spec.target / "submit.sh")], cwd=spec.target, text=True, capture_output=True, check=True)
     job_id = result.stdout.strip().split(";", 1)[0]
     if not re.fullmatch(r"\d+", job_id):
         raise RuntimeError(f"Unexpected sbatch response: {result.stdout!r}")
@@ -208,6 +223,7 @@ def submit(spec: Spec) -> str:
         "runtime": json.loads((spec.target / "runtime.json").read_text(encoding="utf-8")),
         "checkpoint_source": [str(path) for path in checkpoint_dirs(spec)],
         "job_id": job_id,
+        "dependency": dependency,
         "status": "pending",
     }
     (spec.target / "submission.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
