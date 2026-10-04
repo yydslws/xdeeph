@@ -18,6 +18,7 @@ export PYTHONDONTWRITEBYTECODE=1
 export PYTHONUNBUFFERED=1
 export MPLBACKEND=Agg
 if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
+"$task_python" "$task_root/install-wheels.py"
 "$task_python" "$task_root/verify.py"
 b_status=0
 g_status=0
