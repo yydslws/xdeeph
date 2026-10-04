@@ -1,0 +1,32 @@
+{
+  "test": "B32",
+  "job_id": "15626",
+  "outcome": "algorithm_index_out_of_range",
+  "first_normal_loss": false,
+  "loss_line": null,
+  "traceback_last_30_lines": [
+    "E1005 03:24:42.712730 3974245 slow_operation_alarm.cc:73] ",
+    "********************************",
+    "[Compiling module jit__fn for GPU] Very slow compile? If you want to file a bug, run with envvar XLA_FLAGS=--xla_dump_to=/tmp/foo and attach the results.",
+    "********************************",
+    "E1005 03:25:44.653045 3973742 slow_operation_alarm.cc:140] The operation took 3m1.940426833s",
+    "",
+    "********************************",
+    "[Compiling module jit__fn for GPU] Very slow compile? If you want to file a bug, run with envvar XLA_FLAGS=--xla_dump_to=/tmp/foo and attach the results.",
+    "********************************",
+    "E1005 03:25:52.009340 3973742 trace_command_buffer_factory.cc:65] Failed to trace command buffer: INTERNAL: Algorithm index is out of range: 6 >= 2",
+    "=== Source Location Trace: === ",
+    "external/xla/xla/stream_executor/gpu/gpu_blas_lt.cc:328",
+    "external/xla/xla/stream_executor/gpu/gpu_blas_lt.cc:352",
+    "external/xla/xla/backends/gpu/runtime/gpublas_lt_matmul_thunk.cc:108",
+    "external/xla/xla/stream_executor/cuda/cuda_command_buffer.cc:696",
+    ""
+  ],
+  "deepx_logs": [
+    "/share/lws/projects/xdeeph/control/xlafix-20261005/smoke-B32/outputs/2026-10-05_03-14-58/deepx.log"
+  ],
+  "child_returncode": -15,
+  "config_sha256_before": "1793169b58e71bafbe484a65b5f65bbb1ecb3ad8dd06a7e1abf0ccfaf483d3f2",
+  "config_sha256_after": "1793169b58e71bafbe484a65b5f65bbb1ecb3ad8dd06a7e1abf0ccfaf483d3f2",
+  "XLA_FLAGS": null
+}
