@@ -1,0 +1,125 @@
+{
+  "sha": "169f767557dd6a9938c9d10dbe36593778f8b581",
+  "node_id": "C_kwDOHyx1PNoAKDE2OWY3Njc1NTdkZDZhOTkzOGM5ZDEwZGJlMzY1OTM3NzhmOGI1ODE",
+  "commit": {
+    "author": {
+      "name": "Pavel Emeliyanenko",
+      "email": "pavel.emeliyanenko@amd.com",
+      "date": "2026-09-30T12:09:33Z"
+    },
+    "committer": {
+      "name": "xla authors",
+      "email": "google-ml-automation@google.com",
+      "date": "2026-09-30T12:15:11Z"
+    },
+    "message": "PR #49603: [ROCM] bug-fixing matmul plan cache behaviour\n\nImported from GitHub PR https://github.com/openxla/xla/pull/49603\n\n📝 Summary of Changes\nFixing gpublaslt matmul plan cache thrashing behaviour under certain circumstances\n\n🎯 Justification\nIt could happen that two structurally equal GEMMS get different autotuner keys while sharing the same matmul plan.\nIn particular, this happened for these two dot ops:\n```\n.16  bf16[1,1,5120]    x bf16[5120,40,128]   lhs_contracting={2},   rhs_contracting={0}\n.25  bf16[1,1,40,128]  x bf16[40,128,5120]   lhs_contracting={2,3}, rhs_contracting={0,1}\n```\nDifferent ranks and contracting-dim counts ⇒ different fusion bodies ⇒ different\nfingerprints ⇒ two independent groups. But 40·128 = 5120, so once GemmRewriter\nabsorbs the reshapes into bitcasts both become\nbf16[5120,5120] x bf16[5120,1] -> bf16[5120,1], {1}/{0} — one **CanonicalGemmHlo**.\n\nThen, these two gemms can be autotuned to different algorithm indices, e.g.:\n- one with **selected_algorithm=0**\n- another with **selected_algorithm=N** (non-zero).\n\nThis leads to matmul plan cache thrashing since gpublaslt_matmul_thunk chooses max_algorithms=1 when selected_algorithm=0. This tiny optimization actually not worth it and can be dropped. Additionally, here we also relax caching requirement in gpu_blas_lt.cc to prevent such problems in the future.\n\n🚀 Kind of Contribution\n🐛 Bug Fix\nbased on the original commit fix https://github.com/ROCm/xla/commit/c57b05e07a2a16225fad03bf4800b1e0985581eb from @nurmukhametov\n\n🧪 Unit Tests:\nnew subtest of gpublas_lt_matmul_thunk_test.cc was added\nCopybara import of the project:\n\n--\na84f3bc8167016a27e07cd950bc7979f7b0859cd by Aleksei Nurmukhametov <anurmukh@amd.com>:\n\nfixing matmul plan cache behaviour\n\n--\n79d38ea87ddd2923ce3c899ddbe59900b3cdf836 by Pavel Emeliyanenko <pavel.emeliyanenko@amd.com>:\n\nfix clang tidy\n\nMerging this change closes #49603\n\nCOPYBARA_INTEGRATE_REVIEW=https://github.com/openxla/xla/pull/49603 from ROCm:pemeliya/gpublaslt-plan-cache-fix 79d38ea87ddd2923ce3c899ddbe59900b3cdf836\nPiperOrigin-RevId: 990918108",
+    "tree": {
+      "sha": "dc908c2c0df4e62408cea84b61b9df5f87b7d791",
+      "url": "https://api.github.com/repos/openxla/xla/git/trees/dc908c2c0df4e62408cea84b61b9df5f87b7d791"
+    },
+    "url": "https://api.github.com/repos/openxla/xla/git/commits/169f767557dd6a9938c9d10dbe36593778f8b581",
+    "comment_count": 0,
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  },
+  "url": "https://api.github.com/repos/openxla/xla/commits/169f767557dd6a9938c9d10dbe36593778f8b581",
+  "html_url": "https://github.com/openxla/xla/commit/169f767557dd6a9938c9d10dbe36593778f8b581",
+  "comments_url": "https://api.github.com/repos/openxla/xla/commits/169f767557dd6a9938c9d10dbe36593778f8b581/comments",
+  "author": {
+    "login": "pemeliya",
+    "id": 141146080,
+    "node_id": "U_kgDOCGm34A",
+    "avatar_url": "https://avatars.githubusercontent.com/u/141146080?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/pemeliya",
+    "html_url": "https://github.com/pemeliya",
+    "followers_url": "https://api.github.com/users/pemeliya/followers",
+    "following_url": "https://api.github.com/users/pemeliya/following{/other_user}",
+    "gists_url": "https://api.github.com/users/pemeliya/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/pemeliya/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/pemeliya/subscriptions",
+    "organizations_url": "https://api.github.com/users/pemeliya/orgs",
+    "repos_url": "https://api.github.com/users/pemeliya/repos",
+    "events_url": "https://api.github.com/users/pemeliya/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/pemeliya/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "committer": {
+    "login": "Google-ML-Automation",
+    "id": 169819687,
+    "node_id": "U_kgDOCh8-Jw",
+    "avatar_url": "https://avatars.githubusercontent.com/u/169819687?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/Google-ML-Automation",
+    "html_url": "https://github.com/Google-ML-Automation",
+    "followers_url": "https://api.github.com/users/Google-ML-Automation/followers",
+    "following_url": "https://api.github.com/users/Google-ML-Automation/following{/other_user}",
+    "gists_url": "https://api.github.com/users/Google-ML-Automation/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/Google-ML-Automation/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/Google-ML-Automation/subscriptions",
+    "organizations_url": "https://api.github.com/users/Google-ML-Automation/orgs",
+    "repos_url": "https://api.github.com/users/Google-ML-Automation/repos",
+    "events_url": "https://api.github.com/users/Google-ML-Automation/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/Google-ML-Automation/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "parents": [
+    {
+      "sha": "ef461a79be10b4a9344cc9b0676da4f01c0b6366",
+      "url": "https://api.github.com/repos/openxla/xla/commits/ef461a79be10b4a9344cc9b0676da4f01c0b6366",
+      "html_url": "https://github.com/openxla/xla/commit/ef461a79be10b4a9344cc9b0676da4f01c0b6366"
+    }
+  ],
+  "stats": {
+    "total": 141,
+    "additions": 111,
+    "deletions": 30
+  },
+  "files": [
+    {
+      "sha": "fe595caf450ca2ec1fee22602ded6b15ca88ae9a",
+      "filename": "xla/backends/gpu/runtime/gpublas_lt_matmul_thunk.cc",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 4,
+      "changes": 7,
+      "blob_url": "https://github.com/openxla/xla/blob/169f767557dd6a9938c9d10dbe36593778f8b581/xla%2Fbackends%2Fgpu%2Fruntime%2Fgpublas_lt_matmul_thunk.cc",
+      "raw_url": "https://github.com/openxla/xla/raw/169f767557dd6a9938c9d10dbe36593778f8b581/xla%2Fbackends%2Fgpu%2Fruntime%2Fgpublas_lt_matmul_thunk.cc",
+      "contents_url": "https://api.github.com/repos/openxla/xla/contents/xla%2Fbackends%2Fgpu%2Fruntime%2Fgpublas_lt_matmul_thunk.cc?ref=169f767557dd6a9938c9d10dbe36593778f8b581",
+      "patch": "@@ -147,11 +147,10 @@ CublasLtMatmulThunk::GetCachedMatmulPlan(const ExecuteParams& params) {\n                                          gemm_config_));\n     return std::move(plan);\n   };\n-  // If autotuning is disabled, there is no point on retrieving all\n-  // algorithms, it's enough to get the default one only.\n-  size_t num_algorithms = algorithm_idx_ == 0 ? 1 : GemmConfig::kNumAlgorithms;\n+  // Always request the full algorithm list: plans are shared across thunks by\n+  // canonical_hlo_, and a varying count would invalidate the cached list.\n   return blas_lt->GetOrCreateMatmulPlanWithAlgorithm(\n-      canonical_hlo_, create, algorithm_idx_, num_algorithms,\n+      canonical_hlo_, create, algorithm_idx_, GemmConfig::kNumAlgorithms,\n       autotune_workspace_size_);\n }\n "
+    },
+    {
+      "sha": "30a0d843cad90d5ea54c8fb38a07777d8d52e75b",
+      "filename": "xla/backends/gpu/runtime/gpublas_lt_matmul_thunk_test.cc",
+      "status": "modified",
+      "additions": 101,
+      "deletions": 23,
+      "changes": 124,
+      "blob_url": "https://github.com/openxla/xla/blob/169f767557dd6a9938c9d10dbe36593778f8b581/xla%2Fbackends%2Fgpu%2Fruntime%2Fgpublas_lt_matmul_thunk_test.cc",
+      "raw_url": "https://github.com/openxla/xla/raw/169f767557dd6a9938c9d10dbe36593778f8b581/xla%2Fbackends%2Fgpu%2Fruntime%2Fgpublas_lt_matmul_thunk_test.cc",
+      "contents_url": "https://api.github.com/repos/openxla/xla/contents/xla%2Fbackends%2Fgpu%2Fruntime%2Fgpublas_lt_matmul_thunk_test.cc?ref=169f767557dd6a9938c9d10dbe36593778f8b581",
+      "patch": "@@ -202,10 +202,10 @@ class GpuBlasLtThunkBuilder {\n \n void GpuBlasLtMatmulThunkTest::CreateExecuteThunksFromHLO(\n     se::StreamExecutor* executor, absl::string_view hlo_string) {\n-  TF_ASSERT_OK_AND_ASSIGN(auto module,\n-                          this->ParseAndReturnVerifiedModule(hlo_string));\n+  ASSERT_OK_AND_ASSIGN(auto module,\n+                       this->ParseAndReturnVerifiedModule(hlo_string));\n   GemmRewriterOptions options;\n-  TF_ASSERT_OK_AND_ASSIGN(\n+  ASSERT_OK_AND_ASSIGN(\n       bool changed,\n       RunHloPass(GemmRewriter(gpu_comp(executor),\n                               /*toolkit_version=*/se::SemanticVersion{12, 4, 0},\n@@ -217,7 +217,7 @@ void GpuBlasLtMatmulThunkTest::CreateExecuteThunksFromHLO(\n   std::vector<std::unique_ptr<CublasLtMatmulThunk>> gemm_thunks;\n   for (auto* instr : module->entry_computation()->instructions()) {\n     if (IsCublasLtMatmul(*instr)) {\n-      TF_ASSERT_OK_AND_ASSIGN(auto thunk, builder.CreateThunk(instr));\n+      ASSERT_OK_AND_ASSIGN(auto thunk, builder.CreateThunk(instr));\n       gemm_thunks.push_back(std::move(thunk));\n     }\n   }\n@@ -250,7 +250,7 @@ void GpuBlasLtMatmulThunkTest::CreateExecuteThunksFromHLO(\n                                  num_streams);\n     // use two different loops to make sure all threads start at the same time\n     for (auto& [s, _] : threads) {\n-      TF_ASSERT_OK_AND_ASSIGN(s, executor->CreateStream());\n+      ASSERT_OK_AND_ASSIGN(s, executor->CreateStream());\n     }\n     // some compilers complain about lambda capture of structured bindings\n     for (auto& info : threads) {\n@@ -353,9 +353,8 @@ ENTRY AddDotsFunc {\n   debug_opts.set_xla_gpu_autotune_level(1);\n   debug_opts.set_xla_gpu_enable_triton_gemm(false);\n \n-  TF_ASSERT_OK_AND_ASSIGN(\n-      std::unique_ptr<HloModule> module,\n-      ParseAndReturnVerifiedModule(simple_gemm_hlo, config));\n+  ASSERT_OK_AND_ASSIGN(std::unique_ptr<HloModule> module,\n+                       ParseAndReturnVerifiedModule(simple_gemm_hlo, config));\n   EXPECT_TRUE(RunAndCompare(std::move(module), ErrorSpec{1e-3, 1e-3}));\n   EXPECT_EQ(blas_lt->GetMatmulPlanCacheSize(), 1);\n }\n@@ -390,9 +389,8 @@ ENTRY AddRaggedDotsFunc {\n \n   debug_opts.set_xla_gpu_enable_triton_gemm(false);\n   debug_opts.set_xla_gpu_experimental_use_ragged_dot_grouped_gemm(true);\n-  TF_ASSERT_OK_AND_ASSIGN(\n-      std::unique_ptr<HloModule> grouped_module,\n-      ParseAndReturnVerifiedModule(grouped_gemm_hlo, config));\n+  ASSERT_OK_AND_ASSIGN(std::unique_ptr<HloModule> grouped_module,\n+                       ParseAndReturnVerifiedModule(grouped_gemm_hlo, config));\n   EXPECT_TRUE(RunAndCompare(std::move(grouped_module), ErrorSpec{1e-4, 1e-5}));\n   EXPECT_EQ(blas_lt->GetMatmulPlanCacheSize(), 1);\n }\n@@ -415,10 +413,18 @@ struct MockBlasLt : public se::gpu::BlasLt {\n };\n \n struct MockMatmulPlan : public se::gpu::BlasLt::MatmulPlan {\n+  // On a real backend GetAlgorithms is the solution heuristic, which is what\n+  // the plan caches; tests assert it does not re-run per call.\n+  mutable int get_algorithms_calls = 0;\n+\n   absl::StatusOr<std::vector<se::gpu::BlasLt::MatmulAlgorithm>> GetAlgorithms(\n       size_t max_algorithm_count, size_t max_workspace_size) const override {\n-    se::gpu::BlasLt::MatmulAlgorithm algo;\n-    return std::vector<se::gpu::BlasLt::MatmulAlgorithm>{algo};\n+    ++get_algorithms_calls;\n+    // Honor the requested count: SetCachedAlgorithm bounds-checks the algorithm\n+    // index against the returned list, and the monotone refetch rule relies on\n+    // a shorter request being a prefix of a longer one.\n+    return std::vector<se::gpu::BlasLt::MatmulAlgorithm>(\n+        std::max<size_t>(max_algorithm_count, 1));\n   }\n \n   absl::Status SetAlgorithm(const se::gpu::BlasLt::MatmulAlgorithm&) override {\n@@ -488,6 +494,78 @@ TEST_F(GpuBlasLtMatmulThunkTest, CacheUnitTest) {\n   EXPECT_TRUE(size.has_value() && static_cast<int>(*size <= mod));\n }\n \n+// Two structurally identical GEMMs canonicalize to the same plan cache key and\n+// share one MatmulPlan by design, but callers may request different algorithm\n+// counts for the same plan (e.g. 1 for index 0, GemmConfig::kNumAlgorithms\n+// otherwise). The cached algorithm list must therefore only ever grow, never be\n+// refetched because a caller asked for fewer than are already cached: otherwise\n+// the two GEMMs invalidate each other on every invocation and the solution\n+// heuristic runs per call instead of once.\n+TEST_F(GpuBlasLtMatmulThunkTest, StraddlingAlgorithmCountsDoNotRefetchPerCall) {\n+  MockBlasLt blas_lt;\n+  auto create_func = [&]() -> absl::StatusOr<se::gpu::BlasLt::MatmulPlanPtr> {\n+    return std::make_unique<MockMatmulPlan>();\n+  };\n+\n+  constexpr size_t kNumAlgorithms = 128;\n+  const std::string key = \"identical_gemm\";\n+  se::gpu::BlasLt::MatmulPlan* plan = nullptr;\n+\n+  for (int i = 0; i < 10; ++i) {\n+    ASSERT_OK_AND_ASSIGN(plan, blas_lt.GetOrCreateMatmulPlanWithAlgorithm(\n+                                   key, create_func, /*algorithm_idx=*/0,\n+                                   /*num_algorithms=*/1,\n+                                   /*max_workspace_size=*/0));\n+    ASSERT_OK_AND_ASSIGN(plan, blas_lt.GetOrCreateMatmulPlanWithAlgorithm(\n+                                   key, create_func, /*algorithm_idx=*/20,\n+                                   /*num_algorithms=*/kNumAlgorithms,\n+                                   /*max_workspace_size=*/0));\n+  }\n+\n+  // The entry stays shared -- keying on the algorithm index instead would give\n+  // the autotuner one plan per candidate.\n+  EXPECT_EQ(blas_lt.GetMatmulPlanCacheSize(), 1);\n+  // Exactly two heuristic runs for twenty lookups: the initial fetch of one\n+  // algorithm, then one growth to kNumAlgorithms. Every later request for a\n+  // single algorithm is served from the longer list. Before the fix this was\n+  // 20.\n+  EXPECT_EQ(static_cast<MockMatmulPlan*>(plan)->get_algorithms_calls, 2);\n+}\n+\n+// The workspace size is matched exactly rather than monotonically: it decides\n+// which algorithms are admissible at all, so a different budget can return a\n+// different list and the indices would not line up. That cannot thrash the way\n+// the algorithm count did, because the workspace is part of the plan cache key\n+// (it is the custom call's workspace tuple element, which CanonicalGemmHlo\n+// prints), so two GEMMs sharing a key always agree on it.\n+TEST_F(GpuBlasLtMatmulThunkTest, WorkspaceChangeRefetchesAlgorithms) {\n+  MockBlasLt blas_lt;\n+  auto create_func = [&]() -> absl::StatusOr<se::gpu::BlasLt::MatmulPlanPtr> {\n+    return std::make_unique<MockMatmulPlan>();\n+  };\n+\n+  const std::string key = \"identical_gemm\";\n+  se::gpu::BlasLt::MatmulPlan* plan = nullptr;\n+\n+  auto lookup = [&](size_t workspace) {\n+    auto result = blas_lt.GetOrCreateMatmulPlanWithAlgorithm(\n+        key, create_func, /*algorithm_idx=*/0, /*num_algorithms=*/1, workspace);\n+    if (result.ok()) {\n+      plan = *result;\n+    }\n+    return result.status();\n+  };\n+\n+  ASSERT_OK(lookup(0));\n+  ASSERT_OK(lookup(0));\n+  ASSERT_OK(lookup(79691776));\n+  ASSERT_OK(lookup(79691776));\n+\n+  EXPECT_EQ(blas_lt.GetMatmulPlanCacheSize(), 1);\n+  // One fetch per distinct workspace size, not one per lookup.\n+  EXPECT_EQ(static_cast<MockMatmulPlan*>(plan)->get_algorithms_calls, 2);\n+}\n+\n TEST_F(GpuBlasLtMatmulThunkTest, ThunkProtoSerialization) {\n   constexpr absl::string_view kCublasLtMatmulThunkProtoText = R\"pb(\n     gemm_config {\n@@ -562,7 +640,7 @@ TEST_F(GpuBlasLtMatmulThunkTest, ThunkProtoSerialization) {\n       BufferAllocation(/*index=*/5, /*size=*/161600, /*color=*/0),\n   };\n \n-  TF_ASSERT_OK_AND_ASSIGN(\n+  ASSERT_OK_AND_ASSIGN(\n       std::unique_ptr<Thunk> thunk,\n       CublasLtMatmulThunk::FromProto(thunk_info, proto, allocations));\n \n@@ -641,7 +719,7 @@ TEST_F(GpuBlasLtMatmulThunkTest, ThunkProtoSerializationGroupedMatmul) {\n       BufferAllocation(/*index=*/6, /*size=*/8, /*color=*/0),\n   };\n \n-  TF_ASSERT_OK_AND_ASSIGN(\n+  ASSERT_OK_AND_ASSIGN(\n       std::unique_ptr<Thunk> thunk,\n       CublasLtMatmulThunk::FromProto(thunk_info, proto, allocations));\n \n@@ -697,8 +775,8 @@ class CublasLtMatmulThunkCmdBufTest : public ::testing::Test {\n       GTEST_SKIP() << \"GPU graph tracing is not supported\";\n     }\n \n-    TF_ASSERT_OK_AND_ASSIGN(stream_, executor_->CreateStream());\n-    TF_ASSERT_OK_AND_ASSIGN(trace_stream_, executor_->CreateStream());\n+    ASSERT_OK_AND_ASSIGN(stream_, executor_->CreateStream());\n+    ASSERT_OK_AND_ASSIGN(trace_stream_, executor_->CreateStream());\n \n     // Allocate and initialize device buffers.\n     a_buf_ = executor_->AllocateArray<float>(2 * 4);\n@@ -730,7 +808,7 @@ class CublasLtMatmulThunkCmdBufTest : public ::testing::Test {\n         BufferAllocation::Slice(&alloc_workspace_, 0, kWorkspaceLength),\n         ShapeUtil::MakeShape(U8, {1024, 1024})};\n \n-    TF_ASSERT_OK_AND_ASSIGN(\n+    ASSERT_OK_AND_ASSIGN(\n         GemmConfig config,\n         GemmConfig::For(\n             ShapeUtil::MakeShape(PrimitiveType::F32, {2, 4}), {}, {1},\n@@ -797,10 +875,10 @@ TEST_F(CublasLtMatmulThunkCmdBufTest, RecordCommandBuffer) {\n   CommandStateManager state;\n   Command::RecordParams record_params = {state};\n \n-  TF_ASSERT_OK_AND_ASSIGN(\n+  ASSERT_OK_AND_ASSIGN(\n       auto command_buffer,\n       executor_->CreateCommandBuffer(se::CommandBuffer::Mode::kPrimary));\n-  TF_ASSERT_OK_AND_ASSIGN(\n+  ASSERT_OK_AND_ASSIGN(\n       const se::CommandBuffer::Command* cmd,\n       thunk_->Record(*params_, record_params,\n                      Command::RecordCreate{/*dependencies=*/{}},\n@@ -820,10 +898,10 @@ TEST_F(CublasLtMatmulThunkCmdBufTest, RecordCommandBufferUpdate) {\n   Command::RecordParams record_params = {state};\n \n   // First recording: RecordCreate.\n-  TF_ASSERT_OK_AND_ASSIGN(\n+  ASSERT_OK_AND_ASSIGN(\n       auto command_buffer,\n       executor_->CreateCommandBuffer(se::CommandBuffer::Mode::kPrimary));\n-  TF_ASSERT_OK_AND_ASSIGN(\n+  ASSERT_OK_AND_ASSIGN(\n       const se::CommandBuffer::Command* cmd,\n       thunk_->Record(*params_, record_params,\n                      Command::RecordCreate{/*dependencies=*/{}},\n@@ -842,7 +920,7 @@ TEST_F(CublasLtMatmulThunkCmdBufTest, RecordCommandBufferUpdate) {\n   ASSERT_OK(stream_->MemZero(&d_buf_, kDLength));\n \n   // Second recording: RecordUpdate with same buffers → cache hit, same cmd.\n-  TF_ASSERT_OK_AND_ASSIGN(\n+  ASSERT_OK_AND_ASSIGN(\n       const se::CommandBuffer::Command* updated_cmd,\n       thunk_->Record(*params_, record_params, Command::RecordUpdate{cmd},\n                      command_buffer.get()));"
+    },
+    {
+      "sha": "4f5a78762d1053b3e9556f1ed8b473801233d093",
+      "filename": "xla/stream_executor/gpu/gpu_blas_lt.cc",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 3,
+      "changes": 10,
+      "blob_url": "https://github.com/openxla/xla/blob/169f767557dd6a9938c9d10dbe36593778f8b581/xla%2Fstream_executor%2Fgpu%2Fgpu_blas_lt.cc",
+      "raw_url": "https://github.com/openxla/xla/raw/169f767557dd6a9938c9d10dbe36593778f8b581/xla%2Fstream_executor%2Fgpu%2Fgpu_blas_lt.cc",
+      "contents_url": "https://api.github.com/repos/openxla/xla/contents/xla%2Fstream_executor%2Fgpu%2Fgpu_blas_lt.cc?ref=169f767557dd6a9938c9d10dbe36593778f8b581",
+      "patch": "@@ -309,15 +309,19 @@ absl::Status BlasLt::MatmulPlan::SetCachedAlgorithm(size_t algorithm_idx,\n                                                     size_t max_algorithm_count,\n                                                     size_t max_workspace_size) {\n   bool cache_dirty = false;\n-  // We drop the cache even if max_algorithm_count < cached_algorithm_count_\n+  // We drop the cache if max_algorithm_count > cached_algorithm_count_\n   // or max_workspace_size < cached_workspace_size_ since the list of the\n   // algorithms may be different in these cases.\n   if (cached_algorithms_.empty() ||\n-      cached_algorithm_count_ != max_algorithm_count ||\n+      max_algorithm_count > cached_algorithm_count_ ||\n       cached_workspace_size_ != max_workspace_size) {\n     ABSL_ASSIGN_OR_RETURN(\n         cached_algorithms_,\n         GetAlgorithms(max_algorithm_count, max_workspace_size));\n+    // Store the *requested* count, not cached_algorithms_.size(): the backend\n+    // commonly returns fewer algorithms than asked for, and storing the short\n+    // size would make every subsequent request for the original count look like\n+    // a growth and refetch forever.\n     cached_algorithm_count_ = max_algorithm_count;\n     cached_workspace_size_ = max_workspace_size;\n     cache_dirty = true;\n@@ -327,7 +331,7 @@ absl::Status BlasLt::MatmulPlan::SetCachedAlgorithm(size_t algorithm_idx,\n     if (algorithm_idx >= cached_algorithms_.size()) {\n       return absl::InternalError(\n           absl::StrFormat(\"Algorithm index is out of range: %zu >= %zu\",\n-                          algorithm_idx, cached_algorithm_count_));\n+                          algorithm_idx, cached_algorithms_.size()));\n     }\n     cached_algorithm_idx_ = algorithm_idx;\n     return SetAlgorithm(cached_algorithms_[algorithm_idx]);"
+    }
+  ]
+}
