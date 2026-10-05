@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-05T06:20:16+00:00
+Last checked: 2026-10-05T06:25:16+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -10,17 +10,7 @@ No jobs.
 
 ## Pending
 
-| Job | Type | Material | Model / Run | State | Node |
-|---|---|---|---|---|---|
-| 15393 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15397 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15399 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15403 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15405 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15407 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15409 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15411 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15413 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+No jobs.
 
 ## Unknown / needs checking
 
@@ -37,16 +27,25 @@ No jobs.
 | 15241 | training | CrI3 | retrain-20261001-basis-gaussian-n64 | UNKNOWN |  |
 | 15243 | training | CrI3 | retrain-20261001-basis-gaussian-n96 | UNKNOWN |  |
 | 15313 | evaluation |  | all-trained-evaluation-20261001 | UNKNOWN |  |
+| 15393 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15397 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15399 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15403 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15405 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15407 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15409 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15411 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15413 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 
 ## Recently submitted
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 15413 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15411 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15409 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15407 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15405 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15403 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15399 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
-| 15397 | evaluation |  | basis-dependencies-20261003 | PENDING |  |
+| 15413 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15411 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15409 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15407 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15405 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15403 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15399 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
+| 15397 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
