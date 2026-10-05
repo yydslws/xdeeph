@@ -1,0 +1,27 @@
+#!/bin/bash
+#SBATCH --job-name=xDeepH-recovery-CrI3-G128-short
+#SBATCH --partition=gpu
+#SBATCH --nodelist=qdd10nb24a10g1
+#SBATCH --gres=gpu:1
+#SBATCH --account=deeph
+#SBATCH --qos=normal
+#SBATCH --time=50:00:00
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=48G
+#SBATCH --chdir=/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128
+#SBATCH --output=/share/lws/slurm/%x-%j.out
+#SBATCH --error=/share/lws/slurm/%x-%j.err
+#SBATCH --no-requeue
+set -euo pipefail
+export JAX_COMPILATION_CACHE_DIR=/share/lws/cache/jax-deeph-xlafix
+export XLA_FLAGS='--xla_gpu_enable_command_buffer= --xla_gpu_enable_cublaslt=false'
+export TMPDIR=/share/lws/projects/xdeeph/tmp/xlafix-recovery-CrI3-G128-short
+export TMP="$TMPDIR"
+export TEMP="$TMPDIR"
+export XDG_CACHE_HOME="$TMPDIR/cache"
+export MPLCONFIGDIR="$TMPDIR/matplotlib"
+export PYTHONPYCACHEPREFIX="$TMPDIR/pycache"
+export MPLBACKEND=Agg
+mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" "$MPLCONFIGDIR" "$PYTHONPYCACHEPREFIX" "$JAX_COMPILATION_CACHE_DIR"
+if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
+exec /share/lws/environments/deeph-xlafix/bin/deeph train "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/config.toml"

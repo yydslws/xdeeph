@@ -1,0 +1,24 @@
+#!/bin/bash
+#SBATCH --job-name=xDeepH-recovery-DTR-CrI3-G96-long
+#SBATCH --partition=gpu
+#SBATCH --nodelist=qdd10nb24a10g1
+#SBATCH --gres=gpu:1
+#SBATCH --account=deeph
+#SBATCH --qos=normal
+#SBATCH --time=02:00:00
+#SBATCH --chdir=/share/lws/projects/xdeeph/control/xlafix-20261005/recovery/dtr/CrI3-G96-long
+#SBATCH --output=/share/lws/slurm/%x-%j.out
+#SBATCH --error=/share/lws/slurm/%x-%j.err
+set -euo pipefail
+unset JAX_PLATFORMS JAX_PLATFORM_NAME
+export JAX_COMPILATION_CACHE_DIR=/share/lws/cache/jax-deeph-xlafix
+export XLA_FLAGS='--xla_gpu_enable_command_buffer= --xla_gpu_enable_cublaslt=false'
+export TMPDIR=/share/lws/projects/xdeeph/tmp/xlafix-recovery-dtr-CrI3-G96-long
+export TMP="$TMPDIR"
+export TEMP="$TMPDIR"
+export XDG_CACHE_HOME="$TMPDIR/cache"
+export MPLCONFIGDIR="$TMPDIR/matplotlib"
+export PYTHONPYCACHEPREFIX="$TMPDIR/pycache"
+mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" "$MPLCONFIGDIR" "$PYTHONPYCACHEPREFIX" "$JAX_COMPILATION_CACHE_DIR"
+if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
+exec /share/lws/environments/deeph-xlafix/bin/python /share/lws/projects/xdeeph/code/evaluation/register_long_supplement.py --material CrI3 --run-id capacity-scan-gaussian-n96-long --stage long --basis-type gaussian --basis-num 96
