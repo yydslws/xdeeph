@@ -13,6 +13,7 @@ set -euo pipefail
 unset JAX_PLATFORMS JAX_PLATFORM_NAME
 export JAX_COMPILATION_CACHE_DIR=/share/lws/cache/jax-deeph-xlafix
 export XLA_FLAGS='--xla_gpu_enable_command_buffer= --xla_gpu_enable_cublaslt=false'
+export PYTHONPATH="/share/lws/projects/xdeeph/tmp/smoke-g128-xlafix-20261005/runtime${PYTHONPATH:+:$PYTHONPATH}"
 export TMPDIR=/share/lws/projects/xdeeph/tmp/xlafix-recovery-dtr-NiBr2-B20-long
 export TMP="$TMPDIR"
 export TEMP="$TMPDIR"
