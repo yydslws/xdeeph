@@ -25,7 +25,7 @@
     "result_path": "",
     "smoothness_summary": {},
     "stability": {},
-    "status": "not_requested",
+    "status": "eligible_pending",
     "submission": "not_planned"
   },
   "display_name": "bessel-basis20",
@@ -36,13 +36,13 @@
       "unreliable_radial_points": null
     },
     "formal_metric": {
-      "details_path": "",
-      "directional_taylor_residual": null,
-      "directional_taylor_residual_mean": null,
-      "directional_taylor_residual_median": null,
-      "directional_taylor_residual_p90": null,
-      "directional_taylor_residual_worst": null,
-      "directional_taylor_residual_worst_structure": null,
+      "details_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-bessel-n20-long/metrics-detail.csv",
+      "directional_taylor_residual": 0.0002196547216,
+      "directional_taylor_residual_mean": 0.0002196547216,
+      "directional_taylor_residual_median": 0.00023085399085000002,
+      "directional_taylor_residual_p90": 0.000251760506,
+      "directional_taylor_residual_worst": 0.0002587503329,
+      "directional_taylor_residual_worst_structure": "294",
       "protocol_id": "se-taylor-v1",
       "result_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-bessel-n20-long/results.csv"
     },
@@ -60,14 +60,14 @@
       "spin_block": "unavailable",
       "status": "unavailable"
     },
-    "status": "metric_unavailable"
+    "status": "completed"
   },
   "experiment_id": "nibr2-capacity-scan-20260929",
   "experiment_type": "basis_capacity_scan",
   "learning_rate": 0.00025,
   "material": "NiBr2",
   "num_blocks": 3,
-  "pareto_status": "metric_unavailable",
+  "pareto_status": "pareto",
   "run_id": "capacity-scan-bessel-n20-long",
   "run_type": "long",
   "schema_version": "xdeeph-lifecycle-v1",
@@ -75,25 +75,35 @@
   "source": {
     "evaluation": "",
     "index": "/share/lws/projects/xdeeph/experiments/basis-size-comparison-20260929/manifest.json",
-    "migrated_at": "2026-10-06T08:55:49.563178+00:00"
+    "migrated_at": "2026-10-06T11:07:19.124387+00:00"
   },
   "source_run": "capacity-scan-bessel-n20",
   "stage": "long",
   "training": {
     "best_step": "",
-    "checkpoint_path": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n20-long/outputs",
+    "checkpoint_identity": "NiBr2/v3-capacity-scan-bessel-n20-long-2026-10-06_04-41-29",
+    "checkpoint_path": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n20-long/outputs/2026-10-06_04-41-29/model",
     "config_path": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n20-long/config.toml",
     "indexed_status": "",
     "job_id": "",
-    "status": "checkpoint"
+    "status": "completed"
   },
   "validation": {
-    "accuracy_gate": null,
-    "accuracy_gate_pass": null,
-    "best_material_mae": null,
-    "gate_threshold": null,
-    "mae": 3.084216e-05,
+    "accuracy_gate": {
+      "best_mae": 2.96759e-05,
+      "factor": 1.2,
+      "scope": {
+        "budget": 202000.0,
+        "material": "NiBr2",
+        "stage": "long"
+      },
+      "threshold": 3.561108e-05
+    },
+    "accuracy_gate_pass": true,
+    "best_material_mae": 2.96759e-05,
+    "gate_threshold": 3.561108e-05,
+    "mae": 2.96759e-05,
     "test_loss": null,
-    "test_mae": null
+    "test_mae": 2.922487e-05
   }
 }
