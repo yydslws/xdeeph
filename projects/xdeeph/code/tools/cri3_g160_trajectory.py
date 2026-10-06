@@ -3,12 +3,14 @@
 
 import argparse
 import csv
+import fcntl
 import json
 import math
 import os
 import re
 import subprocess
 import sys
+import time
 import tomllib
 from pathlib import Path
 from statistics import mean
@@ -24,6 +26,8 @@ SOURCE = ROOT / "results/CrI3/se-taylor-v1" / FORMAL_ID
 OUT = ROOT / "results/summaries/basis-size-comparison/cri3-g160-trajectory"
 PYTHON = Path("/share/lws/environments/deeph-xlafix/bin/python")
 DEEPh = PYTHON.parent / "deeph"
+EXECUTION = RUN / "outputs/2026-10-06_21-47-21"
+TRAINING_JOB = "16189"
 
 
 def write_json(path, value):
@@ -69,6 +73,26 @@ def checkpoint_step(directory):
     if not counters or len(set(counters.values())) != 1:
         raise RuntimeError(f"Ambiguous optimizer step counters: {counters}")
     return {"step": next(iter(counters.values())), "counters": counters}
+
+
+def checkpoint_ready(model, mode, epoch):
+    for kind in ("params", "states"):
+        directory = model / kind / f"{mode}.pytree" / f"epoch_{epoch}"
+        try:
+            metadata = json.loads((directory / "_CHECKPOINT_METADATA").read_text())
+        except (OSError, json.JSONDecodeError):
+            return False
+        if not metadata.get("commit_timestamp_nsecs") or not (directory / "default/_METADATA").is_file():
+            return False
+    return True
+
+
+def attach_step(point):
+    state = Path(point["model_path"]) / "states" / f"{point['mode']}.pytree" / f"epoch_{point['epoch']}" / "default"
+    result = subprocess.run([str(PYTHON), str(Path(__file__).resolve()), "step", str(state)],
+                            env={**os.environ, "JAX_PLATFORMS": "cpu"}, capture_output=True, text=True, check=True)
+    point.update(json.loads(result.stdout.strip().splitlines()[-1]))
+    return point
 
 
 def configuration_check():
@@ -117,7 +141,7 @@ def checkpoint_inventory(execution):
         params = model / "params" / f"{mode}.pytree"
         for path in params.glob("epoch_*"):
             match = re.fullmatch(r"epoch_(\d+)", path.name)
-            if match and (model / "states" / f"{mode}.pytree" / path.name / "default/_METADATA").is_file():
+            if match and checkpoint_ready(model, mode, int(match[1])):
                 epoch = int(match[1])
                 saved.append({"epoch": epoch, "mode": mode, "validation_mae": history[epoch]})
     periodic = sorted((p for p in saved if p["mode"] == "latest"), key=lambda p: p["epoch"])
@@ -129,12 +153,8 @@ def checkpoint_inventory(execution):
     selected.append(next((p for p in final if p["mode"] == "latest"), final[0] if final else periodic[-1]))
     assert len({p["epoch"] for p in selected}) == 5
     for point in selected:
-        state = model / "states" / f"{point['mode']}.pytree" / f"epoch_{point['epoch']}" / "default"
-        env = {**os.environ, "JAX_PLATFORMS": "cpu"}
-        result = subprocess.run([str(PYTHON), str(Path(__file__).resolve()), "step", str(state)],
-                                env=env, capture_output=True, text=True, check=True)
-        point.update(json.loads(result.stdout.strip().splitlines()[-1]))
         point.update(model_path=str(model), execution=str(execution))
+        attach_step(point)
     assert all(b["step"] > a["step"] for a, b in zip(selected, selected[1:]))
     write_json(OUT / "checkpoint-inventory.json", {"saved": saved, "selected": selected,
                "last_logged_epoch": max(history), "last_selected_is_final": selected[-1]["epoch"] == max(history)})
@@ -322,9 +342,120 @@ def summarize(summaries, details):
     (OUT / "results.md").write_text("\n".join(lines) + "\n")
 
 
+def worker_root(epoch):
+    return OUT / "checkpoints" / f"cri3-g160-trajectory-epoch-{epoch}"
+
+
+def check_protected():
+    protected = json.loads((OUT / "protected-hashes.json").read_text())
+    assert protected_hashes() == protected, "Existing formal result or method changed since preparation"
+
+
+def evaluate_worker(path):
+    assert path.resolve().is_relative_to(OUT / "points")
+    point = json.loads(path.read_text())
+    assert Path(point["execution"]) == EXECUTION
+    assert Path(point["model_path"]) == EXECUTION / "model"
+    assert checkpoint_ready(EXECUTION / "model", point["mode"], point["epoch"])
+    root = worker_root(point["epoch"])
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / "worker.lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            check_protected()
+            write_json(root / "worker-status.json", {"status": "running"})
+            summary, rows = evaluate_point(point)
+            score.atomic_csv(root / "trajectory-details.csv", list(rows[0]), rows)
+            check_protected()
+            write_json(root / "worker-status.json", {"status": "complete"})
+        except Exception as error:
+            write_json(root / "worker-status.json", {"status": "failed", "error": str(error)})
+            raise
+
+
+def controller():
+    """Reserve no GPU while waiting; launch only committed immutable checkpoints."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    with (OUT / "controller.lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return control_loop()
+
+
+def control_loop():
+    check_protected()
+    jobs_path = OUT / "parallel-jobs.json"
+    jobs = json.loads(jobs_path.read_text()) if jobs_path.exists() else {}
+    points = None
+    while True:
+        log = (EXECUTION / "deepx.log").read_text()
+        history = {int(e): float(v) for e, v in re.findall(r"Epoch\s+(\d+).*?Val-Loss\s+([0-9.eE+-]+)", log)}
+        completed_training = bool(re.search(r"\[test\] Use-Best-Epoch", log))
+        if completed_training and points is None:
+            points = checkpoint_inventory(EXECUTION)
+        candidates = points if points else [
+            {"epoch": epoch, "mode": "latest", "validation_mae": history[epoch],
+             "model_path": str(EXECUTION / "model"), "execution": str(EXECUTION)}
+            for epoch in (67, 134, 201, 268) if epoch in history
+            and checkpoint_ready(EXECUTION / "model", "latest", epoch)]
+        active = 0
+        for epoch, job in jobs.items():
+            status_path = worker_root(int(epoch)) / "worker-status.json"
+            status = json.loads(status_path.read_text()) if status_path.exists() else {}
+            if status.get("status") == "failed":
+                raise RuntimeError(f"Checkpoint {epoch} evaluation failed: {status.get('error')}")
+            if status.get("status") != "complete":
+                response = subprocess.run(["scontrol", "show", "job", job["job_id"]], capture_output=True, text=True)
+                match = re.search(r"JobState=(\S+)", response.stdout)
+                if response.returncode or not match or match[1] not in {"RUNNING", "PENDING", "CONFIGURING", "COMPLETING"}:
+                    raise RuntimeError(f"Checkpoint {epoch} job exited without complete output: {response.stdout} {response.stderr}")
+                active += 1
+        for point in candidates:
+            key = str(point["epoch"])
+            if key in jobs or active >= 2:
+                continue
+            old_split = RUN.parent / FORMAL_ID / "outputs/2026-09-30_11-54-00/dataset_split.json"
+            assert file_sha256(EXECUTION / "dataset_split.json") == file_sha256(old_split)
+            if "step" not in point:
+                attach_step(point)
+            path = OUT / "points" / f"epoch-{key}.json"
+            write_json(path, point)
+            command = ["sbatch", "--job-name", f"xDeepH-traj-G160-e{key}", str(RUN / "evaluate-point.sh"), str(path)]
+            subprocess.run(["sbatch", "--test-only", *command[1:]], check=True, capture_output=True, text=True)
+            result = subprocess.run(["sbatch", "--parsable", *command[1:]], check=True, capture_output=True, text=True)
+            job_id = result.stdout.strip().split(";", 1)[0]
+            assert job_id.isdigit()
+            jobs[key] = {"job_id": job_id, "point_path": str(path)}
+            write_json(jobs_path, jobs)
+            active += 1
+            print(f"Checkpoint epoch {key}, step {point['step']}: evaluation job {job_id}", flush=True)
+        if points and all((worker_root(p["epoch"]) / "worker-status.json").is_file() and
+                          json.loads((worker_root(p["epoch"]) / "worker-status.json").read_text()).get("status") == "complete"
+                          for p in points):
+            summaries = [json.loads((worker_root(p["epoch"]) / "checkpoint.json").read_text())["summary"] for p in points]
+            details = [row for p in points for row in read_csv(worker_root(p["epoch"]) / "trajectory-details.csv")]
+            for row in details:
+                for key in ("step", "epoch"):
+                    row[key] = int(row[key])
+                for key in ("validation_mae", "R", "S", "DTR", "zero_repeat", "SNR"):
+                    row[key] = float(row[key])
+            summarize(summaries, details)
+            check_protected()
+            write_json(OUT / "status.json", {"status": "complete", "execution": str(EXECUTION), "checkpoints": 5,
+                       "parallel_evaluation_jobs": jobs})
+            return
+        if not completed_training:
+            result = subprocess.run(["scontrol", "show", "job", TRAINING_JOB], capture_output=True, text=True)
+            if result.returncode or not re.search(r"JobState=(RUNNING|PENDING|CONFIGURING|COMPLETING)\b", result.stdout):
+                raise RuntimeError("Training ended without its completed test record; partial evaluations are preserved")
+        write_json(OUT / "status.json", {"status": "training_and_evaluation_overlap", "training_job_id": TRAINING_JOB,
+                   "last_logged_epoch": max(history) if history else 0, "evaluation_jobs": jobs,
+                   "active_evaluation_jobs": active, "max_parallel_evaluations": 2})
+        time.sleep(45)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("preflight", "run", "step"))
+    parser.add_argument("command", choices=("preflight", "run", "step", "point", "controller"))
     parser.add_argument("path", nargs="?")
     args = parser.parse_args()
     if args.command == "step":
@@ -332,6 +463,12 @@ def main():
         return
     configuration_check()
     prepare_manifest(None)
+    if args.command == "controller":
+        controller()
+        return
+    if args.command == "point":
+        evaluate_worker(Path(args.path))
+        return
     if args.command == "preflight":
         snapshot = OUT / "protected-hashes.json"
         if not snapshot.exists():
@@ -367,6 +504,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        if len(sys.argv) > 1 and sys.argv[1] == "run":
+        if len(sys.argv) > 1 and sys.argv[1] in {"run", "controller"}:
             write_json(OUT / "status.json", {"status": "failed", "error": str(error)})
         raise

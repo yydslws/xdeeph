@@ -1,9 +1,15 @@
 # CrI3 Gaussian 160 training trajectory
 
 Training job 16189 reruns only the formal CrI3 Gaussian 160 long configuration.
-Evaluation job 16191 is queued with dependency `afterok:16189` and will measure
-five checkpoints from this execution using the existing streaming se-taylor-v1
-scorer. No measurements or scientific trajectory conclusions exist yet.
+CPU controller job 16194 watches this execution without reserving a GPU.
+When both params and states are committed, it submits that checkpoint to an
+independent GPU worker using the existing streaming se-taylor-v1 scorer.
+At most two checkpoint evaluations run concurrently, overlapping with training.
+The first four periodic checkpoints are evaluated as they become available;
+the fifth is selected at training completion. Five points are combined by
+the controller after their independent outputs have completed. The previous
+serial evaluation job 16191 was cancelled before execution.
+No measurements or scientific trajectory conclusions exist yet.
 
 Dataset graph and dataset split are unchanged. The inputs directory links to
 the original graph while isolating this run's native compilation cache.
@@ -24,6 +30,7 @@ After successful training and evaluation, this directory will contain:
   zero-repeat and SNR means.
 - `structure-direction-details.csv`: the eight tangent points per checkpoint.
 - `checkpoint-inventory.json`: saved and selected checkpoint identities.
+- `parallel-jobs.json`: independent evaluation jobs and checkpoint descriptors.
 - `transitions.json`: observed changes and eight-direction support.
 - `trajectory.png` and `trajectory.pdf`: one figure with MAE, R/DTR and
   S/zero-repeat curves.
