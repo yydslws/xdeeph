@@ -2,7 +2,6 @@
 """Evaluate only the isolated CrI3 G160 run using the existing streaming scorer."""
 
 import argparse
-import copy
 import csv
 import json
 import math
@@ -34,6 +33,19 @@ def write_json(path, value):
 def read_csv(path):
     with path.open(newline="") as handle:
         return list(csv.DictReader(handle))
+
+
+def protected_hashes():
+    summary = ROOT / "results/summaries/basis-size-comparison"
+    paths = [ROOT / "HANDOFF.md", SOURCE / "manifest.json", ROOT / "code/evaluation/smoothness/metrics.py",
+             ROOT / "code/evaluation/smoothness/score.py"]
+    for material in ("CrI3", "NiBr2"):
+        table = summary / f"{material}.csv"
+        paths.append(table)
+        for row in read_csv(table):
+            directory = Path(row["result_path"]).parent
+            paths.extend(directory / name for name in ("results.csv", "metrics-detail.csv", "manifest.json"))
+    return {str(path): file_sha256(path) for path in paths}
 
 
 def checkpoint_step(directory):
@@ -153,6 +165,11 @@ def inference_config(root, manifest, point, sid, profile, model_id):
 def evaluate_point(point):
     model_id = f"cri3-g160-trajectory-epoch-{point['epoch']}"
     root = OUT / "checkpoints" / model_id
+    checkpoint_files = [path for kind in ("params", "states")
+                        for path in (Path(point["model_path"]) / kind / f"{point['mode']}.pytree" /
+                                     f"epoch_{point['epoch']}").rglob("*") if path.is_file()]
+    checkpoint_hashes = {str(path): file_sha256(path) for path in checkpoint_files}
+    assert checkpoint_hashes, "Missing checkpoint payload"
     manifest = prepare_manifest(root)
     os.environ["SMOOTHNESS_EVALUATION_ROOT"] = str(root)
     os.environ["SMOOTHNESS_SKIP_ACCURACY_GATE"] = "1"
@@ -208,7 +225,9 @@ def evaluate_point(point):
                "metric_version": "se-taylor-v1", "directions": 8}
     summary.update({k: mean(r[k] for r in details) for k in ("R", "S", "DTR", "zero_repeat", "SNR")})
     assert math.isclose(summary["DTR"], float(result["se_tangent"]), rel_tol=2e-9)
+    assert checkpoint_hashes == {str(path): file_sha256(path) for path in checkpoint_files}
     write_json(root / "checkpoint.json", {**point, "summary": summary})
+    write_json(root / "checkpoint-hashes.json", checkpoint_hashes)
     return summary, details
 
 
@@ -252,6 +271,55 @@ def summarize(summaries, details):
             **{f"{k}_increasing_directions": sum(r[k] > earlier[r["structure_id"], r["direction"]][k] for r in later)
                for k in ("R", "DTR", "S", "zero_repeat")}})
     write_json(OUT / "transitions.json", transitions)
+    decreases = sum(b["validation_mae"] < a["validation_mae"] for a, b in zip(summaries, summaries[1:]))
+    minimum = min(range(len(summaries)), key=lambda i: summaries[i]["R"])
+    reversal = (0 < minimum < len(summaries) - 1 and
+                summaries[minimum]["R"] < summaries[0]["R"] and
+                summaries[-1]["R"] > summaries[minimum]["R"])
+    lines = ["# CrI3 Gaussian 160: one-run training trajectory", "",
+             "Five measured checkpoints from one independently rerun long-budget execution. "
+             "se-taylor-v1, eight-point arithmetic aggregation, fixed-|m| geometry and full Hamiltonian are unchanged. "
+             "Validation MAE comes from the exact retained epoch, not the best MAE of the whole run. "
+             "No accuracy gate filters checkpoint measurement.", "",
+             "The configured long scheduler budget is 202000; horizontal-axis steps are actual optimizer counters. "
+             "The original run also stopped before exactly 202000 updates under its unchanged stopping policy. "
+             "checkpoint-inventory.json records whether the last selected checkpoint is the final logged epoch.", "",
+             "| Step | Epoch | MAE | R mean | S mean | DTR mean | Zero-repeat mean |", "|---:|---:|---:|---:|---:|---:|---:|"]
+    for row in summaries:
+        lines.append(f"| {row['step']} | {row['epoch']} | {row['validation_mae']:.6e} | {row['R']:.6e} | "
+                     f"{row['S']:.6e} | {row['DTR']:.6e} | {row['zero_repeat']:.6e} |")
+    lines += ["", f"MAE decreases in {decreases}/4 measured checkpoint intervals. "
+              "This does not establish monotonic behavior between sampled checkpoints.", "",
+              (f"The sampled R curve falls to its minimum at step {summaries[minimum]['step']} "
+               "and ends higher: a sampled residual reversal is observed." if reversal else
+               "The five sampled R points do not demonstrate a fall followed by a late rise."), "",
+              "| Interval | MAE change | R change | S change | DTR change | Zero-repeat change | R increases | DTR increases |",
+              "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for row in transitions:
+        def percent(key):
+            v = row[f"{key}_relative_change"]
+            return f"{v:+.2%}" if v is not None else "undefined (zero baseline)"
+        lines.append(f"| {row['from_step']} to {row['to_step']} | {percent('validation_mae')} | {percent('R')} | "
+                     f"{percent('S')} | {percent('DTR')} | {percent('zero_repeat')} | "
+                     f"{row['R_increasing_directions']}/8 | {row['DTR_increasing_directions']}/8 |")
+    discordant = [r for r in transitions if r["MAE_decreases_DTR_increases"]]
+    lines += ["", f"MAE falls while DTR rises in {len(discordant)}/4 sampled intervals. "
+              "The table specifies the interval bounds and the eight-direction support; onset cannot be localized more finely.", "",
+              "Zero-repeat is the maximum repeat difference norm per structure, shared by its two tangent directions. "
+              "It is four independent structure diagnostics, not eight independent repeats. "
+              "It is never subtracted from R or used to modify DTR.", ""]
+    ratios = [r["R"] / r["zero_repeat"] for r in details if r["zero_repeat"] > 0]
+    if ratios:
+        lines.append(f"Across measured structure/direction points, R/zero-repeat ranges from {min(ratios):.3f} to {max(ratios):.3f}. "
+                     "The raw tables and diagnostic curve permit direct comparison of changes; these five checkpoints alone "
+                     "cannot exclude all numerical contributions or establish physical high-order directional nonlinearity.")
+    else:
+        lines.append("All reported zero-repeat norms are zero. Identical-input repeats alone cannot bound numerical errors "
+                     "on different perturbed inputs or prove physical nonlinearity.")
+    lines += ["", "This experiment measures one seed and four structures for G160 only. "
+              "Residual growth and any sampled reversal are descriptive observations. "
+              "No claim about other basis sizes, a universal training law or physical nonlinearity is made."]
+    (OUT / "results.md").write_text("\n".join(lines) + "\n")
 
 
 def main():
@@ -265,10 +333,22 @@ def main():
     configuration_check()
     prepare_manifest(None)
     if args.command == "preflight":
+        snapshot = OUT / "protected-hashes.json"
+        if not snapshot.exists():
+            write_json(snapshot, protected_hashes())
+        manifest = prepare_manifest(OUT / "preflight")
+        point = {"model_path": str(ROOT / "checkpoints/CrI3" / FORMAL_ID / "model"),
+                 "mode": "latest", "epoch": 67}
+        for profile in ("zero", "perturbations"):
+            path = inference_config(OUT / "preflight", manifest, point,
+                                    str(manifest["structures"][0]["structure_id"]), profile, "dry-run-only")
+            subprocess.run([str(DEEPh), "infer", "--dry-run", str(path)], check=True)
         print("CrI3 G160 configuration and formal input hashes verified")
         return
     execution = Path(args.path).resolve()
     assert execution.parent == RUN / "outputs", "Only this isolated training execution is allowed"
+    protected = json.loads((OUT / "protected-hashes.json").read_text())
+    assert protected_hashes() == protected, "Existing formal result or method changed since preparation"
     points = checkpoint_inventory(execution)
     summaries, details = [], []
     for point in points:
@@ -279,8 +359,14 @@ def main():
         score.atomic_csv(OUT / "checkpoint-summary.csv", list(summaries[0]), summaries)
         score.atomic_csv(OUT / "structure-direction-details.csv", list(details[0]), details)
     summarize(summaries, details)
+    assert protected_hashes() == protected, "Existing formal result or method changed during evaluation"
     write_json(OUT / "status.json", {"status": "complete", "checkpoints": len(points), "execution": str(execution)})
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        if len(sys.argv) > 1 and sys.argv[1] == "run":
+            write_json(OUT / "status.json", {"status": "failed", "error": str(error)})
+        raise
