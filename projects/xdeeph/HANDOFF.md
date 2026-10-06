@@ -22,19 +22,20 @@ validation MAE、DTR、`status=done`、`metric_version=se-taylor-v1`。
 正式 Directional Taylor Residual 为 4 个 validation structures × 2 个 tangent
 directions 的 8 个 residual 算术平均。主线只使用 fixed-|m| 方向响应。
 
-Gate：`MAE <= 1.20 * best comparable MAE`，严格按 material × stage × budget
-在当前 6 个候选内重算。仅 gate pass 候选参加 Pareto；两个 objective 为 validation
-MAE 和 DTR mean，均越低越好。历史 sweep 不进入当前 24 点排名。
+全部配置都测 DTR，不按 MAE 筛选，不设置 MAE gate。
+Pareto 严格按 material × stage × budget 在当前全部 6 个已完成候选内计算；
+两个 objective 为 validation MAE 和 DTR mean，均越低越好。
+历史 sweep 不进入当前 24 点排名。
 
-| 组 | Best MAE | Gate threshold | Pareto |
+| 组 | Best MAE | 参与比较配置数 | Pareto |
 |---|---:|---:|---|
-| CrI3 short | 8.049959e-5 | 9.6599508e-5 | G96、G160 |
-| CrI3 long | 4.743669e-5 | 5.6924028e-5 | G160、B12 |
-| NiBr2 short | 5.942060e-5 | 7.130472e-5 | G96、G128 |
-| NiBr2 long | 2.967590e-5 | 3.561108e-5 | B20 |
+| CrI3 short | 8.049959e-5 | 6 | G96、G160 |
+| CrI3 long | 4.743669e-5 | 6 | G160、B12 |
+| NiBr2 short | 5.942060e-5 | 6 | G96、G128 |
+| NiBr2 long | 2.967590e-5 | 6 | B20 |
 
-G = Gaussian，B = Bessel。NiBr2 short 三个 Bessel 候选均 gate failed；
-其他候选均 pass。正式 G128 使用已完成的
+G = Gaussian，B = Bessel。NiBr2 short 三个 Bessel 候选均已测 DTR 并参与 Pareto，
+均被 G128 同时在 MAE 和 DTR 上支配。正式 G128 使用已完成的
 `retrain-20261002-basis-gaussian-default128` short/long 配对。
 
 训练已稳定使用 patched `deeph-xlafix` + per-run isolated JAX cache。

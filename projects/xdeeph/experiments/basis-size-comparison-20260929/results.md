@@ -22,22 +22,22 @@ sweeps and nested older `gated-20261001` evaluations are excluded.
 The primary response is fixed-|m| magnetic direction response. Formal DTR is the
 arithmetic mean of eight residuals (four validation structures, two tangent
 directions each). MAE is validation MAE. Each comparison group is strictly
-material x stage x budget: short 44,000; long 202,000. The inclusive gate is
-MAE <= 1.20 x best MAE among the group's six current candidates. Only candidates
-passing this freshly calculated gate enter the two-objective Pareto comparison
-(lower MAE and lower DTR mean are better). No legacy gate field is reused.
+material x stage x budget: short 44,000; long 202,000. All configurations are
+evaluated for DTR regardless of validation MAE. There is no MAE gate or accuracy
+filter. All six completed current candidates in each group enter the
+two-objective Pareto comparison (lower MAE and lower DTR mean are better).
 
-| Material | Stage | Best MAE basis | Best validation MAE | 20% gate threshold | Pareto candidates |
+| Material | Stage | Best MAE basis | Best validation MAE | Candidates compared | Pareto candidates |
 |---|---|---|---:|---:|---|
-| CrI3 | short | G96 | 8.049959e-5 | 9.6599508e-5 | G96, G160 |
-| CrI3 | long | G160 | 4.743669e-5 | 5.6924028e-5 | G160, B12 |
-| NiBr2 | short | G96 | 5.942060e-5 | 7.130472e-5 | G96, G128 |
-| NiBr2 | long | B20 | 2.967590e-5 | 3.561108e-5 | B20 |
+| CrI3 | short | G96 | 8.049959e-5 | 6 | G96, G160 |
+| CrI3 | long | G160 | 4.743669e-5 | 6 | G160, B12 |
+| NiBr2 | short | G96 | 5.942060e-5 | 6 | G96, G128 |
+| NiBr2 | long | B20 | 2.967590e-5 | 6 | B20 |
 
-G = Gaussian, B = Bessel. NiBr2 short B12/B16/B20 fail the gate; all other current
-candidates pass. Gate-failed candidates retain valid DTR measurements but do not
-enter the formal frontier. Gaussian and Bessel use different count scales, so
-matching numeric counts would not imply matched capacity.
+G = Gaussian, B = Bessel. NiBr2 short B12/B16/B20 all have completed formal DTR
+and participate in Pareto; each is dominated by G128 in both MAE and DTR.
+Gaussian and Bessel use different count scales, so matching numeric counts would
+not imply matched capacity.
 
 ## Within-Family Curves
 

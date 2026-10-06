@@ -1,32 +1,32 @@
 # NiBr2 Basis Size Comparison
 
-Snapshot: 2026-10-06T19:41:10+08:00. 12/12 complete.
+Snapshot: 2026-10-06T19:44:32+08:00. 12/12 complete.
 Source: formal per-run results only; status=done, metric=se-taylor-v1.
 Training config/log and 8 directional residuals verified. Gaussian 128 is encoded as basis_num=0.
-Gate is MAE <= 1.20 * group best; groups are material x stage x budget.
+All configurations are evaluated for DTR; no MAE filter is applied. Groups are material x stage x budget.
 Lower validation MAE and lower fixed-|m| DTR mean are preferred.
 
-| Stage | Family | Absolute basis | Validation MAE | DTR mean | Gate pass | Pareto status | Run |
-|---|---|---:|---:|---:|---|---|---|
-| short | gaussian | 96 | 5.94206e-05 | 0.0008396286177 | True | pareto | `capacity-scan-gaussian-n96` |
-| short | gaussian | 128 | 6.370027e-05 | 0.000241534325 | True | pareto | `retrain-20261002-basis-gaussian-default128` |
-| short | gaussian | 160 | 6.681693e-05 | 0.0002969809224 | True | dominated | `capacity-scan-gaussian-n160` |
-| short | bessel | 12 | 7.652059e-05 | 0.004641460594 | False | gate_failed | `capacity-scan-bessel-n12` |
-| short | bessel | 16 | 7.56361e-05 | 0.0006853114879 | False | gate_failed | `capacity-scan-bessel-n16` |
-| short | bessel | 20 | 7.506455e-05 | 0.0002786400125 | False | gate_failed | `capacity-scan-bessel-n20` |
-| long | gaussian | 96 | 3.10478e-05 | 0.0002327675691 | True | dominated | `capacity-scan-gaussian-n96-long` |
-| long | gaussian | 128 | 3.157368e-05 | 0.0003939372942 | True | dominated | `retrain-20261002-basis-gaussian-default128-long` |
-| long | gaussian | 160 | 3.038679e-05 | 0.0003176335808 | True | dominated | `capacity-scan-gaussian-n160-long` |
-| long | bessel | 12 | 3.214449e-05 | 0.0004190707443 | True | dominated | `capacity-scan-bessel-n12-long` |
-| long | bessel | 16 | 3.028999e-05 | 0.000562791332 | True | dominated | `capacity-scan-bessel-n16-long` |
-| long | bessel | 20 | 2.96759e-05 | 0.0002196547216 | True | pareto | `capacity-scan-bessel-n20-long` |
+| Stage | Family | Absolute basis | Validation MAE | DTR mean | Pareto status | Run |
+|---|---|---:|---:|---:|---|---|
+| short | gaussian | 96 | 5.94206e-05 | 0.0008396286177 | pareto | `capacity-scan-gaussian-n96` |
+| short | gaussian | 128 | 6.370027e-05 | 0.000241534325 | pareto | `retrain-20261002-basis-gaussian-default128` |
+| short | gaussian | 160 | 6.681693e-05 | 0.0002969809224 | dominated | `capacity-scan-gaussian-n160` |
+| short | bessel | 12 | 7.652059e-05 | 0.004641460594 | dominated | `capacity-scan-bessel-n12` |
+| short | bessel | 16 | 7.56361e-05 | 0.0006853114879 | dominated | `capacity-scan-bessel-n16` |
+| short | bessel | 20 | 7.506455e-05 | 0.0002786400125 | dominated | `capacity-scan-bessel-n20` |
+| long | gaussian | 96 | 3.10478e-05 | 0.0002327675691 | dominated | `capacity-scan-gaussian-n96-long` |
+| long | gaussian | 128 | 3.157368e-05 | 0.0003939372942 | dominated | `retrain-20261002-basis-gaussian-default128-long` |
+| long | gaussian | 160 | 3.038679e-05 | 0.0003176335808 | dominated | `capacity-scan-gaussian-n160-long` |
+| long | bessel | 12 | 3.214449e-05 | 0.0004190707443 | dominated | `capacity-scan-bessel-n12-long` |
+| long | bessel | 16 | 3.028999e-05 | 0.000562791332 | dominated | `capacity-scan-bessel-n16-long` |
+| long | bessel | 20 | 2.96759e-05 | 0.0002196547216 | pareto | `capacity-scan-bessel-n20-long` |
 
-## Gate And Pareto
+## Pareto
 
-| Stage | Budget | Best MAE | Threshold | Pareto |
+| Stage | Budget | Best MAE | Candidates compared | Pareto |
 |---|---:|---:|---:|---|
-| short | 44000 | 5.94206e-05 | 7.130472e-05 | G96, G128 |
-| long | 202000 | 2.96759e-05 | 3.561108e-05 | B20 |
+| short | 44000 | 5.94206e-05 | 6 | G96, G128 |
+| long | 202000 | 2.96759e-05 | 6 | B20 |
 
 ## Within-Family Trends
 

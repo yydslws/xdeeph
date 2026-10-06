@@ -152,7 +152,7 @@ def collect(material, stage, family, absolute):
     return row
 
 
-def compute_gate_pareto(rows):
+def compute_pareto(rows):
     groups = []
     for material in MATERIALS:
         for stage, budget in STAGES.items():
@@ -160,14 +160,10 @@ def compute_gate_pareto(rows):
             comparable = [r for r in group if r["training_status"] == "completed"
                           and r["validation_mae"] is not None and r.get("training_mae_verified")]
             best = min((r["validation_mae"] for r in comparable), default=None)
-            threshold = 1.2 * best if best is not None else None
             for r in group:
                 r["best_comparable_mae"] = best
-                r["gate_threshold"] = threshold
-                r["accuracy_gate_pass"] = r in comparable and threshold is not None and r["validation_mae"] <= threshold
-                r["pareto_status"] = ("metric_unavailable" if not r["complete"] else
-                                      "dominated" if r["accuracy_gate_pass"] else "gate_failed")
-            eligible = [r for r in group if r["complete"] and r["accuracy_gate_pass"]]
+                r["pareto_status"] = "dominated" if r["complete"] else "metric_unavailable"
+            eligible = [r for r in group if r["complete"]]
             for r in eligible:
                 dominated = any(
                     o is not r and o["validation_mae"] <= r["validation_mae"]
@@ -179,7 +175,7 @@ def compute_gate_pareto(rows):
                 if not dominated:
                     r["pareto_status"] = "pareto"
             groups.append(dict(material=material, stage=stage, budget=budget, best_mae=best,
-                               gate_threshold=threshold,
+                               pareto_candidate_count=len(eligible),
                                best_mae_candidates=[label(r) for r in comparable if r["validation_mae"] == best],
                                pareto_candidates=[label(r) for r in group if r["pareto_status"] == "pareto"]))
     return groups
@@ -243,7 +239,7 @@ def write_summaries(rows, groups, curves, pairs):
     metadata = dict(generated_at=GENERATED_AT, protocol_id="se-taylor-v1",
                     ranking_scope="material + stage + budget; six fixed current candidates per group",
                     dtr_definition="arithmetic mean of 4 structures x 2 fixed-|m| tangent residuals",
-                    mae_gate_factor=1.20,
+                    accuracy_filter="none; all current configurations are evaluated for DTR and Pareto",
                     basis_num_note="Gaussian 128: DeepH basis_num=0, scientific absolute_basis_num=128")
     for material in MATERIALS:
         current = [r for r in rows if r["material"] == material]
@@ -258,14 +254,14 @@ def write_summaries(rows, groups, curves, pairs):
                  f"Snapshot: {GENERATED_AT}. {sum(r['complete'] for r in current)}/12 complete.",
                  "Source: formal per-run results only; status=done, metric=se-taylor-v1.",
                  "Training config/log and 8 directional residuals verified. Gaussian 128 is encoded as basis_num=0.",
-                 "Gate is MAE <= 1.20 * group best; groups are material x stage x budget.",
+                 "All configurations are evaluated for DTR; no MAE filter is applied. Groups are material x stage x budget.",
                  "Lower validation MAE and lower fixed-|m| DTR mean are preferred.", "",
-                 "| Stage | Family | Absolute basis | Validation MAE | DTR mean | Gate pass | Pareto status | Run |",
-                 "|---|---|---:|---:|---:|---|---|---|"]
-        lines += [f"| {r['stage']} | {r['basis_type']} | {r['absolute_basis_num']} | {f(r['validation_mae'])} | {f(r['directional_taylor_residual_mean'])} | {r['accuracy_gate_pass']} | {r['pareto_status']} | `{r['run_id']}` |" for r in current]
-        lines += ["", "## Gate And Pareto", "",
-                  "| Stage | Budget | Best MAE | Threshold | Pareto |", "|---|---:|---:|---:|---|"]
-        lines += [f"| {g['stage']} | {g['budget']} | {f(g['best_mae'])} | {f(g['gate_threshold'])} | {', '.join(g['pareto_candidates'])} |" for g in gs]
+                 "| Stage | Family | Absolute basis | Validation MAE | DTR mean | Pareto status | Run |",
+                 "|---|---|---:|---:|---:|---|---|"]
+        lines += [f"| {r['stage']} | {r['basis_type']} | {r['absolute_basis_num']} | {f(r['validation_mae'])} | {f(r['directional_taylor_residual_mean'])} | {r['pareto_status']} | `{r['run_id']}` |" for r in current]
+        lines += ["", "## Pareto", "",
+                  "| Stage | Budget | Best MAE | Candidates compared | Pareto |", "|---|---:|---:|---:|---|"]
+        lines += [f"| {g['stage']} | {g['budget']} | {f(g['best_mae'])} | {g['pareto_candidate_count']} | {', '.join(g['pareto_candidates'])} |" for g in gs]
         lines += ["", "## Within-Family Trends", "",
                   "| Stage | Family | Basis sequence | MAE trend | DTR trend | Best MAE basis | Best DTR basis |",
                   "|---|---|---|---|---|---:|---:|"]
@@ -335,20 +331,22 @@ def pareto_figures(rows):
             status = r["pareto_status"]
             x, y = r["validation_mae"], r["directional_taylor_residual_mean"]
             ax.scatter(x, y, color=COLORS[r["basis_type"]], marker="o" if r["basis_type"] == "gaussian" else "s",
-                       alpha=.3 if status == "gate_failed" else 1, s=65,
+                       s=65,
                        edgecolor="black" if status == "pareto" else "none", linewidth=1.4, zorder=3)
             # Keep near-coincident labels on separate sides.
             offsets = {"G96": (-6, 12), "G128": (7, 7), "G160": (-7, -17),
                        "B12": (7, 7), "B16": (6, -15), "B20": (7, 8)}
             dx, dy = offsets[label(r)]
+            if material == "NiBr2" and stage == "short" and r["basis_type"] == "bessel":
+                dx, dy = (8, 12) if label(r) == "B16" else (8, -17) if label(r) == "B20" else (8, 8)
             ax.annotate(label(r) + (" *" if status == "pareto" else ""), (x, y), xytext=(dx, dy),
                         textcoords="offset points", ha="right" if dx < 0 else "left", fontsize=9,
-                        color="#888" if status == "gate_failed" else "#222")
+                        color="#222")
         ax.set(title=f"{material} / {stage} ({STAGES[stage]:,})", xlabel="Validation MAE", ylabel="DTR mean")
         ax.margins(x=.18, y=.15)
         style_axes(ax)
         ax.ticklabel_format(axis="x", style="sci", scilimits=(0, 0))
-    fig.suptitle("MAE-DTR Pareto: * = frontier; faded = gate failed", fontsize=13)
+    fig.suptitle("MAE-DTR Pareto: all six configurations per group; * = frontier", fontsize=13)
     return save_figure(fig, "mae_vs_dtr_pareto")
 
 
@@ -366,6 +364,8 @@ def arrow_figures(rows, pairs):
             text = f"{p['basis_type'][0].upper()}{p['absolute_basis_num']}"
             dx, dy = {"G96": (-7, 9), "G128": (-8, -14), "G160": (7, 7),
                       "B12": (7, 7), "B16": (6, 9), "B20": (7, -14)}[text]
+            if material == "CrI3":
+                dx, dy = {"G96": (-22, -12), "G128": (-28, 20), "B20": (9, 0)}.get(text, (dx, dy))
             ax.annotate(text, (p["short_mae"], p["short_dtr"]), xytext=(dx, dy),
                         textcoords="offset points", fontsize=9, ha="right" if dx < 0 else "left")
         ax.set(title=material, xlabel="Validation MAE", ylabel="DTR mean")
@@ -384,7 +384,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     rows = [collect(m, s, fam, size) for m in MATERIALS for s in STAGES
             for fam, sizes in TARGETS.items() for size in sizes]
-    groups = compute_gate_pareto(rows)
+    groups = compute_pareto(rows)
     curves, pairs = analyses(rows)
     write_summaries(rows, groups, curves, pairs)
     plt.rcParams.update({"font.size": 10, "svg.fonttype": "none"})
