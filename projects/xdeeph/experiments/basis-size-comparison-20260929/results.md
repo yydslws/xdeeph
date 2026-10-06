@@ -1,89 +1,123 @@
 # Basis Size Comparison Results
 
-Snapshot: 2026-10-01, reconstructed from saved per-run results and run records.
-Question: how absolute radial basis size affects Hamiltonian accuracy and
-fixed-|m| directional smoothness. The proposed accuracy-smoothness balance is a
-hypothesis, not a universal established trend.
+Snapshot: 2026-10-06. Rebuilt exclusively from current formal per-run
+`results/<material>/se-taylor-v1/<run_id>/results.csv` files.
 
-Experiment settings: `experiment.json`; fixed run plans are saved.
-Summary results: `../../results/summaries/basis-size-comparison/{CrI3,NiBr2}.{csv,json,md}`.
-Plots and source tables: `../../results/summaries/basis-size-comparison/<material>/`.
-Per-run formal results: `../../results/<material>/se-taylor-v1/<run_id>/`.
+**24/24 complete**: every current target has completed-training log evidence,
+validation MAE, Directional Taylor Residual (DTR), `status=done`, and
+`metric_version=se-taylor-v1`. Training configs match material, basis and budget;
+per-run MAE matches best logged validation MAE. Each DTR has exactly eight unique
+structure/direction residuals and their arithmetic mean matches `se_tangent`
+within CSV rounding precision. The integrity table records evidence paths and
+result-file SHA256 hashes.
 
-## Coverage And Unavailable Candidates
+Gaussian 128 is encoded as `basis_num=0` in DeepH; scientific tables use
+`absolute_basis_num=128`. The accepted G128 runs are the completed
+`retrain-20261002-basis-gaussian-default128` short/long pair, not the incomplete
+original candidate or historical backbone baseline. Historical large-basis
+sweeps and nested older `gated-20261001` evaluations are excluded.
 
-The default configuration is **Gaussian 128** (`basis_num = 0`). It is retained
-as an explicit candidate even when its formal score is unavailable. For the
-current short-budget scan:
+## Formal Comparison
 
-| Candidate | Training evidence | Accuracy evidence | Formal smoothness | Interpretation |
-| --- | --- | --- | --- | --- |
-| CrI3 Gaussian 128 | Job 14554 ran to epoch 71, then was cancelled; checkpoint retained | Validation MAE `8.240237e-5` | unavailable | Partially run, not a completed formal evaluation |
-| NiBr2 Gaussian 128 baseline | Baseline Job 13234 completed; run record and validation evidence retained, current checkpoint is missing | Validation MAE `8.216071e-5` | unavailable | Real baseline data exists, but this historical baseline uses the backbone-sweep configuration |
-| NiBr2 Gaussian 128 capacity candidate | Job 14566 has no training log or output checkpoint; only a pending/unknown submission record | unavailable | unavailable | This later capacity-scan candidate is unconfirmed and is distinct from the completed baseline |
+The primary response is fixed-|m| magnetic direction response. Formal DTR is the
+arithmetic mean of eight residuals (four validation structures, two tangent
+directions each). MAE is validation MAE. Each comparison group is strictly
+material x stage x budget: short 44,000; long 202,000. The inclusive gate is
+MAE <= 1.20 x best MAE among the group's six current candidates. Only candidates
+passing this freshly calculated gate enter the two-objective Pareto comparison
+(lower MAE and lower DTR mean are better). No legacy gate field is reused.
 
-Missing metrics are unavailable, never zero, and no other checkpoint is
-substituted for these candidates.
+| Material | Stage | Best MAE basis | Best validation MAE | 20% gate threshold | Pareto candidates |
+|---|---|---|---:|---:|---|
+| CrI3 | short | G96 | 8.049959e-5 | 9.6599508e-5 | G96, G160 |
+| CrI3 | long | G160 | 4.743669e-5 | 5.6924028e-5 | G160, B12 |
+| NiBr2 | short | G96 | 5.942060e-5 | 7.130472e-5 | G96, G128 |
+| NiBr2 | long | B20 | 2.967590e-5 | 3.561108e-5 | B20 |
 
-## Comparable Measurements
+G = Gaussian, B = Bessel. NiBr2 short B12/B16/B20 fail the gate; all other current
+candidates pass. Gate-failed candidates retain valid DTR measurements but do not
+enter the formal frontier. Gaussian and Bessel use different count scales, so
+matching numeric counts would not imply matched capacity.
 
-MAE is validation MAE from original training evidence. Residual is the arithmetic
-mean Directional Taylor Residual over four structures and two tangent directions
-(`se-taylor-v1`). Short budget is 44,000; long is 202,000 scheduler steps.
-Materials and budgets are separate comparison groups.
+## Within-Family Curves
 
-| Material | Stage | Basis | MAE | Residual Mean | Formal accuracy-smoothness trade-off (Pareto front) |
-| --- | --- | --- | --- | --- | --- |
-| CrI3 | short | Gaussian 96 | 8.049959e-5 | 0.003236199225 | yes |
-| CrI3 | short | Gaussian 160 | 8.181373e-5 | 0.002276213759 | yes |
-| CrI3 | short | Bessel 12 | 8.304154e-5 | 0.002769014495 | dominated |
-| CrI3 | short | Bessel 16 | 8.131116e-5 | 0.003543663208 | dominated |
-| CrI3 | short | Bessel 20 | 8.335813e-5 | 0.003344574593 | dominated |
-| CrI3 | long | Gaussian 160 | 4.743669e-5 | 0.002557155438 | yes |
-| CrI3 | long | Bessel 16 | 4.752744e-5 | 0.003161613231 | dominated |
-| NiBr2 | short | Gaussian 96 | 5.942060e-5 | 0.0008396286177 | yes |
-| NiBr2 | short | Gaussian 160 | 6.681693e-5 | 0.0002969809224 | yes |
-| NiBr2 | long | Gaussian 96 | 3.104780e-5 | 0.0002327675691 | yes |
-| NiBr2 | long | Gaussian 160 | 3.038679e-5 | 0.0003176335808 | yes |
+| Material | Stage | Family and basis sequence | MAE trend | DTR trend | Best MAE | Best DTR |
+|---|---|---|---|---|---:|---:|
+| CrI3 | short | Gaussian 96 -> 128 -> 160 | rises then falls (reversal) | rises then falls (reversal) | 96 | 160 |
+| CrI3 | long | Gaussian 96 -> 128 -> 160 | rises then falls (reversal) | rises then falls (reversal) | 160 | 160 |
+| CrI3 | short | Bessel 12 -> 16 -> 20 | falls then rises (U-shape) | rises then falls (reversal) | 16 | 12 |
+| CrI3 | long | Bessel 12 -> 16 -> 20 | falls then rises (U-shape) | increases monotonically | 16 | 12 |
+| NiBr2 | short | Gaussian 96 -> 128 -> 160 | increases monotonically | falls then rises (U-shape) | 96 | 128 |
+| NiBr2 | long | Gaussian 96 -> 128 -> 160 | rises then falls (reversal) | rises then falls (reversal) | 160 | 96 |
+| NiBr2 | short | Bessel 12 -> 16 -> 20 | decreases monotonically | decreases monotonically | 20 | 20 |
+| NiBr2 | long | Bessel 12 -> 16 -> 20 | decreases monotonically | rises then falls (reversal) | 20 | 20 |
 
-The inclusive MAE filter is MAE <= 1.20 times the best completed MAE in each
-material/stage/budget group. Formal trade-off compares MAE and residual only.
-Family trends must be interpreted within each family's absolute size range.
-The reported trade-off sets compare eligible candidates across families in the
-same material and budget; they do not imply equal Gaussian/Bessel basis sizes.
+These 24 points do **not** support a universal monotonic basis-size law. Larger
+basis does not consistently improve MAE or consistently worsen directional
+smoothness. NiBr2 Bessel MAE improves with size at both budgets, but this local
+trend cannot be generalized to Gaussian or CrI3. Several curves reverse at the
+middle point; a three-point curve describes the measured grid, not a fitted law.
 
-## Observations And Limits
+## Accuracy Versus Smoothness
 
-- CrI3 short Gaussian 160 has a lower residual but slightly worse MAE than 96.
-  These points show a tradeoff, opposite to the proposed monotonic
-  more-basis-functions-improve-MAE mechanism. Bessel residuals are nonmonotonic.
-- NiBr2 short Gaussian 160 also has lower residual and worse MAE than 96.
-  In the long comparison, 160 has better MAE and higher residual than 96.
-  This supports examining a budget-dependent balance, not declaring a universal law.
-- CrI3 long Gaussian 160 dominates the measured Bessel 16 point. Only two long
-  candidates are available; this does not establish a within-family basis size curve.
-- Gaussian 128 is the default configuration (`basis_num = 0`) and has real
-  baseline evidence in both materials. CrI3's current capacity-scan candidate
-  has an incomplete checkpoint and validation evidence but no accepted formal
-  score. NiBr2's historical `baseline` (Job 13234) completed with validation MAE
-  `8.216071e-5`; the later capacity-scan candidate (Job 14566) has no output.
-  The historical baseline uses a different backbone and is therefore not a
-  drop-in replacement for the fixed-backbone capacity comparison. Missing
-  metrics are unavailable, never zero.
-- All three NiBr2 short Bessel candidates fail the MAE filter: MAEs
-  7.652059e-5, 7.563610e-5, 7.506455e-5 exceed 7.130472e-5.
-  Auxiliary response curves do not supply formal smoothness scores.
-- There are 16 current short/long members and 11 accepted formal measurements.
-  Historical sweep rows remain visible but are excluded from current ranking.
-  Material-specific sampling differs: CrI3 fixed chord steps; NiBr2 +/-5/10/20
-  degrees. Absolute residuals across materials are not directly pooled.
-- Full rotation amplitude, onsite/hopping decomposition, derivative consistency,
-  interpolation and PCA are auxiliary. Radial/magnitude response is diagnostic.
-  No auxiliary metric enters the formal trade-off set.
+CrI3 short G96 has the best MAE while G160 has the lowest DTR; neither dominates
+the other. At long budget the frontier contains G160 (better MAE) and B12 (lower
+DTR). NiBr2 short G96 and G128 show the analogous tradeoff. NiBr2 long B20 has
+both the lowest MAE and the lowest DTR and dominates all five other candidates.
+Thus a tradeoff exists in some groups, but it is not inevitable in every group.
 
-## Next Scientific Work
+## Short To Long Paired Analysis
 
-Complete the authorized available-model evaluation and investigate Gaussian 128
-coverage/evidence without substituting checkpoints. Keep short and long budgets
-distinct; examine within-family trends and uncertainty before interpreting the
-basis size hypothesis. Any new training requires authorization.
+For each configuration, delta = long - short; relative delta = delta / short.
+All 12 pairs improve MAE. CrI3 improvements are 39.776% to 42.582%; NiBr2
+improvements are 47.749% to 60.466%. DTR does not respond uniformly: seven pairs
+improve both objectives, five improve MAE while worsening DTR.
+
+| Material | Basis | Relative delta MAE | Relative delta DTR | Outcome |
+|---|---|---:|---:|---|
+| CrI3 | G96 | -39.776% | -11.386% | both improve |
+| CrI3 | G128 | -39.966% | +1.244% | MAE improves, DTR worsens |
+| CrI3 | G160 | -42.019% | +12.342% | MAE improves, DTR worsens |
+| CrI3 | B12 | -42.108% | -17.202% | both improve |
+| CrI3 | B16 | -41.549% | -10.781% | both improve |
+| CrI3 | B20 | -42.582% | +6.041% | MAE improves, DTR worsens |
+| NiBr2 | G96 | -47.749% | -72.277% | both improve |
+| NiBr2 | G128 | -50.434% | +63.098% | MAE improves, DTR worsens |
+| NiBr2 | G160 | -54.522% | +6.954% | MAE improves, DTR worsens |
+| NiBr2 | B12 | -57.992% | -90.971% | both improve |
+| NiBr2 | B16 | -59.953% | -17.878% | both improve |
+| NiBr2 | B20 | -60.466% | -21.169% | both improve |
+
+Absolute deltas and full-precision ratios are in `short_to_long.csv/json`;
+material Markdown summaries include both absolute and relative changes.
+
+There is a clear descriptive capacity x training-budget interaction in this
+grid: Gaussian best-MAE basis changes from 96 to 160 for both materials;
+NiBr2 short G128 minimizes Gaussian DTR but long G96 does; NiBr2 Bessel DTR is
+monotonic only at short budget. G128 improves MAE but increases DTR in both
+materials. Pareto sets also change with material and budget. This is evidence
+of budget-dependent response, not a statistical interaction estimate: one
+realization per configuration and four sampled structures do not establish
+seed-level uncertainty or universality. These are comparisons of the completed
+short and long runs, not claims about a common checkpoint continued for every pair.
+
+Material-specific perturbation sampling differs (CrI3 fixed chord steps;
+NiBr2 +/-5/10/20 degrees). DTR values are interpreted within each material;
+cross-material magnitudes are not pooled. Radial/magnitude response does not
+enter the primary analysis or any frontier.
+
+## Files And Reproducibility
+
+- Formal tables: `../../results/summaries/basis-size-comparison/{CrI3,NiBr2}.{csv,json,md}`.
+- Integrity evidence: `integrity.csv/json` in the same summary directory.
+- Analysis tables: `within_family_trends.csv/json`, `short_to_long.csv/json`.
+- Figures: `mae_vs_basis`, `dtr_vs_basis`, `mae_vs_dtr_pareto`, and
+  `short_to_long_arrows`, each as PNG, SVG and PDF in the summary directory.
+  `figure-manifest.json` identifies the current authoritative set.
+- Rebuild: `/share/lws/environments/deeph/bin/python code/tools/rebuild_basis_summary.py`.
+- Existing material figure subdirectories are historical artifacts retained
+  unchanged; they are excluded from this current analysis.
+- Historical raw results and historical records are retained unchanged.
+
+No new training or DTR job was submitted. No dataset/split/seed or DeepH/JAX/XLA
+environment was changed.
