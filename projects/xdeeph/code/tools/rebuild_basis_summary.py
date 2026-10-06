@@ -7,7 +7,6 @@ import json
 import math
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 
 
 ROOT = Path("/share/lws/projects/xdeeph")
@@ -205,56 +204,72 @@ def write_markdown(rows: list[dict]) -> None:
         (OUT / f"{material}.md").write_text("\n".join(lines) + "\n")
 
 
+def svg_document(title, body, width=1000, height=700):
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
+<rect width="100%" height="100%" fill="white"/><text x="30" y="35" font-family="sans-serif" font-size="22" font-weight="bold">{title}</text>{body}</svg>\n'''
+
+
+def esc(text):
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def plot_metric(rows, metric, ylabel, filename):
-    fig, axes = plt.subplots(2, 2, figsize=(11, 8), sharey=False)
-    for ax, (family, stage) in zip(axes.flat, [("gaussian", "short"), ("gaussian", "long"), ("bessel", "short"), ("bessel", "long")]):
+    panels = [("gaussian", "short"), ("gaussian", "long"), ("bessel", "short"), ("bessel", "long")]
+    body = []
+    for index, (family, stage) in enumerate(panels):
+        ox, oy, pw, ph = 55 + (index % 2) * 470, 75 + (index // 2) * 285, 390, 210
+        selected_all = [r for r in rows if r["stage"] == stage and r["basis_family"] == family and r[metric] is not None]
+        values = [r[metric] for r in selected_all]
+        xmin, xmax = min(TARGETS[family]), max(TARGETS[family])
+        ymin, ymax = min(values) * .95, max(values) * 1.05
+        sx = lambda x: ox + 35 + (x - xmin) / (xmax - xmin or 1) * (pw - 50)
+        sy = lambda y: oy + ph - 25 - (y - ymin) / (ymax - ymin or 1) * (ph - 45)
+        body.append(f'<rect x="{ox}" y="{oy}" width="{pw}" height="{ph}" fill="#fafafa" stroke="#ccc"/><text x="{ox+8}" y="{oy+20}" font-family="sans-serif" font-size="16">{family.title()} / {stage}</text>')
+        body.append(f'<text x="{ox+8}" y="{oy+ph-5}" font-family="sans-serif" font-size="11">basis number</text><text x="{ox+5}" y="{oy+42}" font-family="sans-serif" font-size="11" transform="rotate(-90 {ox+5},{oy+42})">{esc(ylabel)}</text>')
         for material in MATERIALS:
-            selected = sorted([r for r in rows if r["material"] == material and r["stage"] == stage and r["basis_family"] == family], key=lambda r: r["absolute_basis_num"])
-            ax.plot([r["absolute_basis_num"] for r in selected], [r[metric] for r in selected], marker=MARKERS[stage], color=COLORS[family], label=material)
-        ax.set_title(f"{family.title()} / {stage}")
-        ax.set_xlabel("absolute basis number")
-        ax.set_ylabel(ylabel)
-        ax.grid(alpha=.25)
-        ax.legend()
-    fig.tight_layout()
-    fig.savefig(OUT / filename, dpi=180)
-    plt.close(fig)
+            selected = sorted([r for r in selected_all if r["material"] == material], key=lambda r: r["absolute_basis_num"])
+            points = " ".join(f"{sx(r['absolute_basis_num']):.1f},{sy(r[metric]):.1f}" for r in selected)
+            body.append(f'<polyline points="{points}" fill="none" stroke="{COLORS[family]}" stroke-width="2" stroke-dasharray="{"" if material=="CrI3" else "6,4"}"/>')
+            for r in selected:
+                body.append(f'<circle cx="{sx(r["absolute_basis_num"]):.1f}" cy="{sy(r[metric]):.1f}" r="4" fill="{COLORS[family]}"/><text x="{sx(r["absolute_basis_num"])+5:.1f}" y="{sy(r[metric])-5:.1f}" font-family="sans-serif" font-size="10">{material}</text>')
+    (OUT / filename).write_text(svg_document(ylabel + " vs absolute basis", "".join(body)))
 
 
 def plot_pareto(rows):
-    fig, axes = plt.subplots(2, 2, figsize=(12, 9))
-    for ax, (material, stage) in zip(axes.flat, [(m, s) for m in MATERIALS for s, _ in STAGES]):
+    body = []
+    for index, (material, stage) in enumerate([(m, s) for m in MATERIALS for s, _ in STAGES]):
+        ox, oy, pw, ph = 55 + (index % 2) * 470, 75 + (index // 2) * 285, 390, 210
         selected = [r for r in rows if r["material"] == material and r["stage"] == stage]
+        valid = [r for r in selected if r["status"] == "available"]
+        xmin, xmax = min(r["validation_mae"] for r in valid), max(r["validation_mae"] for r in valid)
+        ymin, ymax = min(r["directional_taylor_residual_mean"] for r in valid), max(r["directional_taylor_residual_mean"] for r in valid)
+        sx = lambda x: ox + 35 + (x - xmin) / (xmax - xmin or 1) * (pw - 50)
+        sy = lambda y: oy + ph - 25 - (y - ymin) / (ymax - ymin or 1) * (ph - 45)
+        body.append(f'<rect x="{ox}" y="{oy}" width="{pw}" height="{ph}" fill="#fafafa" stroke="#ccc"/><text x="{ox+8}" y="{oy+20}" font-family="sans-serif" font-size="16">{material} / {stage}</text>')
         for r in selected:
             if r["status"] != "available": continue
-            alpha = 1.0 if r["accuracy_gate_pass"] else .25
-            ax.scatter(r["validation_mae"], r["directional_taylor_residual_mean"], color=COLORS[r["basis_family"]], alpha=alpha, marker=MARKERS[stage], s=70)
-            ax.annotate(f"{r['basis_family'][0].upper()}{r['absolute_basis_num']}{'*' if r['pareto_status']=='pareto' else ''}", (r["validation_mae"], r["directional_taylor_residual_mean"]), xytext=(4, 4), textcoords="offset points", fontsize=8)
-        ax.set_title(f"{material} / {stage}")
-        ax.set_xlabel("validation MAE")
-        ax.set_ylabel("DTR mean")
-        ax.grid(alpha=.25)
-    fig.tight_layout()
-    fig.savefig(OUT / "mae_vs_dtr_pareto.png", dpi=180)
-    plt.close(fig)
+            opacity = 1 if r["accuracy_gate_pass"] else .25
+            label = f"{r['basis_family'][0].upper()}{r['absolute_basis_num']}{'*' if r['pareto_status']=='pareto' else ''}"
+            body.append(f'<circle cx="{sx(r["validation_mae"]):.1f}" cy="{sy(r["directional_taylor_residual_mean"]):.1f}" r="6" fill="{COLORS[r["basis_family"]]}" opacity="{opacity}"/><text x="{sx(r["validation_mae"])+8:.1f}" y="{sy(r["directional_taylor_residual_mean"])-5:.1f}" font-family="sans-serif" font-size="11">{label}</text>')
+    (OUT / "mae_vs_dtr_pareto.svg").write_text(svg_document("MAE vs DTR Pareto (star = Pareto candidate)", "".join(body)))
 
 
 def plot_arrows(rows):
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-    for ax, material in zip(axes, MATERIALS):
+    body = []
+    for index, material in enumerate(MATERIALS):
+        ox, oy, pw, ph = 55 + index * 470, 90, 390, 450
+        selected = [r for r in rows if r["material"] == material and r["status"] == "available"]
+        xmin, xmax = min(r["validation_mae"] for r in selected), max(r["validation_mae"] for r in selected)
+        ymin, ymax = min(r["directional_taylor_residual_mean"] for r in selected), max(r["directional_taylor_residual_mean"] for r in selected)
+        sx = lambda x: ox + 35 + (x - xmin) / (xmax - xmin or 1) * (pw - 50)
+        sy = lambda y: oy + ph - 35 - (y - ymin) / (ymax - ymin or 1) * (ph - 55)
+        body.append(f'<rect x="{ox}" y="{oy}" width="{pw}" height="{ph}" fill="#fafafa" stroke="#ccc"/><text x="{ox+8}" y="{oy+22}" font-family="sans-serif" font-size="18">{material}</text>')
         for family, bases in TARGETS.items():
             for basis in bases:
                 short = next(r for r in rows if r["material"] == material and r["stage"] == "short" and r["basis_family"] == family and r["absolute_basis_num"] == basis)
                 long = next(r for r in rows if r["material"] == material and r["stage"] == "long" and r["basis_family"] == family and r["absolute_basis_num"] == basis)
-                ax.annotate("", xy=(long["validation_mae"], long["directional_taylor_residual_mean"]), xytext=(short["validation_mae"], short["directional_taylor_residual_mean"]), arrowprops={"arrowstyle": "->", "color": COLORS[family], "alpha": .75})
-                ax.text(short["validation_mae"], short["directional_taylor_residual_mean"], f"{family[0].upper()}{basis}", fontsize=8)
-        ax.set_title(material)
-        ax.set_xlabel("validation MAE")
-        ax.set_ylabel("DTR mean")
-        ax.grid(alpha=.25)
-    fig.tight_layout()
-    fig.savefig(OUT / "short_to_long_arrows.png", dpi=180)
-    plt.close(fig)
+                body.append(f'<defs><marker id="arr{index}{family}{basis}" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="{COLORS[family]}"/></marker></defs><line x1="{sx(short["validation_mae"]):.1f}" y1="{sy(short["directional_taylor_residual_mean"]):.1f}" x2="{sx(long["validation_mae"]):.1f}" y2="{sy(long["directional_taylor_residual_mean"]):.1f}" stroke="{COLORS[family]}" marker-end="url(#arr{index}{family}{basis})"/><text x="{sx(short["validation_mae"])+4:.1f}" y="{sy(short["directional_taylor_residual_mean"])-5:.1f}" font-family="sans-serif" font-size="11">{family[0].upper()}{basis}</text>')
+    (OUT / "short_to_long_arrows.svg").write_text(svg_document("Short to long training movement", "".join(body), width=1000, height=600))
 
 
 def main():
@@ -263,8 +278,8 @@ def main():
     pareto(rows)
     write_tables(rows)
     write_markdown(rows)
-    plot_metric(rows, "validation_mae", "validation MAE", "mae_vs_basis.png")
-    plot_metric(rows, "directional_taylor_residual_mean", "DTR mean", "dtr_vs_basis.png")
+    plot_metric(rows, "validation_mae", "validation MAE", "mae_vs_basis.svg")
+    plot_metric(rows, "directional_taylor_residual_mean", "DTR mean", "dtr_vs_basis.svg")
     plot_pareto(rows)
     plot_arrows(rows)
     print(json.dumps({"complete": sum(r["status"] == "available" for r in rows), "total": len(rows)}, indent=2))
