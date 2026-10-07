@@ -1,18 +1,11 @@
-# Onsite rotation: inference running
+# Onsite magnetic rotation
 
-The 32_6 / Cr(0) / 73-point circle was rebuilt from the current CrI3 HwithM training graph using make_onsite_circle.py.
-Moment magnitude, radial/tangent units match the old manifest exactly. State IDs follow 32_6__theta-000 through 32_6__theta-360.
-Static fields and all non-target magnetic moments are unchanged; 0° and 360° magnetic moments are exactly equal.
-Verification is recorded in reconstruction-verification.json. The old manifest is unchanged.
+Two formal long checkpoints on the rebuilt 73-state circle: structure 32_6, Cr atom 0, fixed |m|, 0–360° at 5° intervals. The existing onsite extraction function reads the 28×28 block and selects [11,25], orbital_index=11.
 
-| Model | Inference job |
-|---|---:|
-| Gaussian 160 | 16249 |
-| Bessel 12 | 16250 |
+Panel A shows Re(H_up_down) and −Im(H_up_down); Panel B shows the complex-plane trajectory with quarter-turn markers. The measured 360° point is retained rather than forced to equal 0°. Values use the units stored in hamiltonian_pred.h5.
 
-Plot job 16252 runs after both inference jobs succeed.
+MAE and DTR annotations are the unchanged formal results, not metrics recomputed from this element. This visualization does not establish relative smoothness or replace se-taylor-v1. No PCA, new smoothness score, training, or HANDOFF update was performed.
 
-Outputs will be onsite-rotation.png/pdf and onsite-rotation.csv (model, angle_deg, real, minus_imag, abs).
-Extraction reuses plot_rotation_trajectory.hamiltonian_block for the Cr(0) 28×28 onsite block, element [11,25].
-The figure annotates the existing formal MAE/DTR. It does not define a new smoothness metric or replace se-taylor-v1.
-No model was trained; formal results and HANDOFF were not modified.
+Source graph/checkpoint identities and hashes are recorded in provenance.json and protected-hashes.json.
+
+The circle was regenerated from the current CrI3 HwithM training graph using make_onsite_circle.py. Moment magnitude, radial/tangent units, 73 state IDs, fixed |m|, static graph fields and exact 0°/360° closure were checked against the old manifest. Non-target magnetic moments are preserved exactly; the old manifest is unchanged.
