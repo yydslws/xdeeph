@@ -257,6 +257,7 @@ def evaluate(entry, point):
                         'structure_id': row['structure_id'], 'direction': row['direction'], **values})
     summary = {'step': point['step'], 'epoch': point['epoch'], 'validation_mae': point['validation_mae'],
                'metric_version': 'se-taylor-v1', 'directions': 8,
+               'evaluation_node': os.environ.get('SLURMD_NODENAME', ''),
                **{k: mean(r[k] for r in details) for k in ('DTR', 'R', 'S', 'zero_repeat')}}
     assert math.isclose(summary['DTR'], float(read_csv(root / 'results.csv')[0]['se_tangent']), rel_tol=2e-9)
     assert hashes == {str(p): file_sha256(p) for p in payload}
@@ -391,7 +392,11 @@ def main():
     elif args.command == 'train-child':
         train_child(entry)
     elif args.command == 'controller':
-        controller(entry)
+        try:
+            controller(entry)
+        except BaseException as error:
+            write_json(Path(entry['output_dir']) / 'status.json', {'status': 'failed', 'error': str(error)})
+            raise
     elif args.command == 'point':
         worker(entry, args.index)
 
@@ -404,6 +409,7 @@ def collect():
         for e in plan['entries']:
             out = Path(e['output_dir'])
             status = json.loads((out / 'status.json').read_text()) if (out / 'status.json').exists() else {}
+            assert status.get('status') != 'failed', (e['key'], status)
             ready.append(status.get('status') == 'complete')
             if (out / 'training-status.json').exists():
                 train_status = json.loads((out / 'training-status.json').read_text())
