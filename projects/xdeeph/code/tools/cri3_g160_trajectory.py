@@ -144,8 +144,10 @@ def checkpoint_inventory(execution):
             if match and checkpoint_ready(model, mode, int(match[1])):
                 epoch = int(match[1])
                 saved.append({"epoch": epoch, "mode": mode, "validation_mae": history[epoch]})
-    periodic = sorted((p for p in saved if p["mode"] == "latest"), key=lambda p: p["epoch"])
-    if len(periodic) < 4:
+    interior_epochs = (67, 134, 201, 268)
+    periodic = sorted((p for p in saved if p["mode"] == "latest" and p["epoch"] in interior_epochs),
+                      key=lambda p: p["epoch"])
+    if tuple(p["epoch"] for p in periodic) != interior_epochs:
         raise RuntimeError(f"Too few retained periodic checkpoints: {periodic}")
     # Four interior samples and the last retained state; best is only used if it is final.
     selected = periodic[:4]
@@ -399,6 +401,8 @@ def control_loop():
             and checkpoint_ready(EXECUTION / "model", "latest", epoch)]
         active = 0
         for epoch, job in jobs.items():
+            if points and int(epoch) not in {p["epoch"] for p in points}:
+                continue
             status_path = worker_root(int(epoch)) / "worker-status.json"
             status = json.loads(status_path.read_text()) if status_path.exists() else {}
             if status.get("status") == "failed":
