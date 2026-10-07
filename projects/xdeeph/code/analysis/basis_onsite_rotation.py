@@ -42,8 +42,10 @@ def graph_check(graph, manifest):
     with np.load(graph, allow_pickle=False) as data:
         ids = [str(v) for v in data['__info__:all_structure_id']]
         assert ids == [r['state_id'] for r in manifest['records']], 'Circle state IDs differ'
+        assert str(data['__info__:dataset_name']) == 'CrI3-magnetic-onsite-circle'
         assert str(data['__info__:graph_type']) in ('HwithM', 'infer-HwithM')
         base = data['0:magmom']
+        assert np.array_equal(base, data['72:magmom']), '360° does not return exactly to 0°'
         static_fields = ('lattice', 'x', 'pos', 'edge_index', 'edge_attr', 'edge_key',
                          'label', 'shape_mask', 'mask')
         static = {f: data[f'0:{f}'] for f in static_fields}
@@ -91,6 +93,11 @@ def prepare(graph):
     protected[str(graph.resolve())] = file_sha256(graph)
     metadata = {'source_manifest': str(rotation.MANIFEST), 'source_graph': str(graph.resolve()),
                 'source_graph_sha256': file_sha256(graph), 'models': {}}
+    reconstruction = OUT / 'reconstruction-verification.json'
+    if reconstruction.exists():
+        metadata['reconstruction'] = json.loads(reconstruction.read_text())
+        protected[str(reconstruction)] = file_sha256(reconstruction)
+        protected[metadata['reconstruction']['training_graph']] = metadata['reconstruction']['training_graph_sha256']
     circle.BASE = OUT
     for label, run_id in MODELS.items():
         binding = checkpoint_binding('CrI3', run_id)
@@ -114,6 +121,8 @@ def prepare(graph):
     assert np.isclose(metadata['models']['Bessel 12']['MAE'], 4.807457e-5, rtol=1e-9)
     save_json(OUT / 'provenance.json', metadata)
     save_json(OUT / 'protected-hashes.json', protected)
+    manifest['original_graph_path'] = manifest['graph_path']
+    manifest['graph_path'] = str(graph.resolve())
     save_json(OUT / 'manifest.json', manifest)
     save_json(OUT / 'status.json', {'status': 'prepared'})
 
@@ -203,7 +212,7 @@ def draw():
         fig.savefig(OUT / f'onsite-rotation.{extension}', dpi=200)
     plt.close(fig)
     notes = ['# Onsite magnetic rotation', '',
-             'Two formal long checkpoints on the existing 73-state circle: structure 32_6, Cr atom 0, '
+             'Two formal long checkpoints on the rebuilt 73-state circle: structure 32_6, Cr atom 0, '
              'fixed |m|, 0–360° at 5° intervals. The existing onsite extraction function reads the 28×28 '
              'block and selects [11,25], orbital_index=11.', '',
              'Panel A shows Re(H_up_down) and −Im(H_up_down); Panel B shows the complex-plane trajectory '
@@ -213,6 +222,11 @@ def draw():
              'This visualization does not establish relative smoothness or replace se-taylor-v1. No PCA, '
              'new smoothness score, training, or HANDOFF update was performed.', '',
              'Source graph/checkpoint identities and hashes are recorded in provenance.json and protected-hashes.json.']
+    if 'reconstruction' in metadata:
+        notes += ['', 'The circle was regenerated from the current CrI3 HwithM training graph using '
+                  'make_onsite_circle.py. Moment magnitude, radial/tangent units, 73 state IDs, fixed |m|, '
+                  'static graph fields and exact 0°/360° closure were checked against the old manifest. '
+                  'Non-target magnetic moments are preserved exactly; the old manifest is unchanged.']
     (OUT / 'README.md').write_text('\n'.join(notes) + '\n')
     protect()
     save_json(OUT / 'status.json', {'status': 'complete', 'models': 2, 'angles_per_model': 73, 'csv_rows': 146})

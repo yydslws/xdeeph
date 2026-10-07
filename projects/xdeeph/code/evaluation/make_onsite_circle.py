@@ -112,8 +112,15 @@ def prepare(args: argparse.Namespace) -> None:
             rotated = vectors.copy()
             rotated[args.target_index] = radius * (np.cos(radians) * radial + np.sin(radians) * tang)
             magmom = from_cartesian(base_mom, rotated)
-            records.append({"angle_deg": angle, "structure_id": f"onsite-circle-{angle:03d}", "magmom": magmom})
-        graph_path = inputs / "graph" / "CrI3-onsite-circle.infer-HwithM.memory.npz"
+            if getattr(args, "preserve_other_moments", False):
+                target_moment = magmom[args.target_index].copy()
+                magmom = base_mom.copy()
+                if angle not in (0, 360):
+                    magmom[args.target_index] = target_moment
+            state_id = getattr(args, "state_id_template", "onsite-circle-{angle:03d}").format(angle=angle)
+            records.append({"angle_deg": angle, "structure_id": state_id, "magmom": magmom})
+        dataset_name = getattr(args, "dataset_name", DATASET_NAME)
+        graph_path = inputs / "graph" / f"{dataset_name}.infer-HwithM.memory.npz"
         graph_path.parent.mkdir()
         with zipfile.ZipFile(graph_path, "w", compression=zipfile.ZIP_STORED) as target:
             for info in archive.infolist():
@@ -122,7 +129,7 @@ def prepare(args: argparse.Namespace) -> None:
                     continue
                 target.writestr(name, archive.read(name))
             target.writestr("__num_graphs__.npy", npy_bytes(np.asarray(len(records), dtype=np.int64)))
-            target.writestr("__info__:dataset_name.npy", npy_bytes(np.asarray(DATASET_NAME)))
+            target.writestr("__info__:dataset_name.npy", npy_bytes(np.asarray(dataset_name)))
             target.writestr("__info__:node_num_list.npy", npy_bytes(np.asarray([arrays["x"].shape[0]] * len(records), dtype=np.int64)))
             target.writestr("__info__:edge_num_list.npy", npy_bytes(np.asarray([arrays["edge_index"].shape[1]] * len(records), dtype=np.int64)))
             target.writestr("__info__:structure_num.npy", npy_bytes(np.asarray(len(records), dtype=np.int64)))
@@ -283,6 +290,9 @@ def main() -> None:
     parser.add_argument("--structure-id", default="63_10")
     parser.add_argument("--target-index", type=int, default=0)
     parser.add_argument("--step", type=int, default=10)
+    parser.add_argument("--state-id-template", default="onsite-circle-{angle:03d}")
+    parser.add_argument("--dataset-name", default=DATASET_NAME)
+    parser.add_argument("--preserve-other-moments", action="store_true")
     parser.add_argument("--model-id", default="basis-gaussian-c6")
     parser.add_argument("--model-dir", default="/share/lws/projects/xdeeph/code/CrI3/runs-v3/basis-gaussian-c6/outputs/2026-09-26_14-10-56/model")
     args = parser.parse_args()
