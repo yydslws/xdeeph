@@ -1,13 +1,18 @@
-# Onsite rotation visualization: waiting for original input
+# Onsite rotation: inference running
 
-The requested 32_6 / Cr(0) / orbital 11 / 73-angle manifest is present.
-Its graph path is missing: /share/lws/xDeepH/CrI3/evaluations-v3/magnetic-onsite-circle/inputs/graph/CrI3-magnetic-onsite-circle.infer-HwithM.memory.npz
+The 32_6 / Cr(0) / 73-point circle was rebuilt from the current CrI3 HwithM training graph using make_onsite_circle.py.
+Moment magnitude, radial/tangent units match the old manifest exactly. State IDs follow 32_6__theta-000 through 32_6__theta-360.
+Static fields and all non-target magnetic moments are unchanged; 0° and 360° magnetic moments are exactly equal.
+Verification is recorded in reconstruction-verification.json. The old manifest is unchanged.
 
-The only other circle graph located is /share/lws/onsite-circle-v3/run/inputs/graph/CrI3-onsite-circle.infer-HwithM.memory.npz, which belongs to structure 63_10, 37 points at 10-degree intervals. It cannot substitute for this request.
+| Model | Inference job |
+|---|---:|
+| Gaussian 160 | 16249 |
+| Bessel 12 | 16250 |
 
-No matching circle predictions were found for the two formal long checkpoints. No inference or training was submitted.
-No figure or CSV has been fabricated; source inputs, checkpoints, formal DTR and HANDOFF were not changed.
+Plot job 16252 runs after both inference jobs succeed.
 
-Prepared script: code/analysis/basis_onsite_rotation.py. It reads the original manifest and validates the existing graph state IDs, fixed magnitude, rotation geometry and static fields. It reuses plot_rotation_trajectory.hamiltonian_block to extract [11,25], producing only the requested two-panel PNG/PDF and model/angle_deg/real/minus_imag/abs CSV.
-
-Once the original graph is located, run prepare --graph EXISTING_PATH, submit the two prepared GPU scripts, and run plot after both jobs succeed. No graph regeneration is performed.
+Outputs will be onsite-rotation.png/pdf and onsite-rotation.csv (model, angle_deg, real, minus_imag, abs).
+Extraction reuses plot_rotation_trajectory.hamiltonian_block for the Cr(0) 28×28 onsite block, element [11,25].
+The figure annotates the existing formal MAE/DTR. It does not define a new smoothness metric or replace se-taylor-v1.
+No model was trained; formal results and HANDOFF were not modified.

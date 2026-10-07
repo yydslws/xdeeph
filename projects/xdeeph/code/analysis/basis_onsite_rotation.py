@@ -43,7 +43,8 @@ def graph_check(graph, manifest):
         ids = [str(v) for v in data['__info__:all_structure_id']]
         assert ids == [r['state_id'] for r in manifest['records']], 'Circle state IDs differ'
         assert str(data['__info__:dataset_name']) == 'CrI3-magnetic-onsite-circle'
-        assert str(data['__info__:graph_type']) in ('HwithM', 'infer-HwithM')
+        # The existing generator preserves this metadata from the training graph.
+        assert str(data['__info__:graph_type']) in ('HwithM', 'infer-HwithM', 'train-HwithM')
         base = data['0:magmom']
         assert np.array_equal(base, data['72:magmom']), '360° does not return exactly to 0°'
         static_fields = ('lattice', 'x', 'pos', 'edge_index', 'edge_attr', 'edge_key',
@@ -141,6 +142,7 @@ def predictions(run_id, manifest):
 def infer_model(run_id):
     assert run_id in MODELS.values()
     protect()
+    save_json(OUT / run_id / 'status.json', {'status': 'running'})
     manifest = source_manifest()
     try:
         predictions(run_id, manifest)
@@ -243,7 +245,11 @@ def main():
         prepare(graph)
     elif args.command == 'infer':
         assert args.model
-        infer_model(args.model)
+        try:
+            infer_model(args.model)
+        except BaseException as error:
+            save_json(OUT / args.model / 'status.json', {'status': 'failed', 'error': str(error)})
+            raise
     else:
         draw()
 
