@@ -49,10 +49,24 @@ FIELDS = ('protocol_id', 'row_type', 'material', 'model_id', 'stage', 'budget', 
           'checkpoint_epoch', 'checkpoint_sha256', 'validation_mae', 'dtr', 'validation_reference_sha256')
 
 
-def save_json(path, value):
+def safe_text(path, text):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+    if path.exists():
+        if path.read_text() != text:
+            raise ValueError(f'Refusing to change retained prepared file: {path}')
+    else:
+        path.write_text(text)
+
+
+def save_json(path, value, *, immutable=False):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
+    if immutable:
+        safe_text(path, text)
+    else:
+        path.write_text(text)
 
 
 def csv_write(path, rows, fields=None):
@@ -81,6 +95,16 @@ def validate_parameters(K, plateau_band):
     curve_metrics(np.ones(37), np.ones(37), K=K, plateau_band=tuple(plateau_band))
 
 
+def bound_checkpoint(material, run):
+    binding = dict(checkpoint_binding(material, run))
+    split = Path(binding.get('split_path', str(Path(binding['model_path']).parent / 'dataset_split.json')))
+    actual = file_sha256(split)
+    if binding.get('split_sha256', actual) != actual:
+        raise ValueError('Retained split hash differs from registry')
+    binding.update(split_path=str(split), split_sha256=actual)
+    return binding
+
+
 def select_runtime(material, run, binding):
     source = Path(binding['model_path'])
     if material == 'CrI3' or 'vr_focus_size' in tomllib.loads((source / 'train.toml').read_text()).get('model', {}).get('advanced', {}):
@@ -106,9 +130,9 @@ def verify_checkpoint(binding, runtime_model=None):
 
 def prepare():
     out = prep_root()
-    if out.exists():
+    if (out / 'preparation.json').exists():
         raise FileExistsError(f'Refusing to overwrite {out}')
-    out.mkdir(parents=True)
+    out.mkdir(parents=True, exist_ok=True)
     recipes = {}
     for mat, structures in STRUCTURES.items():
         graph_type = 'HwithM' if mat == 'CrI3' else 'HSwithM'
@@ -129,11 +153,11 @@ def prepare():
                               'source_sha256': file_sha256(source), 'source_index': index, 'target_index': target,
                               'graph_type': graph_type, 'graph': str(graph), 'dataset_name': dataset, 'records': records,
                               'graph_materialized': False}
-                    save_json(graph.parent.parent / 'recipe.json', recipe)
+                    save_json(graph.parent.parent / 'recipe.json', recipe, immutable=True)
                     recipes[mat, sid, circle] = recipe
     models = []
     for mat, run in model_plan():
-        binding = checkpoint_binding(mat, run)
+        binding = bound_checkpoint(mat, run)
         if binding['budget'] != (202000 if run.endswith('-long') else 44000):
             raise ValueError('Model budget mismatch')
         reference = ROOT / 'results' / mat / 'se-taylor-v1' / run / 'results.csv'
@@ -150,10 +174,10 @@ def prepare():
                 curve = {**recipe, 'path_id': f'circle{circle}', 'jobs': {}}
                 for rep in ('a', 'b'):
                     job = directory / sid / f'circle{circle}/jobs/{rep}'
-                    job.mkdir(parents=True)
+                    job.mkdir(parents=True, exist_ok=True)
                     outputs = model_root(mat, run) / 'curves' / sid / f'circle{circle}/jobs/{rep}/outputs'
                     config = job / 'config.toml'
-                    config.write_text(config_text(mat, run, 'spectral_s4_' + rep, outputs, runtime,
+                    safe_text(config, config_text(mat, run, 'spectral_s4_' + rep, outputs, runtime,
                                       inputs_dir=Path(recipe['graph']).parent.parent, dataset=recipe['dataset_name']))
                     tomllib.loads(config.read_text())
                     command = shlex.join([RUNTIME, str(SCRIPT), 'infer', '--config', str(config),
@@ -163,7 +187,7 @@ def prepare():
                     text = batch_script(job, f'spec-s4-{mat}-{run}-{sid}-c{circle}-{rep}', command,
                                         cache=model_root(mat, run) / 'jax-cache')
                     text = text.replace('export JAX_ENABLE_COMPILATION_CACHE=true', 'export JAX_ENABLE_X64=0\nexport JAX_ENABLE_COMPILATION_CACHE=true')
-                    script.write_text(text)
+                    safe_text(script, text)
                     subprocess.run(['bash', '-n', str(script)], check=True)
                     curve['jobs'][rep] = {'config': str(config), 'config_sha256': file_sha256(config),
                                           'script': str(script), 'script_sha256': file_sha256(script),
@@ -178,9 +202,9 @@ def prepare():
                     'inference_settings': {'float_type': 'fp32', 'seed': 42, 'diffusion_iterations': 2,
                         'target_symmetrize': True, 'XLA_FLAGS': FLAGS, 'independent_processes': True},
                     'K': None, 'plateau_band': None, 'curves': curves}
-        save_json(directory / 'manifest.json', manifest)
+        save_json(directory / 'manifest.json', manifest, immutable=True)
         wrapper = directory / 'submit.sh'
-        wrapper.write_text('#!/bin/bash\nset -euo pipefail\n' +
+        safe_text(wrapper, '#!/bin/bash\nset -euo pipefail\n' +
                            f'exec {shlex.quote(PYTHON)} {shlex.quote(str(SCRIPT))} submit --material {mat} --model {shlex.quote(run)} "$@"\n')
         subprocess.run(['bash', '-n', str(wrapper)], check=True)
         models.append({'material': mat, 'model_id': run, 'manifest': str(directory / 'manifest.json'), 'submit_script': str(wrapper)})
@@ -416,7 +440,7 @@ def submit_model(material, run, *, K, plateau_band, pilot=False, after=None):
             proof = json.loads(passed.read_text())
             if file_sha256(proof['analysis']) != proof['analysis_sha256']:
                 raise ValueError('Pilot analysis changed')
-        binding = checkpoint_binding(material, run)
+        binding = bound_checkpoint(material, run)
         if any(binding[k] != manifest['checkpoint'][k] for k in ('model_path', 'checkpoint_epoch', 'checkpoint_sha256', 'split_sha256')):
             raise ValueError('Prepared checkpoint binding changed')
         # compatible_model can prepare a private adapter only in this explicit future submission path.
