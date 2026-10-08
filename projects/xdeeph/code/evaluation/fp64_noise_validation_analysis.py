@@ -141,7 +141,20 @@ def analyze():
         for job in model['jobs']:
             status=Path(job['directory'])/'status.json'
             if not status.exists() or ns.read(status)['status']!='done':raise RuntimeError(f'Not complete: {model["run_id"]}/{job["name"]}')
-        a,b=dtr(model);points+=a;noise+=b;c,d=batch(model);mae+=c;batchcomp+=d;e,f=spectra(model);spectralrows+=e;spectralcomp+=f
+        out=Path(model['out'])
+        if (out/'dtr-points.csv').exists() and (out/'noise.csv').exists():
+            a=ns.csv_read(out/'dtr-points.csv');b=ns.csv_read(out/'noise.csv')
+            categorical={'material','run_id','structure_id','direction','sigma_method','center_choice','signed_steps','diagnostic_label'}
+            for row in a:
+                for key in row.keys()-categorical:
+                    row[key]=(int(row[key]) if key in {'MC_repeats','MC_seed','complex_entries'} else float(row[key])) if row[key] else None
+        else:a,b=dtr(model)
+        points+=a;noise+=b
+        c,d=batch(model);mae+=c;batchcomp+=d
+        if model['circle'] is not None and (out/'spectra.csv').exists() and (out/'spectral-comparison.csv').exists():
+            e,f=ns.csv_read(out/'spectra.csv'),ns.csv_read(out/'spectral-comparison.csv')
+        else:e,f=spectra(model)
+        spectralrows+=e;spectralcomp+=f
         ratios=[r['R_over_R_noise_fp64'] for r in a if r['R_over_R_noise_fp64'] is not None]
         models.append({'material':model['material'],'run_id':model['run_id'],'points':len(a),'R_fp64_median':float(np.median([r['R_fp64'] for r in a])),'sigma_fp64_min':min(r['sigma_fp64'] for r in a),'sigma_fp64_max':max(r['sigma_fp64'] for r in a),'R_over_R_noise_fp64_median':float(np.median(ratios)) if ratios else None,'fp64_lt1p5':sum(r<1.5 for r in ratios),'fp64_1p5to3':sum(1.5<=r<=3 for r in ratios),'fp64_gt3':sum(r>3 for r in ratios),'undefined_zero_sigma':8-len(ratios),'fp32_proxy_median':float(np.median([r['R_over_R_noise_fp32_proxy'] for r in a])),'fp32_N0_median':float(np.median([r['R_over_R_noise_fp32_N0'] for r in a])),'batch_MAE_ratio_min':min(r['MAE_ratio'] for r in d),'batch_MAE_ratio_max':max(r['MAE_ratio'] for r in d),'training_validation_batch_size':model['training_dataloader']['batch_size'],'training_validation_sampler':model['training_dataloader']['sampler_type']})
         print('analyzed',model['run_id'],flush=True)
