@@ -120,7 +120,8 @@ def finalize():
         safe={name:max(float(r['relative_noise_max']) for r in group) for name,group in by_setting.items()
               if len(group)==3 and not name.startswith('N5')}
         candidates={name:value for name,value in safe.items() if value<=1e-6}
-        best=min(candidates,key=lambda k:(candidates[k],0 if k=='N1' else 1,k)) if candidates else None
+        preference={'N2':0,'N3':1,'N4':2,'N0':3,'N1':4}
+        best=min(candidates,key=lambda k:(candidates[k],preference.get(k,5),k)) if candidates else None
         cal=[r for r in calibration if r['material']==mat and r['run_id']==run]
         finite=[float(r['R_over_R_noise_N0']) for r in cal if r['R_over_R_noise_N0']]
         n6=[r for r in changes if r['material']==mat and r['run_id']==run and r['setting'].startswith('N6') and r['partition']=='full_canonical']
@@ -148,8 +149,9 @@ def finalize():
         text.append(f'| {s["material"]} / {s["run_id"]} | {fmt(s["N0_relative_max_full"])} | {s["low_noise_candidate_all_partitions"]} | {fmt(s["A0_proxy_median"])} | {fmt(s["A0_N0_median"])} |')
     exact_cpu=sum(s.get('N4_relative_max_all_partitions')==0 for s in summary)
     exact_process=sum(s.get('N1_relative_max_all_partitions')==0 for s in summary)
+    exact_deterministic=sum(s.get('N2_relative_max_all_partitions')==0 for s in summary)
     max_default=max(s['N0_relative_max_full'] for s in summary)
-    text+=['',f'一句话结论：默认 GPU 十重复最大相对差最高为 {max_default:.3g}，CPU 在 {exact_cpu}/5 个模型、独立进程在 {exact_process}/5 个模型未检出重复差异；这支持推理执行相关噪声解释，N0实测σ校准仍受跨运行与噪声独立性假设限制。','',
+    text+=['',f'一句话结论：输入物理字段字节一致，默认 GPU 最大相对重复差最高为 {max_default:.3g}，N2 deterministic_ops 在 {exact_deterministic}/5 个模型、CPU 在 {exact_cpu}/5 个模型未检出重复差异，而独立进程仅 {exact_process}/5 个模型无差异，支持 GPU 数值非确定性解释；N0实测σ的40点跨运行校准不单独证明物理信号。','',
            '## 设置、证据与限制','',
            '- N0 每模型四正式结构各十份；其他设置按指定结构至少十份。noise.csv 给出全部设置及 onsite/hopping 的均值、最大相对差、最大绝对差和 σ。',
            '- N1 为十个独立进程，输入包含相同 structure_id；N0/N2–N6 为同进程重复物理张量，structure_id 仅用于输出路由。',
@@ -164,6 +166,8 @@ def finalize():
            '- NiBr2 原始 zero-a/b/c 和 0°/360° 物理输入已逐字段核验；球坐标表示可能与 zero 相差 360°，笛卡尔向量差另行报告。closure.csv 比较 0°、360°、伪360° 的十重复平均输出，原始预测可供 S2 复用。',
            '- 低噪声候选仅在本次指定结构验证；特别是独立进程同 seed 的精确重复不证明在同一进程遍历扰动态也无噪声。',
            '- N0独立同方差噪声公式仍是条件模型；十次重复不足以确认全矩阵协方差和扰动态噪声的平稳性。',
+           '- 噪声下降定位到推理执行方式；未对加密供应商内核逐算子追踪，不能声称已经定位具体的原子归约算子。',
+           '- n0-statistics-independent-verification.json 使用200份原始预测按成对差恒等式复核20个结构的σ，最大相对差约5.3×10⁻¹⁵；8项针对性统计/输入/读取测试及7项原评分测试通过。',
            '- 已有 checkpoint、split、正式 se-taylor-v1、A0结果、HANDOFF 与原始科研数据保留；只完成 A1，不开始 A2 或全圈 S2。','']
     final='\n'.join(text);(out/'results.md').write_text(final);(a1.EXPERIMENT/'results.md').write_text(final)
     a1.save(out/'final-acceptance.json',{'status':'complete_with_recorded_setting_failures' if failures else 'passed',

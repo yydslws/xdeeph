@@ -85,9 +85,7 @@ def select_runtime(material, run, binding):
     source = Path(binding['model_path'])
     if material == 'CrI3' or 'vr_focus_size' in tomllib.loads((source / 'train.toml').read_text()).get('model', {}).get('advanced', {}):
         return source
-    candidates = [ROOT / 'tmp/runtime-models' / material / f'{run}-model',
-                  ROOT / 'experiments/a1-noise-source/runtime-models' / material / run / 'model']
-    return next((p for p in candidates if (p / 'train.toml').is_file()), candidates[0])
+    return ROOT / 'tmp/runtime-models' / material / f'{run}-model'
 
 
 def verify_checkpoint(binding, runtime_model=None):
@@ -363,7 +361,7 @@ def analyze_manifest(manifest, curves, output, *, K, plateau_band, samples=10000
     if (output / 'results.csv').exists():
         raise FileExistsError('Refusing to overwrite spectral results')
     rows, powers, provenance = [], [], []
-    if len(curves) != 8 or {(c['structure_id'], c['path_id']) for c in curves} != {
+    if len(curves) != 8 or len({c['structure_id'] for c in curves}) != 4 or {(c['structure_id'], c['path_id']) for c in curves} != {
             (sid, f'circle{circle}') for sid in (sorted({c['structure_id'] for c in curves})) for circle in (1, 2)}:
         raise ValueError('Formal model requires four structures and two circles')
     for curve in curves:
@@ -504,6 +502,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('prepare')
+    p = commands.add_parser('submit-all')
+    for mat in ('cri3', 'nibr2'):
+        p.add_argument('--K-' + mat, type=int, required=True)
+        p.add_argument('--plateau-' + mat, nargs=2, type=int, required=True)
+    p.add_argument('--after')
     for name in ('submit', 'analyze'):
         p = commands.add_parser(name)
         p.add_argument('--material', choices=tuple(STRUCTURES), required=True)
@@ -520,6 +523,16 @@ def main():
     a = parser.parse_args()
     if a.command == 'prepare':
         print(json.dumps(prepare(), ensure_ascii=False))
+    elif a.command == 'submit-all':
+        parameters = {'CrI3': (a.K_cri3, a.plateau_cri3), 'NiBr2': (a.K_nibr2, a.plateau_nibr2)}
+        for K, band in parameters.values():
+            validate_parameters(K, band)
+        dependency = a.after
+        for mat, run in model_plan():
+            K, band = parameters[mat]
+            state = submit_model(mat, run, K=K, plateau_band=band, after=dependency)
+            if state['jobs']:
+                dependency = state['jobs'][-1]['job_id']
     elif a.command == 'submit':
         submit_model(a.material, a.model, K=a.K, plateau_band=a.plateau_band, pilot=a.pilot, after=a.after)
     elif a.command == 'analyze':
