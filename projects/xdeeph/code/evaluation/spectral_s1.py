@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+from datetime import datetime
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -12,6 +14,7 @@ import shlex
 import subprocess
 import sys
 import zipfile
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -240,7 +243,7 @@ export PYTHONDONTWRITEBYTECODE=1
 {PYTHON} {SCRIPT} report --material {material}
 ''')
         subprocess.run(['sbatch', '--test-only', str(final_script)], check=True, capture_output=True)
-        job = subprocess.run(['sbatch', '--parsable', '--dependency=afterok:' + ids, str(final_script)], check=True, text=True, capture_output=True).stdout.strip().split(';')[0]
+        job = subprocess.run(['sbatch', '--parsable', '--dependency=afterany:' + ids, str(final_script)], check=True, text=True, capture_output=True).stdout.strip().split(';')[0]
         receipt['report_job_id'] = job
         save_json(receipt_path, receipt)
         print(material, 'report dependency job', job, flush=True)
@@ -334,6 +337,14 @@ def analyze(material, run):
 def report(material):
     root = material_root(material)
     plan = json.loads((root / 'reprediction/manifest.json').read_text())
+    missing = [m['run_id'] for m in plan['models'] if not (root / 'models' / m['run_id'] / 'analysis.json').exists()]
+    if missing:
+        status = {'status': 'incomplete', 'reason': 'predictions_or_analysis_missing_after_jobs_ended',
+                  'models_done': 6 - len(missing), 'models_missing': missing, 'N': None, 'K': None}
+        save_json(root / 'reprediction/status.json', status)
+        save_json(root / 'status.json', status)
+        write_experiment_report()
+        raise RuntimeError(f'S1 incomplete; inspect prediction logs for {missing}')
     lines, all_power, all_closures = [], [], []
     for model in plan['models']:
         out = root / 'models' / model['run_id']
@@ -347,10 +358,82 @@ def report(material):
     plot_spectra(root / 'near_target_models', f'{material} short — near-target, median of 4 structures', lines)
     write_csv(root / 'power_spectra.csv', all_power)
     write_csv(root / 'closure_comparison.csv', all_closures)
-    save_json(root / 'reprediction/status.json', {'status': 'done', 'models': 6, 'states': 1752, 'curves': 96,
+    status = {'status': 'done', 'models': 6, 'states': 1752, 'curves': 96,
                                               'N': None, 'K': None, 'prediction_kind': 'new_inference',
-                                              'model_figures': 6, 'near_target_overlay_figures': 1})
+              'model_figures': 6, 'near_target_overlay_figures': 1}
+    save_json(root / 'reprediction/status.json', status)
+    save_json(root / 'status.json', status)
+    write_experiment_report()
     print(material, 'S1 analysis done', flush=True)
+
+
+def write_experiment_report():
+    """Refresh the shared report safely when either material finishes."""
+    directory = ROOT / 'experiments/spectral-smoothness'
+    with (directory / '.s1-report.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        lines = ['# S1：重新预测 full_rotation', '',
+                 '更新：' + datetime.now(ZoneInfo('Asia/Shanghai')).isoformat() + '（Asia/Shanghai）。', '',
+                 '原始预测缺失后，用户授权重新预测。本次使用相同四个结构、目标原子和历史',
+                 '第一条大圆；每模型 4 × 73 = 292 个状态，最后一个 360° 点仅用于闭合诊断。',
+                 '单次推理，N 留空；不计算 E、ρ、γ，不选择 K，不冻结平台参数。', '',
+                 '使用当前正式 short 44,000-budget 模型：G96/G128/G160、B12/B16/B20。',
+                 '两材料 G128 使用 retrain-20261002-basis-gaussian-default128，不能视为旧 G128 的原样重测。',
+                 '其他十个模型沿用原 capacity-scan checkpoint；闭合误差对照标注 same_checkpoint_new_runtime。',
+                 '推理使用现有 deeph-xlafix、fp32、seed=42、symmetrize=true 和模型独立 JAX cache。', '',
+                 '各模型图的四条线为四结构功率谱逐阶中位数；逐结构谱和闭合误差均保存在 CSV。',
+                 '图中排除 DC，保留 Nyquist 36 阶；后者只有一个 bin，不能把它的降低视为额外衰减。', '',
+                 '| 材料 | 状态 | 模型 | 状态数 | 分区曲线数 | 图数（不重复计格式） |',
+                 '| --- | --- | ---: | ---: | ---: | ---: |']
+        completed = []
+        for mat in ('CrI3', 'NiBr2'):
+            root = material_root(mat)
+            path = root / 'reprediction/status.json'
+            status = json.loads(path.read_text()) if path.exists() else {'status': 'running'}
+            if status['status'] == 'done':
+                lines.append(f'| {mat} | done | 6 | 1752 | 96 | 7 |')
+                completed.append(mat)
+            elif status['status'] == 'incomplete':
+                lines.append(f'| {mat} | 不完整；需查看预测日志 | {status["models_done"]}/6 | — | — | — |')
+            else:
+                lines.append(f'| {mat} | 预测/分析进行中 | 6 | 1752（计划） | 96（计划） | 7（计划） |')
+        lines += ['', '## 曲线形状的数值记录', '',
+                  '以下比值仅描述不同阶数间功率下降的幅度，不用它们定义 K 或噪声。',
+                  'P1/P4 大表示前四阶有明显下降；P8/P16 与 P16/P35 接近一表示后段较平。',
+                  '是否出现平台及其起始阶数仍需结合图观察，平台来源不在 S1 判断。', '',
+                  '| 材料 | 模型 | 分区 | P1/P4 | P4/P8 | P8/P16 | P16/P35 |',
+                  '| --- | --- | --- | ---: | ---: | ---: | ---: |']
+        closure_lines = ['', '## 闭合误差记录', '',
+                         '下表范围跨四结构；逐曲线数值和旧 CSV 对照在 closure_comparison.csv。',
+                         'near-target 在旧 benchmark 中未定义，因此无旧对照；G128 因 checkpoint 改变不计算旧差值。', '',
+                         '| 材料 | 模型 | 新 full 闭合误差范围 | 旧 full 闭合误差范围 |',
+                         '| --- | --- | --- | --- |']
+        for mat in completed:
+            root = material_root(mat)
+            plan = json.loads((root / 'reprediction/manifest.json').read_text())
+            for model in plan['models']:
+                result = json.loads((root / 'models' / model['run_id'] / 'analysis.json').read_text())
+                for partition in PARTITIONS:
+                    P = result['pointwise_median_P'][partition]
+                    ratios = [f'{P[a]/P[b]:.3g}' if P[b] > 0 else '未定义' for a,b in ((1,4),(4,8),(8,16),(16,35))]
+                    lines.append('| ' + ' | '.join([mat, model['label'], partition, *ratios]) + ' |')
+                full = [r for r in result['closure_comparison'] if r['partition'] == 'full']
+                new = [r['closure_error'] for r in full]
+                old = [r['old_rotation_closure_error'] for r in full if r['old_rotation_closure_error'] is not None]
+                old_text = f'{min(old):.3e}–{max(old):.3e}' if old else '无同 checkpoint 对照'
+                closure_lines.append(f'| {mat} | {model["label"]} | {min(new):.3e}–{max(new):.3e} | {old_text} |')
+        lines += closure_lines
+        lines += ['', '## 产出与边界', '',
+                  '- `results/<material>/spec-rough-v1-s1-reanalysis/models/<run_id>/`：逐结构谱、逐阶中位数谱、闭合对照、四分区图（PNG/SVG）。',
+                  '- 同材料结果根目录：全部逐结构谱与闭合 CSV，六模型 near-target 叠图（PNG/SVG）。',
+                  '- `reprediction/`：输入图、模型/路径/epoch/hash 记录、提交脚本、原始预测和提交回执，全部保留。',
+                  '- 原始缺失检查保存在 `s1-availability-20261008.md`；每材料初始状态保存在 `availability-check-status.json`。', '',
+                  '旧 benchmark 文件、se-taylor-v1、HANDOFF、模型及科研持久数据未修改。',
+                  '本次数据是新推理，不能称为旧预测重新分析；不做排名或物理结论，不启动 S2。', '']
+        path = directory / 's1.md'
+        temporary = path.with_suffix('.md.writing')
+        temporary.write_text('\n'.join(lines))
+        temporary.replace(path)
 
 
 def main():
