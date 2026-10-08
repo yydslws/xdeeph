@@ -601,6 +601,8 @@ def coordinates():
                 'spike_min_distance_deg':float(np.minimum(p,180-p).min()) if len(p) else None})
     write_csv(out/'all-angles.csv',all_rows)
     write_csv(out/'spike-angles.csv',peaks)
+    requested = [r for r in all_rows if r['angle_deg'] in (10,20,185,200)]
+    write_csv(out/'jitter-mentioned-angles.csv',requested)
     write_csv(out/'alignment-counts.csv',histogram)
     save_json(out/'edges.json',edge_summary)
     fig.tight_layout();fig.savefig(out/'angles-and-spikes.png',dpi=160);plt.close(fig)
@@ -609,6 +611,7 @@ def coordinates():
         'Ten canonical edges ranked by max(0, sum_k20..36(Pedge-Nedge)); closure point excluded.',
         'Spike selection: circular local maxima of sqrt(mean_repeat(sum_element(abs(high reconstruction)^2))) at >=50% of the edge maximum, on the existing 5-degree grid.',
         'All 720 edge/angle observations are retained. Angles use the actual serialized target moment; bond direction is pos[j]+R@lattice-pos[i], verified against edge_attr.',
+        'jitter-mentioned-angles.csv separately lists 10, 20, 185, 200 degrees on every selected edge, regardless of the new local-maximum flag.',
         'Lattice vectors are rows of the stored Cartesian lattice matrix. Zero-length bond angles are undefined.',
         'Counts below describe selected maxima and all grid angles; no mechanism or singularity conclusion is assigned.','',
         '| Excess rank | Edge | Species | Selected angles (deg) |','|---:|---:|---|---|']
