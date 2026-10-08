@@ -9,7 +9,14 @@ def crossing_analyze():
     folder=OUT/'crossing';m=read(folder/'manifest.json');assert read(folder/'job/runtime.json')['jax_enable_x64']
     geometry=graph_geometry(Path(m['graph']));idx=output_index(folder/'job',[r['state_id'] for r in m['records']]);layout=None;values=[]
     for r in m['records']:
-        v,layout=jitter.read_packed(idx[r['state_id']],geometry,reference=layout,precision='fp64');b,sh=layout;values.append(v[b[r['edge']]:b[r['edge']+1]])
+        with h5py.File(idx[r['state_id']]) as h:
+            assert h['entries'].dtype==np.complex128
+            assert np.array_equal(h['atom_pairs'][:],geometry[2])
+            b=h['chunk_boundaries'][:];sh=h['chunk_shapes'][:]
+            assert np.array_equal(np.diff(b),np.prod(sh,axis=1))
+            assert np.array_equal(np.diff(b),geometry[3].sum(axis=1))
+            if layout is not None:assert np.array_equal(b,layout[0]) and np.array_equal(sh,layout[1])
+            layout=(b,sh);v=h['entries'][b[r['edge']]:b[r['edge']+1]];assert np.all(np.isfinite(v));values.append(v)
     import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
     stats=[];fitrows=[];rawrows=[];elementrows=[]
     for edgeinfo in m['edges']:
