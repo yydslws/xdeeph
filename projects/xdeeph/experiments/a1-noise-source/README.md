@@ -27,3 +27,15 @@ score.unpack 只新增 check_hermitian 关键字参数，默认检查不变；N5
 A0 使用历史 R 与本次结构对应的 N0 σ：R_noise=σ√projection_factor；σ=0 时比值未定义。旧近似最大差值存在选择偏差，新校准也受十次有限重复、跨运行、噪声独立性及平稳性假设限制，不以阈值单独认定物理信号。
 
 逐元素方差先减去第一份预测，再以 complex128 求 ddof=1 样本方差，避免相同 fp64 输出的均值累加误差产生假 σ；该平移不改变方差定义。修订前实现、manifest、测试均保留，新增两项 fp64 方差测试，8 项统计/输入/加载测试通过。
+
+## 2026-10-08 CPU 配置准备与输入复核
+
+本次仅准备，不运行推理或提交作业。独立目录 `cpu-prep-20261008/` 保存五模型 × 15设置变体；N1每模型十个独立进程配置，共120份可解析TOML，及逐进程environment.json/environment.sh。N0复用四结构各十重复输入，N1单记录，其他设置单结构十重复。
+
+普通deeph与patched deeph-xlafix均为deepx-pack 1.3.2；CONFIG_INFER_VALID.toml第5行明确接受fp64。fp64-source-evidence.json保存配置、默认文件、分发版本及相关源码文件的路径/hash。Python实现经Pyarmor保护，无法只读追踪内部dtype转换；配置支持不等于本次已验证实际complex128输出。本次没有新增实际精度结论，N3同时准备JAX_ENABLE_X64=1。
+
+N2在patched默认XLA_FLAGS后追加deterministic_ops；N4配置cpu*1并设置JAX_PLATFORMS=cpu、CUDA_VISIBLE_DEVICES为空；N5仅诊断；N6保持by_structure，edge_budget可能不生效，不能据此证明by_edge padding。已有失败设置的只读快照保存在preparation.json，未改历史状态。GPU设置的环境文件只作为未来配置，不在本次source或执行。
+
+重新读取CrI3四正式结构的zero-a/b/c，逐对比较全部字段的NPY payload、dtype、shape、SHA256。全部物理字段逐字节一致；structure_id包含a/b/c不同路由标签，因此整条记录不一致。详见cri3-zero-byte-audit.json。本次读取的是保存的输入图，不是预测。
+
+验收：120份配置的precision/device/diffusion/symmetrize/edge_budget/batch_size与定义逐项匹配；四结构物理字段字节校验通过；未修改训练环境、模型、旧预测或HANDOFF。

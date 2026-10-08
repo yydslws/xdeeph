@@ -1,0 +1,28 @@
+[
+  {
+    "args": [
+      "--tangent-angles-deg",
+      "5,10,20",
+      "--tangent-step-multipliers",
+      ".1,.25,.5"
+    ],
+    "returncode": 2,
+    "reason": "inputs.py: error: argument --tangent-step-multipliers: not allowed with argument --tangent-angles-deg"
+  },
+  {
+    "args": [
+      "--tangent-step-multipliers",
+      ".1,.25,nan"
+    ],
+    "returncode": 2,
+    "reason": "inputs.py: error: Tangent scales require three finite, positive, strictly increasing values"
+  },
+  {
+    "args": [
+      "--tangent-angles-deg",
+      "20,40,180"
+    ],
+    "returncode": 2,
+    "reason": "inputs.py: error: Tangent scales require three finite, positive, strictly increasing values below 180 degrees"
+  }
+]
