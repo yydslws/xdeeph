@@ -120,6 +120,12 @@ def finalize():
         safe={name:max(float(r['relative_noise_max']) for r in group) for name,group in by_setting.items()
               if len(group)==3 and not name.startswith('N5')}
         candidates={name:value for name,value in safe.items() if value<=1e-6}
+        # Batch variants are diagnostics if they shift the predicted function.
+        for name in list(candidates):
+            shifts=[float(r['relative_mean_difference_from_N0']) for r in changes
+                    if r['material']==mat and r['run_id']==run and r['setting']==name and r['kind']=='zero']
+            if name.startswith('N6') and shifts and max(shifts)>1e-6:
+                del candidates[name]
         preference={'N2':0,'N3':1,'N4':2,'N0':3,'N1':4}
         best=min(candidates,key=lambda k:(candidates[k],preference.get(k,5),k)) if candidates else None
         cal=[r for r in calibration if r['material']==mat and r['run_id']==run]
@@ -142,11 +148,11 @@ def finalize():
     a1.csv_write(out/'final-models.csv',summary)
     # Compact final table; complete per-setting onsite/hopping values stay in CSV.
     text=['# A1 最终结果','',
-          '| 材料 / 模型 | N0 最大相对差 | 低噪声候选（full/onsite/hopping 均≤10⁻⁶） | A0 近似中位数 | A0 N0实测σ中位数 |',
-          '|---|---:|---|---:|---:|']
+          '| 材料 / 模型 | N0 最大相对差 | 低噪声候选（full/onsite/hopping 均≤10⁻⁶） | A0 近似中位数 | A0 N0实测σ中位数 | N6 最大平均偏移 |',
+          '|---|---:|---|---:|---:|---:|']
     fmt=lambda v:'未定义（σ=0）' if v is None else f'{v:.6g}'
     for s in summary:
-        text.append(f'| {s["material"]} / {s["run_id"]} | {fmt(s["N0_relative_max_full"])} | {s["low_noise_candidate_all_partitions"]} | {fmt(s["A0_proxy_median"])} | {fmt(s["A0_N0_median"])} |')
+        text.append(f'| {s["material"]} / {s["run_id"]} | {fmt(s["N0_relative_max_full"])} | {s["low_noise_candidate_all_partitions"]} | {fmt(s["A0_proxy_median"])} | {fmt(s["A0_N0_median"])} | {fmt(s["N6_max_relative_mean_shift"])} |')
     exact_cpu=sum(s.get('N4_relative_max_all_partitions')==0 for s in summary)
     exact_process=sum(s.get('N1_relative_max_all_partitions')==0 for s in summary)
     exact_deterministic=sum(s.get('N2_relative_max_all_partitions')==0 for s in summary)
@@ -158,6 +164,7 @@ def finalize():
            '- σ²=Σ Var(H_entry,ddof=1)，使用 complex128 计算实部和虚部联合方差；先减去第一份预测以避免 fp64 均值累加导致假方差，逐元素 std 与 mean 均保留。',
            '- cross-setting-means.csv 检查 N6 与 N0 的平均输出差异，同时保存所有其他设置的差异；改变 diffusion/symmetrize 的 N5 仅作诊断，不列为替代正式设置。',
            '- N6 保持 by_structure sampler；batch_size 2/4 是有效批处理测试，edge_budget 字段在此 sampler 下可能不生效，其结果不用于证明 by_edge padding 的行为。',
+           '- N6 若任一主要分区的平均输出相对 N0 偏移>10⁻⁶，将其视为批处理敏感性诊断并排除推荐；尚未定位供应商推理内部的具体实现原因。',
            '- runtime-verification.json 明确记录每次推理 checkpoint epoch/hash、输入 hash、float_type、实际输出 dtype、实际 x64、XLA_FLAGS、其他环境变量、节点和 job id。',
            '- 失败或不支持的设置在 failure-diagnostics.json 中如实记录，不修改训练环境。未成功的设置不能声称取得十次预测或满足低噪声阈值。',
            '- N0实测 σ 来自新的 patched 推理，历史 R 保持不变：A0 表为跨运行校准，与旧差值近似并列；不自动判定历史残差的物理意义。',

@@ -115,6 +115,9 @@ def select_runtime(material, run, binding):
 def verify_checkpoint(binding, runtime_model=None):
     """Compare the exact retained inventory without loading or altering weights."""
     model = Path(binding['model_path'])
+    from evaluation.v3_gated_evaluation import checkpoint_digest
+    if checkpoint_digest(model, binding['checkpoint_epoch']) != binding['checkpoint_sha256']:
+        raise ValueError('Checkpoint content digest differs from retained binding')
     for kind in ('params', 'states'):
         if not (model / kind / 'best.pytree' / f'epoch_{binding["checkpoint_epoch"]}').is_dir():
             raise ValueError('Missing paired checkpoint epoch')
@@ -126,6 +129,17 @@ def verify_checkpoint(binding, runtime_model=None):
             if runtime_model is not None and Path(runtime_model) != model:
                 if file_sha256(Path(runtime_model) / item['path'].removeprefix('model/')) != item['sha256']:
                     raise ValueError('Runtime adapter checkpoint mismatch')
+    if runtime_model is not None and Path(runtime_model) != model:
+        runtime = Path(runtime_model)
+        for kind in ('params', 'states'):
+            directory = model / kind / 'best.pytree' / f'epoch_{binding["checkpoint_epoch"]}'
+            for path in directory.rglob('*'):
+                if path.is_file() and file_sha256(path) != file_sha256(runtime / path.relative_to(model)):
+                    raise ValueError('Runtime adapter payload differs from retained source')
+        expected = tomllib.loads((model / 'train.toml').read_text())
+        expected['model']['advanced']['vr_focus_size'] = 256
+        if tomllib.loads((runtime / 'train.toml').read_text()) != expected:
+            raise ValueError('Runtime adapter configuration differs beyond vr_focus_size')
 
 
 def prepare():
@@ -241,6 +255,8 @@ def validate_reuse(manifest, curve, source_manifest):
     for key in ('checkpoint_epoch', 'checkpoint_sha256'):
         if old_binding.get(key) != manifest['checkpoint'][key]:
             raise ValueError('Reuse checkpoint mismatch')
+    if 'model_path' in manifest['checkpoint'] and Path(old_binding['model_path']).resolve() != Path(manifest['checkpoint']['model_path']).resolve():
+        raise ValueError('Reuse checkpoint model path mismatch')
     circle = old.get('circle', 1 if old.get('path') == 'first_great_circle' else None)
     if circle != curve['circle']:
         raise ValueError('Reuse path mismatch')
@@ -271,6 +287,9 @@ def validate_reuse(manifest, curve, source_manifest):
         conf = tomllib.loads((directory / 'config.toml').read_text())
         # Compare settings while permitting different dataset/output labels.
         desired = tomllib.loads(Path(curve['jobs'][rep]['config']).read_text())
+        recorded_runtime = old.get('runtime_model_path', old_binding.get('runtime_model_path'))
+        if recorded_runtime is not None and Path(conf['model']['model_dir']).resolve() != Path(recorded_runtime).resolve():
+            raise ValueError('Reuse config model path differs from recorded checkpoint')
         if (any(conf['system'][key] != desired['system'][key] for key in ('float_type', 'random_seed', 'device'))
                 or conf['model']['load_model_epoch'] != manifest['checkpoint']['checkpoint_epoch']
                 or conf['model']['diffusion_iterations'] != 2
@@ -515,6 +534,9 @@ def analyze(material, run, *, K, plateau_band):
     binding = checkpoint_binding(material, run)
     if binding['checkpoint_sha256'] != manifest['checkpoint']['checkpoint_sha256']:
         raise ValueError('Checkpoint changed')
+    verify_checkpoint(binding)
+    if file_sha256(manifest['validation_reference']) != manifest['validation_reference_sha256']:
+        raise ValueError('Formal MAE/DTR reference changed')
     results = analyze_manifest(manifest, state['curves'], out, K=K, plateau_band=plateau_band)
     if state['pilot']:
         save_json(prep_root() / 'pilot-passed.json', {'material': material, 'model_id': run,

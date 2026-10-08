@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from evaluation import spectral_s4 as s4, spectral_s5 as s5
@@ -54,7 +55,8 @@ class PipelineTests(unittest.TestCase):
         result = s5.analyze(paths, self.output / 's5', validation=True, samples=200, make_plots=False)
         self.assertEqual(result['models'], 3)
         self.assertEqual(result['longitudinal_comparisons'], 4)
-        rank = list(csv.DictReader((self.output / 's5/models.csv').open()))
+        with (self.output / 's5/models.csv').open() as handle:
+            rank = list(csv.DictReader(handle))
         self.assertTrue(all(r['rho_rank'] == '' and r['pareto_status'] == 'not_ranked' for r in rank if r['model_id'] == 'g128'))
         self.assertTrue(all(s4.file_sha256(p) == h for p, h in self.raw))
         with self.assertRaises(ValueError):
@@ -131,6 +133,61 @@ class PipelineTests(unittest.TestCase):
         s4.csv_write(path, rows, s4.FIELDS)
         with self.assertRaisesRegex(ValueError, 'detection gate'):
             s5.read_results(path)
+
+
+class SubmissionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.patch_root = patch.object(s4, 'ROOT', self.root)
+        self.patch_root.start()
+        self.addCleanup(self.patch_root.stop)
+        self.binding = {'model_path': str(self.root / 'model'), 'checkpoint_epoch': 1,
+                        'checkpoint_sha256': 'fixture', 'split_sha256': 'split'}
+        graph = self.root / 'input.npz'
+        graph.write_bytes(b'fixture')
+        curves = []
+        for sid in ('a', 'b', 'c', 'd'):
+            for circle in (1, 2):
+                curve = {'structure_id': sid, 'circle': circle, 'path_id': f'circle{circle}',
+                         'graph': str(graph), 'jobs': {}}
+                for rep in ('a', 'b'):
+                    job = s4.prep_root() / 'CrI3/model' / sid / f'circle{circle}/jobs/{rep}'
+                    job.mkdir(parents=True)
+                    config, script = job / 'config.toml', job / 'job.sh'
+                    config.write_text('[model]\n')
+                    script.write_text('#!/bin/bash\n')
+                    curve['jobs'][rep] = {'directory': str(job), 'config': str(config), 'script': str(script),
+                                          'config_sha256': s4.file_sha256(config), 'script_sha256': s4.file_sha256(script)}
+                curves.append(curve)
+        self.manifest = {'checkpoint': self.binding, 'runtime_model': self.binding['model_path'], 'curves': curves}
+        s4.save_json(s4.prep_root() / 'CrI3/model/manifest.json', self.manifest)
+
+    def test_batch_requires_successful_pilot_without_any_scheduler_call(self):
+        with patch.object(s4.subprocess, 'run') as scheduler:
+            with self.assertRaisesRegex(ValueError, 'pilot'):
+                s4.submit_model('CrI3', 'model', K=4, plateau_band=(20, 35))
+            scheduler.assert_not_called()
+
+    def test_independent_serial_jobs_receipts_and_idempotent_resume(self):
+        def resolve(manifest, curve):
+            return {**curve, 'reuse': None, 'jobs': {rep: curve['jobs'][rep]['directory'] for rep in ('a', 'b')}}, []
+        with patch.object(s4, 'bound_checkpoint', return_value=self.binding), \
+             patch.object(s4, 'compatible_model', return_value=Path(self.binding['model_path'])), \
+             patch.object(s4, 'verify_checkpoint'), patch.object(s4, 'resolve_curve', side_effect=resolve), \
+             patch.object(s4.subprocess, 'run', side_effect=[SimpleNamespace(stdout=f'{100+i}\n') for i in range(17)]) as scheduler:
+            receipt = s4.submit_model('CrI3', 'model', K=4, plateau_band=(20, 35), pilot=True, after='90')
+            self.assertEqual(len(receipt['jobs']), 16)
+            self.assertEqual(scheduler.call_count, 17)
+            self.assertIn('--dependency=afterok:90', scheduler.call_args_list[0].args[0])
+            self.assertIn('--dependency=afterok:100', scheduler.call_args_list[1].args[0])
+            self.assertIn('--dependency=afterany:' + ':'.join(str(i) for i in range(100, 116)), scheduler.call_args_list[-1].args[0])
+            s4.submit_model('CrI3', 'model', K=4, plateau_band=(20, 35), pilot=True)
+            self.assertEqual(scheduler.call_count, 17)
+            with self.assertRaisesRegex(ValueError, 'parameters'):
+                s4.submit_model('CrI3', 'model', K=5, plateau_band=(20, 35), pilot=True)
+            self.assertEqual(scheduler.call_count, 17)
 
 
 if __name__ == '__main__':
