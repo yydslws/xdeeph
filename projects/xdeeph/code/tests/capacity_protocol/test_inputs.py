@@ -31,8 +31,9 @@ class PerturbationGeometryTests(unittest.TestCase):
     def test_nibr2_tangent_angles_are_fixed_by_default(self) -> None:
         self.assertEqual(resolve_tangent_angles("NiBr2", None), NIBR2_TANGENT_ANGLES)
         self.assertEqual(resolve_tangent_angles("NiBr2", "5,10,20"), NIBR2_TANGENT_ANGLES)
-        with self.assertRaisesRegex(ValueError, "requires tangent angles"):
-            resolve_tangent_angles("NiBr2", "10,20,30")
+        self.assertEqual(resolve_tangent_angles("NiBr2", "10,20,30"), (10., 20., 30.))
+        with self.assertRaises(ValueError):
+            resolve_tangent_angles("NiBr2", "10,20,180")
 
     def test_metric_protocol_uses_tangent_as_primary(self) -> None:
         metadata = metric_metadata()
