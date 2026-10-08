@@ -421,6 +421,9 @@ def a3_summary():
                         and (other['validation_mae']<r['validation_mae'] or other[metric]<r[metric]) for other in group)
                 group_summary['ranking_'+precision] = [label(r) for r in ranked]
                 group_summary['pareto_'+precision] = [label(r) for r in group if r['pareto_'+precision]]
+                if precision=='fp32':
+                    formal = {r['run_id']:r for r in rows(ROOT/'results/summaries/basis-size-comparison'/f'{material}.csv')}
+                    assert all(r['pareto_fp32']==(formal[r['run_id']]['pareto_status']=='pareto') for r in group)
             groups.append(group_summary)
     changes = []
     for short in [r for r in results if r['stage']=='short']:
