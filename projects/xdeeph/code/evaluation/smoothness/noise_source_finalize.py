@@ -172,15 +172,20 @@ def watch():
     """Wait for this campaign only; log changed snapshots and finalize on completion."""
     plan=a1.read(a1.EXPERIMENT/'manifest.json');previous=None
     while True:
-        completed=[];pending=[]
+        completed=[];pending=[];active=[]
         for model in plan['models']:
             for case in plan['settings']:
                 if case.get('materials') and model['material'] not in case['materials']:continue
                 p=a1.model_root(model['material'],model['run_id'])/'settings'/case['name']/'status.json'
                 key=f'{model["material"]}/{model["run_id"]}/{case["name"]}'
                 if p.exists():completed.append({'case':key,'status':a1.read(p)['status']})
-                else:pending.append(key)
-        snapshot={'finished':len(completed),'pending':len(pending),'failures':[c for c in completed if c['status']!='done']}
+                else:
+                    pending.append(key)
+                    if p.parent.exists():
+                        active.append({'case':key,'processes_started':len(list(p.parent.glob('process-*'))),
+                                       'raw_files_written':len(list(p.parent.rglob('hamiltonian_pred.h5')))})
+        snapshot={'finished':len(completed),'pending':len(pending),'active':active,
+                  'failures':[c for c in completed if c['status']!='done']}
         if snapshot!=previous:
             print(json.dumps({'time':a1.stamp(),**snapshot},ensure_ascii=False),flush=True)
             a1.save(a1.SUMMARY/'progress.json',{'updated':a1.stamp(),**snapshot,'pending_cases':pending})
