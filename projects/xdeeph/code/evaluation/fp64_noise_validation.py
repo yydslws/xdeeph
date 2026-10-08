@@ -31,7 +31,7 @@ def merge_graph(destination,groups):
             with zipfile.ZipFile(source) as z:
                 if not metadata:
                     for name in z.namelist():
-                        if not name.split(':')[0].isdigit() and not name.startswith('__num_graphs__') and not name.startswith('__info__:'):
+                        if not name.split(':')[0].isdigit() and name not in {'__num_graphs__.npy','__info__:structure_num.npy','__info__:node_num_list.npy','__info__:edge_num_list.npy','__info__:all_structure_id.npy'}:
                             out.writestr(name,z.read(name))
                     metadata=True
                 for old,r in selected:
