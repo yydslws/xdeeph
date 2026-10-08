@@ -46,7 +46,7 @@ def great_circle_moments(magmom, target_index, *, circle):
                      'circle': int(circle), 'angles_deg': list(range(0, 361, 5))}
 
 
-def write_great_circle(source_path, destination, source_index, target_index, *, circle):
+def write_great_circle(source_path, destination, source_index, target_index, *, circle, compression=zipfile.ZIP_STORED):
     """Copy every original graph field verbatim at 0°, including its identifier.
 
 At 360° every physical field is copied from the original NPY payload; only
@@ -69,7 +69,7 @@ structure_id changes, so DeepH can save a separate closure prediction.
                    '__info__:edge_num_list.npy', '__info__:structure_num.npy',
                    '__info__:all_structure_id.npy'}
         destination.parent.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(destination, 'w', compression=zipfile.ZIP_STORED) as out:
+        with zipfile.ZipFile(destination, 'w', compression=compression) as out:
             for name in source.namelist():
                 if not name.split(':', 1)[0].isdigit() and name not in dynamic:
                     out.writestr(name, source.read(name))
