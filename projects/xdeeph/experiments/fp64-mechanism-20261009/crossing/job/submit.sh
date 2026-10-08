@@ -1,9 +1,9 @@
 #!/bin/bash
 #SBATCH --job-name=mechanism-perpendicular-crossing
 #SBATCH --partition=gpu
-#SBATCH --nodelist=qdd10nb24a04g1
+#SBATCH --nodelist=qdd10nb24a10g1
 #SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=4
 #SBATCH --mem=64G
 #SBATCH --time=04:00:00
 #SBATCH --chdir=/share/lws/projects/xdeeph/experiments/fp64-mechanism-20261009/crossing/job
