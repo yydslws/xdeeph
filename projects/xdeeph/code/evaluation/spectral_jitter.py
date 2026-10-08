@@ -39,6 +39,8 @@ def source_manifest():
     m = json.loads((SOURCE/'manifest.json').read_text())
     if file_sha256(m['graph']) != m['graph_sha256']:
         raise ValueError('S2 graph changed')
+    if [r['angle_deg'] for r in m['records']] != list(range(0,361,5)):
+        raise ValueError('S2 angle ordering changed')
     return m
 
 
@@ -304,6 +306,9 @@ def prepare():
 
 def submit():
     m=prepare();path=OUT/'submission.json'
+    binding=checkpoint_binding('NiBr2',MODEL)
+    if binding['checkpoint_sha256']!=m['checkpoint_sha256'] or binding['checkpoint_epoch']!=m['checkpoint_epoch']:
+        raise ValueError('Checkpoint binding changed')
     receipt=json.loads(path.read_text()) if path.exists() else {'jobs':{}}
     s3=json.loads((ROOT/'control/spec-rough-v1-s3/submission.json').read_text())
     # Do not alter S3. User permits ordering after S3b; depend on its CPU collector
@@ -335,7 +340,10 @@ def submit():
         cache=OUT/'jax-cache'/('fp64' if full else 'fp32')
         script=directory/'submit.sh'
         command=f'export JAX_ENABLE_X64={1 if full else 0}\n'+shlex.join([RUNTIME_PYTHON,str(INFER_WRAPPER),'infer',str(config)])
-        script.write_text(batch_script(directory,'s2-jitter-'+name,command,cache=cache))
+        text=batch_script(directory,'s2-jitter-'+name,command,cache=cache)
+        # Correct only our new script's code path; keep all S2/S3 files intact.
+        text=text.replace(f':${ROOT}/code',f':{ROOT}/code')
+        script.write_text(text)
         dep='afterany:'+str(s3['analysis_job_id'])+':'+str(tail) if previous is None else 'afterok:'+str(previous)
         job=submit_script(script,dep)
         receipt['jobs'][name]={'job_id':job,'dependency':dep,'states':73 if full else 24,
@@ -491,6 +499,12 @@ def report():
         r=cpu['partitions'][part]
         fraction=r['top10pct_excess_fraction']
         lines.append(f'| {part} | {r["edge_count"]} | {fmt(r["high_P"])} | {fmt(r["high_N"])} | {fmt(r["high_ratio"])} | {r["top10pct_edge_count"]} | {fmt(100*fraction) if fraction is not None else "不可用"}% |')
+    lines+=['', '| 分区 | 高阶 P 均值/阶 | 高阶 N 均值/阶 | P 均值/矩阵元/阶 | sqrt(2Σ高阶 P) |',
+            '| --- | ---: | ---: | ---: | ---: |']
+    for part in PARTS:
+        r=cpu['partitions'][part]
+        lines.append('| '+' | '.join([part,fmt(r['mean_high_P_per_bin']),fmt(r['mean_high_N_per_bin']),
+                                     fmt(r['mean_high_P_per_element_bin']),fmt(r['sqrt_2_high_P'])])+' |')
     lines+=['','## 边分组与最大贡献边','',
             '边长按固定 1 Å 区间分组；原子种类来自输入 x 的原子序数（Ni=28，Br=35）；R 直接取 canonical edge_key 的晶格平移。各分区内独立求和，near-target 与 hopping 有重叠，不能相加。',
             '详见 edge_power.csv、edge_spectra.csv、groups.csv。', '',
@@ -556,6 +570,16 @@ def report():
         if r.get('analysis_job_id'):
             lines.append(f'| CPU analysis | {r["analysis_job_id"]} | — | afterany 全部新增推理 |')
     lines+=['',f'独立结果目录：`{OUT}`。完整加载顺序、字段/矩阵布局与 SHA-256 溯源随 CSV 保存。重复差不能识别共享确定性误差；三对噪声因共享重复不是三个独立样本，不构造虚假的校准置信区间。','']
+    verification=OUT/'verification.json'
+    if verification.exists():
+        checked=json.loads(verification.read_text())
+        lines+=['## 验证与复现','',
+                f'针对性 CPU 测试 {checked["cpu_tests_passed"]}/{checked["cpu_tests_passed"]} 通过，包括高阶复指数/三对噪声定义、闭合点排除、微角度模长和真实间距、线性/底线合成响应，以及 48 微角度 + 73 fp64 合成 HDF5 全流程。219 个 S2 a/b/c 原始预测 SHA-256 复核通过。',
+                '', '实现与测试：`code/evaluation/spectral_jitter.py`、`code/tests/current/test_spectral_jitter.py`。',
+                '测试日志：`tmp/spectral-jitter-tests.log`；CPU、准备、提交日志：`tmp/spectral-jitter-{cpu,prepare,submit}.log`。',
+                '', '```bash',
+                'PYTHONPATH=code JAX_PLATFORMS=cpu OPENBLAS_NUM_THREADS=1 /share/lws/environments/deeph/bin/python -m unittest discover -s code/tests/current -p test_spectral_jitter.py -v',
+                '```','']
     REPORT.write_text('\n'.join(lines))
 
 

@@ -181,7 +181,7 @@ def finalize():
     a1.csv_write(out/'final-models.csv',summary)
     # Compact final table; complete per-setting onsite/hopping values stay in CSV.
     text=['# A1 最终结果','',
-          '| 材料 / 模型 | N0 最大相对差 | 低噪声候选（full/onsite/hopping 均≤10⁻⁶） | A0 近似中位数 | A0 N0实测σ中位数 | N6 最大平均偏移 |',
+          '| 材料 / 模型 | N0 指定结构最大相对差 | 低噪声候选（full/onsite/hopping 均≤10⁻⁶） | A0 近似中位数 | A0 N0实测σ中位数 | N6 full最大平均偏移 |',
           '|---|---:|---|---:|---:|---:|']
     fmt=lambda v:'未定义（σ=0）' if v is None else f'{v:.6g}'
     for s in summary:
@@ -189,7 +189,7 @@ def finalize():
     exact_cpu=sum(s.get('N4_relative_max_all_partitions')==0 for s in summary)
     exact_process=sum(s.get('N1_relative_max_all_partitions')==0 for s in summary)
     exact_deterministic=sum(s.get('N2_relative_max_all_partitions')==0 for s in summary)
-    max_default=max(s['N0_relative_max_full'] for s in summary)
+    max_default=max(float(r['relative_noise_max']) for r in noise if r['setting']=='N0' and r['partition']=='full_canonical')
     max_batch=max(s['N6_max_relative_mean_shift'] for s in summary if s['N6_max_relative_mean_shift'] is not None)
     max_closure=max(float(r['relative_mean_prediction_difference']) for r in a1.csv_read(out/'closure.csv') if r['partition']=='full_canonical')
     text+=['',f'一句话结论：N2 deterministic_ops 在 {exact_deterministic}/5 个模型消除了可检出的重复差异，支持 GPU 数值非确定性解释，N6批处理的full平均预测最大偏移达{max_batch:.2%}，NiBr2端点物理输入字节一致且平均输出差≤{max_closure:.3g}；40点N0实测σ的跨运行A0校准仍不单独证明物理信号。','',

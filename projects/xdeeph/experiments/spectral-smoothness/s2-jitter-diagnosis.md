@@ -15,6 +15,12 @@ Pedge=(Pa+Pb+Pc)/3；Nedge=(P(a−b)+P(a−c)+P(b−c))/6，即三对噪声谱�
 | hopping | 513 | 1.56958e-08 | 1.33e-09 | 11.8013 | 52 | 89.6144% |
 | near-target | 31 | 8.03394e-09 | 2.42652e-10 | 33.1088 | 4 | 52.0729% |
 
+| 分区 | 高阶 P 均值/阶 | 高阶 N 均值/阶 | P 均值/矩阵元/阶 | sqrt(2Σ高阶 P) |
+| --- | ---: | ---: | ---: | ---: |
+| onsite | 6.05761e-10 | 5.29622e-10 | 1.83297e-14 | 0.000143513 |
+| hopping | 9.2328e-10 | 7.82355e-11 | 1.44066e-15 | 0.000177177 |
+| near-target | 4.72585e-10 | 1.42737e-11 | 1.52329e-14 | 0.000126759 |
+
 ## 边分组与最大贡献边
 
 边长按固定 1 Å 区间分组；原子种类来自输入 x 的原子序数（Ni=28，Br=35）；R 直接取 canonical edge_key 的晶格平移。各分区内独立求和，near-target 与 hopping 有重叠，不能相加。
@@ -83,3 +89,14 @@ GPU 第二部分尚未完成，当前不能给微角度底线或 fp64 平台变�
 | CPU analysis | 16479 | — | afterany 全部新增推理 |
 
 独立结果目录：`/share/lws/projects/xdeeph/results/NiBr2/spec-rough-v1-s2-jitter-diagnosis/capacity-scan-gaussian-n96-long/256`。完整加载顺序、字段/矩阵布局与 SHA-256 溯源随 CSV 保存。重复差不能识别共享确定性误差；三对噪声因共享重复不是三个独立样本，不构造虚假的校准置信区间。
+
+## 验证与复现
+
+针对性 CPU 测试 5/5 通过，包括高阶复指数/三对噪声定义、闭合点排除、微角度模长和真实间距、线性/底线合成响应，以及 48 微角度 + 73 fp64 合成 HDF5 全流程。219 个 S2 a/b/c 原始预测 SHA-256 复核通过。
+
+实现与测试：`code/evaluation/spectral_jitter.py`、`code/tests/current/test_spectral_jitter.py`。
+测试日志：`tmp/spectral-jitter-tests.log`；CPU、准备、提交日志：`tmp/spectral-jitter-{cpu,prepare,submit}.log`。
+
+```bash
+PYTHONPATH=code JAX_PLATFORMS=cpu OPENBLAS_NUM_THREADS=1 /share/lws/environments/deeph/bin/python -m unittest discover -s code/tests/current -p test_spectral_jitter.py -v
+```

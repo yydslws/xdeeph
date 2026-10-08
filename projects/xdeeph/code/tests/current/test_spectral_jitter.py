@@ -80,7 +80,7 @@ class JitterTests(unittest.TestCase):
             _,tangent,_=tangent_basis(to_cartesian(original)[0])
             records,_,_=micro_moments(original,0,tangent)
             full=[{'state_id':f'full{i}','angle_deg':i*5} for i in range(73)]
-            base={'graph':str(graph),'records':full}
+            base={'graph':str(graph),'records':full,'target_index':0}
             manifest={'micro_graph':str(graph),'micro_graph_sha256':jitter.file_sha256(graph),
                       'target_index':0,'records':records,'fp64_enabled':True}
             jitter.save_json(out/'manifest.json',manifest)
