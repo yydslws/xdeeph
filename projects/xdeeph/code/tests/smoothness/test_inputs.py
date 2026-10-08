@@ -45,6 +45,8 @@ class PerturbationGeometryTests(unittest.TestCase):
             profile_states(m, 0, 's', .1, (5, 10, 20), tangent_step_multipliers=(.1, .25, .5))
         with self.assertRaises(ValueError):
             resolve_tangent_angles('NiBr2', '20,40,180')
+        tiny_angles = profile_states(m, 0, 's', .1, (1.001, 1.002, 1.003))
+        self.assertEqual(len({r['state_id'] for r in tiny_angles}), 21)
 
     def test_chord_boundary_and_nonfinite(self):
         v, t = np.array([1., 0., 0.]), np.array([0., 1., 0.])

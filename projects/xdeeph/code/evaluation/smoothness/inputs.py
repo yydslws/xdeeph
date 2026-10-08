@@ -279,7 +279,8 @@ def profile_states(
                 modified_magmom = magmom.copy()
                 modified_magmom[target, 1:] = serialized[target, 1:]
                 actual = to_cartesian(modified_magmom)[target]
-                label = ("s" + repr(multiplier).replace(".", "p")) if tangent_step_multipliers is not None and direction_name != "radial" else step_label(multiplier)
+                exact_label = (tangent_step_multipliers is not None or float(f"{multiplier:.2f}") != multiplier) and direction_name != "radial"
+                label = ("s" + repr(multiplier).replace(".", "p")) if exact_label else step_label(multiplier)
                 result.append({
                     "name": f"{direction_name}-{label}-{suffix}",
                     "profile": "perturbations",
