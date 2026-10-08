@@ -9,7 +9,7 @@ import numpy as np
 from evaluation.smoothness.metrics import taylor_residual
 from evaluation.smoothness.noise_baseline import (
     classification, estimate_sigma, monte_carlo, norms_match, projection,
-    repeat_sigma, signed_records, summary_rows, validate_candidate_manifest,
+    repeat_sigma, signed_records, checkpoint_identity, validate_candidate_manifest,
 )
 
 
@@ -118,6 +118,21 @@ class NoiseBaselineTests(unittest.TestCase):
         candidate = copy.deepcopy(formal)
         candidate["profiles"]["zero"]["records"][0]["magmom_sha256"] = "b"
         with self.assertRaises(ValueError): validate_candidate_manifest(formal,candidate,"x")
+
+    def test_runtime_copy_requires_saved_identity_hash_and_epoch(self):
+        root = Path('/example')
+        model = {"material":"NiBr2","run_id":"run"}
+        binding = {"checkpoint_epoch":143,"checkpoint_sha256":"verified-hash","model_id":"model-id",
+                   "model_path":"/example/checkpoints/NiBr2/run/model"}
+        config = {"model":{"model_dir":"/example/tmp/runtime-models/NiBr2/model-id-model","load_model_epoch":143}}
+        meta = {"checkpoint_identity":"NiBr2/model-id","checkpoint_sha256":"verified-hash","protocol":"se-taylor-v1"}
+        self.assertFalse(checkpoint_identity(root,model,binding,config)[0])
+        self.assertTrue(checkpoint_identity(root,model,binding,config,meta)[0])
+        for field,wrong in (("checkpoint_identity","NiBr2/wrong"),("checkpoint_sha256","wrong"),("protocol","wrong")):
+            altered = {**meta,field:wrong}
+            self.assertFalse(checkpoint_identity(root,model,binding,config,altered)[0])
+        config["model"]["load_model_epoch"] = 144
+        self.assertFalse(checkpoint_identity(root,model,binding,config,meta)[0])
 
 
 if __name__ == "__main__":

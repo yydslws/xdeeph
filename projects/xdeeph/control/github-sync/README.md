@@ -65,3 +65,8 @@ and cron installation failed. Timer files, logs and credentials live on /share.
 Check `systemctl --user status xdeeph-github-sync.timer`; user linger must stay
 enabled. The service's auth/ directory is private and excluded from uploads.
 No token or password should be pasted into documentation or chat.
+
+If the ordinary GitHub address is unreachable, uploads try the configured
+GitHub fallback addresses through a temporary localhost CONNECT tunnel.
+Git continues to verify github.com's TLS certificate; system DNS and global
+proxy settings stay unchanged. The service allows ten minutes for a cycle.

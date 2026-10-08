@@ -363,6 +363,24 @@ class Sync:
     def gh_json(self, endpoint):
         return json.loads(run([GH, 'api', endpoint]).stdout)
 
+    def push(self):
+        fallbacks = self.settings.get('github_fallback_addresses', [])
+        if not fallbacks:
+            return self.git('push', 'origin', 'HEAD:refs/heads/main')
+        spec = importlib.util.spec_from_file_location('github_transport', BASE / 'github_transport.py')
+        transport = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(transport)
+        address = transport.github_address(fallbacks)
+        if address is None:
+            try:
+                return self.git('push', 'origin', 'HEAD:refs/heads/main')
+            except RuntimeError:
+                # A TLS probe can succeed while the subsequent Git connection fails.
+                address = fallbacks[0]
+        with transport.github_proxy(address) as proxy:
+            return self.git('-c', f'http.https://github.com/.proxy={proxy}',
+                            'push', 'origin', 'HEAD:refs/heads/main')
+
     def connect(self):
         owner = self.gh_json('user')['login']
         name = self.settings['repository_name']
@@ -422,7 +440,7 @@ class Sync:
         commit = self.snapshot(payloads, manifest)
         if not local:
             if remote_head != commit:
-                self.git('push', 'origin', 'HEAD:refs/heads/main')
+                self.push()
             remote = self.gh_json(f"repos/{connection['owner']}/{connection['repository']}/git/ref/heads/main")['object']['sha']
             if remote != commit:
                 raise RuntimeError('Remote verification failed')

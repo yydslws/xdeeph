@@ -19,9 +19,11 @@ import json
 import math
 import os
 import platform
+import shlex
 import socket
 import tomllib
 import zipfile
+from collections import OrderedDict
 from datetime import datetime, timezone
 
 import numpy as np
@@ -147,7 +149,7 @@ def signed_records(manifest, sid, direction):
 class Graphs:
     def __init__(self, sources):
         self.sources = sources
-        self.cache = {}
+        self.cache = OrderedDict()
 
     def path(self, manifest, profile, context=None):
         original = Path(manifest["profiles"][profile]["graph_path"])
@@ -171,7 +173,33 @@ class Graphs:
                     if digest(value) != structure["invariant_hashes"][field]:
                         raise ValueError(f"Geometry hash mismatch: {path}/{index}/{field}")
             self.cache[key] = arrays
+            if len(self.cache) > 16:
+                self.cache.popitem(last=False)
+        self.cache.move_to_end(key)
         return self.cache[key]
+
+
+def checkpoint_identity(root, model, binding, config, metadata=None):
+    """Allow registered paths or an explicitly attested historical runtime copy."""
+    epoch = config.get("model", {}).get("load_model_epoch")
+    if epoch != binding["checkpoint_epoch"]:
+        return False, "checkpoint_epoch_mismatch"
+    attested = (metadata is not None
+                and metadata.get("checkpoint_sha256") == binding["checkpoint_sha256"]
+                and metadata.get("checkpoint_identity") == f'{model["material"]}/{binding["model_id"]}'
+                and metadata.get("protocol") == "se-taylor-v1")
+    if metadata is not None and not attested:
+        return False, "checkpoint_metadata_mismatch"
+    checkpoint = Path(config.get("model", {}).get("model_dir", ""))
+    allowed = {Path(binding["model_path"]).resolve(),
+               (root/"checkpoints"/model["material"]/model["run_id"]/"model").resolve()}
+    allowed.update(Path(p).resolve() for p in binding.get("aliases", []))
+    if checkpoint.resolve() in allowed:
+        return True, "registered_checkpoint_path_and_epoch"
+    runtime = root/"tmp/runtime-models"/model["material"]/f'{binding["model_id"]}-model'
+    if checkpoint == runtime and attested:
+        return True, "saved_checkpoint_identity_hash_and_epoch_attest_runtime_copy"
+    return False, "checkpoint_path_unverified"
 
 
 def candidate_sessions(root, model, binding, mappings, sources):
@@ -193,23 +221,17 @@ def candidate_sessions(root, model, binding, mappings, sources):
             continue
         config_path = session / "infer.toml"
         config = tomllib.loads(sources.add(config_path).read_text())
-        epoch = config.get("model", {}).get("load_model_epoch")
-        checkpoint = Path(config.get("model", {}).get("model_dir", ""))
-        allowed = {Path(binding["model_path"]).resolve(),
-                   (root / "checkpoints" / model["material"] / model["run_id"] / "model").resolve()}
-        if epoch != binding["checkpoint_epoch"] or checkpoint.resolve() not in allowed:
-            rejected.append({"file": str(path), "reason": "checkpoint_identity_mismatch"})
-            continue
         metadata_path = context / "canonical-metadata.json"
-        if metadata_path.is_file():
-            metadata = sources.json(metadata_path)
-            if metadata.get("checkpoint_sha256") != binding["checkpoint_sha256"]:
-                rejected.append({"file": str(path), "reason": "checkpoint_hash_mismatch"})
-                continue
+        metadata = sources.json(metadata_path) if metadata_path.is_file() else None
+        identity_ok, evidence = checkpoint_identity(root, model, binding, config, metadata)
+        if not identity_ok:
+            rejected.append({"file": str(path), "reason": evidence})
+            continue
         profile = "zero" if "__zero-" in path.parent.name else "perturbations"
         key = (str(context), profile, str(session))
         item = sessions.setdefault(key, {"context": context, "profile": profile,
-                                        "session": session, "config": config, "files": {}})
+                                        "session": session, "config": config, "files": {},
+                                        "checkpoint_identity_evidence": evidence})
         state = path.parent.name
         if state in item["files"] and item["files"][state] != path:
             raise ValueError(f"Ambiguous prediction within a session: {session}/{state}")
@@ -270,7 +292,8 @@ def replay_structure(manifest, sid, point_rows, sessions, graphs, sources):
         candidate = sources.json(context / "manifest.json")
         for zero, perturb in itertools.product(zero_sessions, perturb_sessions):
             audit = {"structure_id": sid, "context": str(context), "zero_session": str(zero["session"]),
-                     "perturbation_session": str(perturb["session"])}
+                     "perturbation_session": str(perturb["session"]),
+                     "checkpoint_identity_evidence": [zero["checkpoint_identity_evidence"], perturb["checkpoint_identity_evidence"]]}
             try:
                 validate_candidate_manifest(manifest, candidate, sid)
                 zrecords = [(i, r) for i, r in enumerate(candidate["profiles"]["zero"]["records"])
@@ -410,7 +433,7 @@ def report_text(models, points, pilot):
         med = f'{m["median_R_over_R_noise"]:.4f}' if m["median_R_over_R_noise"] is not None else "未定义"
         lines.append(f'| {m["material"]} | {m["basis"]} | {m["stage"]} | {med} | {m["count_lt_1_5"]} | {m["count_1_5_to_3"]} | {m["count_gt_3"]} | {m["triplicate_points"]}/{m["proxy_points"]} |')
     lines += ["", "一句话结论：" + "；".join(
-        f'{material} 的 {sum(p["diagnosis"] == "compatible_with_noise_baseline" for p in points if p["material"] == material)}/{sum(p["material"] == material for p in points)} 个方向点与当前噪声基线相容'
+        f'{material} 的 {sum(p["diagnosis"] == "compatible_with_noise_baseline" for p in points if p["material"] == material)}/{sum(p["material"] == material for p in points)} 个方向点与当前噪声基线相容、{sum(p["diagnosis"] == "exceeds_noise_baseline" for p in points if p["material"] == material)} 点超出三倍基线'
         for material in sorted({p["material"] for p in points})) + "，这些结果不足以单独确认噪声来源或真实物理信号。", "",
         "## 方法与局限", "",
         "- R_noise 是 √E[R²]，不是 E[R]。中心点噪声进入六个差值，已计入 1ᵀP1。",
@@ -418,6 +441,7 @@ def report_text(models, points, pilot):
         "- 原始预测只有 checkpoint、输入及 R/S/零重复范数全部匹配（相对误差≤10⁻⁶）才使用三重复样本方差；历史预测不匹配时使用正式差值近似。详见 raw_prediction_audit.json。",
         "- 近似 σ=最大零重复差值/√2；最大值选择会在独立同分布模型下使噪声尺度偏大、比值偏小。这是带偏差的诊断基线，不是保守统计界限。",
         "- 三重复不足以验证噪声独立性、方差齐性或高维元素协方差，也不足以精确估计噪声方差。",
+        f'- 本次实际采用三重复估计 {sum(p["estimate_mode"] == "triplicate_sample_variance" for p in points)} 点、正式最大差值近似 {sum(p["estimate_mode"] == "max_difference_proxy" for p in points)} 点；阈值结论必须结合估计方式解释。',
         "- Monte Carlo 假设每个 canonical 有效矩阵元素为独立、等方差、圆对称复高斯噪声；不额外施加 Hermitian 块内相关。其窄分布仅反映该假设，不代表真实推理噪声的置信区间。",
         "- <1.5、1.5–3、>3 分别标记与基线相容、中间区间、超出基线，均不是显著性检验；不据此更改 DTR 排名或 Pareto。",
         "- 每模型仅四结构×两方向，两个方向共享中心与噪声估计，不能视为独立统计重复。材料分开汇报。",
@@ -448,6 +472,7 @@ def run(args):
     sources.add(root / "AGENTS.md")
     sources.add(root / "code/evaluation/smoothness/metrics.py")
     sources.add(root / "code/evaluation/smoothness/score.py")
+    sources.add(root / "code/tests/smoothness/test_noise_baseline.py")
     sources.add(Path(__file__))
     mappings = sources.json(root / "control/mappings/evaluation-paths.json")
     sources.add(root / "control/mappings/input-paths.json")
@@ -458,7 +483,7 @@ def run(args):
                 and (not args.model or m["run_id"] == args.model)]
     if not selected: raise ValueError("Model filter selected nothing")
     filtered = bool(args.material or args.model or args.structure)
-    label = "pilot" if args.pilot else "subset" if filtered else ""
+    label = args.output_tag or ("pilot" if args.pilot else "subset" if filtered else "")
     out = root / "results/summaries/a0-noise-baseline"
     experiment = root / "experiments/a0-noise-baseline"
     if label:
@@ -468,7 +493,8 @@ def run(args):
         folder = root / "results" / m["material"] / PROTOCOL / m["run_id"]
         destinations.append(folder / label if label else folder)
     for folder in destinations:
-        if folder.exists() and any(folder.iterdir()):
+        existing = [p for p in folder.iterdir() if label or p.name not in ("pilot", "subset")] if folder.exists() else []
+        if existing:
             raise FileExistsError(f"Refusing to overwrite existing analysis: {folder}")
     points, audits, model_provenance, mc_cache = [], [], [], {}
     for model in selected:
@@ -509,6 +535,8 @@ def run(args):
             if args.structure and sid != args.structure: continue
             group = sorted([r for r in details if r["structure_id"] == sid],key=lambda r:r["direction"])
             sigma_direct, status, raw_audits = replay_structure(manifest,sid,group,sessions,graphs,sources)
+            if not sessions and rejected:
+                status = "raw_identity_unverified"
             audits.extend({"material":material,"run_id":run_id,**a} for a in raw_audits)
             zero_index = next(i for i,r in enumerate(manifest["profiles"]["zero"]["records"]) if str(r["source_id"]) == sid)
             ei,ea,ek,sm,mask = graphs.geometry(manifest,"zero",zero_index)
@@ -553,7 +581,7 @@ def run(args):
                           "raw_sessions":len(sessions)},ensure_ascii=False),flush=True)
     summaries = summary_rows(points)
     unique = {(p["material"],p["run_id"],p["structure_id"],p["direction"]) for p in points}
-    if len(unique) != len(points) or (not filtered and (len(points)!=192 or len(summaries)!=24 or any(s["points"]!=8 for s in summaries)):
+    if len(unique) != len(points) or (not filtered and (len(points)!=192 or len(summaries)!=24 or any(s["points"]!=8 for s in summaries))):
         raise RuntimeError("Analysis coverage verification failed")
     sources.verify()
     out.mkdir(parents=True,exist_ok=True)
@@ -598,6 +626,8 @@ def run(args):
                          "/share/lws/environments/deeph/bin/python code/evaluation/smoothness/noise_baseline.py",
                          "```", "", "Outputs are exclusive-create; reruns refuse to overwrite existing artifacts.",
                          "Use --material, --model, --structure for a filtered analysis (written under subset/).",
+                         "Use --output-tag NAME for a separate revision; previously generated artifacts remain preserved.",
+                         "Actual invocation: `" + shlex.join([sys.executable, *sys.argv]) + "`.",
                          "Raw predictions are evaluated within coherent inference sessions, never selected by file mtime.",
                          "Monte Carlo uses the exact weighted chi-square representation of projected isotropic complex noise.",
                          "Intervals are conditional null distributions, not empirical confidence intervals.",
@@ -616,10 +646,13 @@ def main():
     parser.add_argument("--model",help="Exact official run_id")
     parser.add_argument("--structure",help="Exact structure_id")
     parser.add_argument("--pilot",action="store_true",help="CrI3 G96 short / 20_7; writes separate pilot artifacts")
+    parser.add_argument("--output-tag",help="Write a separate named revision without overwriting previous artifacts")
     parser.add_argument("--repeats",type=int,default=10000)
     parser.add_argument("--seed",type=int,default=20261008)
     args = parser.parse_args()
     if args.repeats < 100 or args.seed < 0: parser.error("Require repeats >=100 and seed >=0")
+    if args.output_tag and (not args.output_tag.replace("-", "").replace("_", "").isalnum() or args.output_tag in ("pilot", "subset")):
+        parser.error("output-tag must be an alphanumeric revision name (hyphen/underscore allowed), excluding pilot/subset")
     run(args)
 
 

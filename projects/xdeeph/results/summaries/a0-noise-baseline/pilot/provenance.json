@@ -1,0 +1,347 @@
+{
+  "protocol_id": "a0-noise-baseline-v1",
+  "source_protocol": "se-taylor-v1",
+  "seed": 20261008,
+  "repeats": 10000,
+  "completed_utc": "2026-10-08T11:26:52.295084+00:00",
+  "execution": "CPU NumPy; no model inference",
+  "node": "qdd10nbj06c04",
+  "job_id": "not_a_slurm_job",
+  "analysis_float_type": "float64 / complex128; raw metric replay preserves stored dtype",
+  "analysis_environment": {
+    "XLA_FLAGS": "unset",
+    "JAX_ENABLE_X64": "unset",
+    "JAX_PLATFORMS": "unset",
+    "CUDA_VISIBLE_DEVICES": "unset",
+    "XLA_PYTHON_CLIENT_PREALLOCATE": "unset",
+    "XLA_PYTHON_CLIENT_MEM_FRACTION": "unset",
+    "JAX_COMPILATION_CACHE_DIR": "/share/lws/projects/xdeeph/tmp/jax-cache",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "unset",
+    "SLURM_JOB_ID": "unset",
+    "SLURM_JOB_NODELIST": "unset"
+  },
+  "python": "3.12.12 (main, Dec  2 2025, 19:47:35) [Clang 21.1.4 ]",
+  "numpy": "2.5.3",
+  "platform": "Linux-5.15.0-94-generic-x86_64-with-glibc2.35",
+  "command": [
+    "code/evaluation/smoothness/noise_baseline.py",
+    "--pilot"
+  ],
+  "models": [
+    {
+      "material": "CrI3",
+      "run_id": "capacity-scan-gaussian-n96",
+      "checkpoint": {
+        "model_id": "v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50",
+        "material": "CrI3",
+        "source": "v3",
+        "run_id": "capacity-scan-gaussian-n96",
+        "model_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n96/model",
+        "aliases": [
+          "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n96/outputs/2026-09-29_19-50-50/model"
+        ],
+        "checkpoint_epoch": 74,
+        "stage": "short",
+        "budget": 44000,
+        "basis_type": "gaussian",
+        "basis_num": 96,
+        "absolute_basis_num": 96,
+        "basis_num_status": "resolved",
+        "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+        "num_blocks": 5,
+        "batch_size": 1,
+        "optimizer": {
+          "type": "muon",
+          "init_learning_rate": 0.0005,
+          "clip_norm_factor": 1.0,
+          "muon_beta": 0.999,
+          "muon_weight": 0.001,
+          "muon_eps": 1e-08,
+          "muon_ns_steps": 5,
+          "muon_adamw_betas": [
+            0.9,
+            0.999
+          ],
+          "muon_adamw_weight": 0.001
+        },
+        "seed": 42,
+        "validation_mae": 8.049959e-05,
+        "test_mae": 7.665077e-05,
+        "best_mae": 8.012742e-05,
+        "gate_threshold": 9.6152904e-05,
+        "accuracy_gate_pass": true,
+        "index": 23,
+        "checkpoint_sha256": "e1c2ed8fdac9bc10cc7b3ec5adf4b2fe2bd7d6fdfc5dd0d4f6bd01f78b87bad7",
+        "mae_status": "available",
+        "mae_source": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n96/deepx.log",
+        "mae_source_sha256": "cdfed8d44b024390906d46840cbeb377f86f1f7a96d0b2eb8c7216c11d1403cd",
+        "split_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n96/dataset_split.json",
+        "split_sha256": "75eebbf2475c2c8a4da1eda02f3a8b4e22ed9034db03d69a200a9a0720122f48",
+        "capacity_ranking_member": true,
+        "split_counts": {
+          "train": 588,
+          "validate": 196,
+          "test": 196
+        },
+        "input_signatures": {
+          "formal": "10eb3b8ab67f8e687768c950c8abe6c4fb1616cc17ab7ce1fbb9723a3c2caeef",
+          "directional": "0affcf8015a644ba22075a87df5df35b2aff1982ed7688e29f9870404a1d1476"
+        },
+        "formal_reused_from": "/share/lws/projects/xdeeph/results/CrI3/evaluations-v3/capacity-scan-20260929",
+        "canonical_run_id": "capacity-scan-gaussian-n96",
+        "canonical_target": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n96",
+        "original_retained_path": "/share/lws/projects/xdeeph/runs/checkpoints-v3/CrI3/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50",
+        "full_file_inventory": [
+          {
+            "path": "dataset_split.json",
+            "size": 15768,
+            "sha256": "75eebbf2475c2c8a4da1eda02f3a8b4e22ed9034db03d69a200a9a0720122f48"
+          },
+          {
+            "path": "deepx.log",
+            "size": 13976,
+            "sha256": "cdfed8d44b024390906d46840cbeb377f86f1f7a96d0b2eb8c7216c11d1403cd"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/_CHECKPOINT_METADATA",
+            "size": 366,
+            "sha256": "564b942d739b7a3cc722b8991aae21f81bf7a6004e6d0dc1af95ff3d7ffe785d"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/_METADATA",
+            "size": 516992,
+            "sha256": "7b552db603f6a3ecc71e9bce864d1458082525fe5469caa54d1262e9ec63aae5"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/_sharding",
+            "size": 292328,
+            "sha256": "fd328c3bef2e757844c37769fa4146b5c559d624598660f115aa53547ca5ea05"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/array_metadatas/process_0",
+            "size": 185785,
+            "sha256": "9eb0ff3931bc77dac13d73e3ace917d5319da1bff815e0472aa5edb41dbc41df"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/d/d1acaa7a3403dd27ab4a96743e24801b",
+            "size": 138596,
+            "sha256": "73a00a49b227f3c52d37ebf795309ce22a3c2d78df205de2ea6e4bdce6cc5acb"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/manifest.ocdbt",
+            "size": 119,
+            "sha256": "d5d670ce05dfefa4396dbe20cc71b2ce4b0640501ad0c540b63df21d58bd1634"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/378921aa47e2c490f71e485d51d9072d",
+            "size": 3577,
+            "sha256": "889e0a6073d5f9dd43b5e7546eacab8c85fdf01019bc38888b04a8d694c461d5"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/727cf67ea1326d83ad1ac9644965ce30",
+            "size": 6148096,
+            "sha256": "adfaa3a8188a85bf629ae780661fd1f5d4100bde15d7a918bdd3d311dfee41aa"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/bd1010d3cd274ec3e75ecf3f2e2520ce",
+            "size": 234,
+            "sha256": "d47f254aff9dbf32ad09e4be4d9722f5b93ffc3ce03fa16b536ea0953eb10e20"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/c90eca0e6633cb96fd400e892d6dd17e",
+            "size": 95604,
+            "sha256": "0a826d94ab06ab152f8ea6d115a1bdbb34c2a6253e9de3bab0bb037ee61e812e"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/d16ac9cf715e35eea1a477f0ddb7d02f",
+            "size": 77664256,
+            "sha256": "a1673c39bdd384860645d255275d5166452719dbc82087e268b266415f6a9c98"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/default/ocdbt.process_0/manifest.ocdbt",
+            "size": 316,
+            "sha256": "2fc1c9e0d81de5824ae9f737395a6190fce486e4234228bb37b4f3f1b9a5629a"
+          },
+          {
+            "path": "model/params/best.pytree/epoch_74/metrics/metrics",
+            "size": 20,
+            "sha256": "49b6e77cf69a5b12a762aaf3c4d72846777a825b9825fe945344a979abcdfbd1"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/_CHECKPOINT_METADATA",
+            "size": 366,
+            "sha256": "0a4d00ca3bba7fa4410439821f3be548083decd916764b1bfe4b2b1991be67f9"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/_METADATA",
+            "size": 2328632,
+            "sha256": "2290cb2ffdd64da2aea6a206084273b7b88397ef228dc31c75129f2540e2c05d"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/_sharding",
+            "size": 439873,
+            "sha256": "5a8722de5bfd61da2e130c4a29627e3b3d314c080f62c745a17213ce6ef09141"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/array_metadatas/process_0",
+            "size": 285223,
+            "sha256": "df873154169e7b3b2b78b35cd187e7353c03ec4e9c242eb9f90b094aba6739da"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/d/0430c6c160838202d55ca307e28a05e8",
+            "size": 244928,
+            "sha256": "3515b3567f9477a6faecbb42015991ec4b9404312b05065649d9c1fe1612d3c8"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/manifest.ocdbt",
+            "size": 119,
+            "sha256": "4a5fc8af39d521af170e82d50e4b550239c7c69cca5380ab687086c326fc506b"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/807c20c417d55e6b4e3c89da858f2c9e",
+            "size": 1388413,
+            "sha256": "74a55f6bc68e2ad7c0306045629ecb28bd07dc2d7718ab9ddf5cfbc92c9ac85a"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/a1efc468351b522630253494165149fd",
+            "size": 40887,
+            "sha256": "6798e86dcd650a87faabefddf57d13de6bbe9daaa1687f53addd062d93a00ce2"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/d98381bf18a9d1b9cfe240ee15326d9d",
+            "size": 88948736,
+            "sha256": "e7656b2af795050555f14a6caba852a6fbf6df8ab0339f53bab5e5c021e3f4fa"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/ec8d36f4adfec9bc7884b27da552ca12",
+            "size": 191,
+            "sha256": "c2b134b1d8f7eeeebb1c6ec85c46c8627dcca9187363672a4641ab00ecea03a0"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/fcd840ad6de07873fd58471169aa24e4",
+            "size": 3958,
+            "sha256": "3fc53f109792a5284f40d705ef95990c30935e80ba4f0ddf66527c74a7c208cb"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/default/ocdbt.process_0/manifest.ocdbt",
+            "size": 315,
+            "sha256": "e0ca695c5408ed7b750ee10da1beeccbea717376fdeab2da6f2dfd8e1ece9724"
+          },
+          {
+            "path": "model/states/best.pytree/epoch_74/metrics/metrics",
+            "size": 20,
+            "sha256": "49b6e77cf69a5b12a762aaf3c4d72846777a825b9825fe945344a979abcdfbd1"
+          },
+          {
+            "path": "model/train.toml",
+            "size": 4264,
+            "sha256": "de464af3ea881d04f8b53256e82ecdba4681a8da329c18035ea03563421f15f8"
+          },
+          {
+            "path": "model/variables.json",
+            "size": 5332,
+            "sha256": "afe1a6294f400bbe83badb1e2dd36ba0dc0ef9eb0214f8a6f0e92c9f3000c84e"
+          },
+          {
+            "path": "provenance.json",
+            "size": 2777,
+            "sha256": "b1e10f29434fd0ecdf92a7a31227551bfa0ca58cb691643296e091c3a863ed8c"
+          }
+        ],
+        "independent_copy": true,
+        "load_verification": {
+          "returncode": 0,
+          "stdout": "{\"params\": {\"leaves\": 955, \"array_bytes\": 90093992, \"finite\": true, \"device\": \"cpu\"}, \"states\": {\"leaves\": 1232, \"array_bytes\": 97846448, \"finite\": true, \"device\": \"cpu\"}}\n",
+          "stderr": "WARNING:absl:Metadata file does not exist: /share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n96/model/params/best.pytree/epoch_74/default/_CHECKPOINT_METADATA\nWARNING:absl:Metadata file does not exist: /share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n96/model/states/best.pytree/epoch_74/default/_CHECKPOINT_METADATA\n"
+        },
+        "status": "verified"
+      },
+      "historical_inference": {
+        "inference_performed": false,
+        "float_type": "fp32",
+        "checkpoint_epoch": "74",
+        "XLA_FLAGS": "unknown",
+        "environment": {},
+        "node": "unknown",
+        "job_ids": [],
+        "settings_sources": [
+          {
+            "path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/infer.toml",
+            "float_type": "fp32",
+            "checkpoint_epoch": 74
+          },
+          {
+            "path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/zero/attempts/restructure-resume/outputs/2026-10-02_11-05-16/infer.toml",
+            "float_type": "fp32",
+            "checkpoint_epoch": 74
+          }
+        ],
+        "environment_status": "saved_scripts_are_not_runtime_attestation",
+        "saved_script_settings": []
+      }
+    }
+  ],
+  "source_sha256": {
+    "/share/lws/projects/xdeeph/results/summaries/basis-size-comparison/CrI3.csv": "60b1ccbd60613bd36ad2a249acfe0e27905557ecc1abab9dda5b08a57e25a7d1",
+    "/share/lws/projects/xdeeph/results/summaries/basis-size-comparison/NiBr2.csv": "d79792e8f887afb17dbf887e6ab5a7dcaccb5d55c9698b020c41d6b4bec11e23",
+    "/share/lws/projects/xdeeph/results/summaries/basis-size-comparison/short_long_mechanism_directions.csv": "ec938c0b033d2df066d5a0091578de8e4b537f5f6910e9df9e0db4a7195c9daf",
+    "/share/lws/projects/xdeeph/HANDOFF.md": "7734eb487096fdd6a43536c008224d1729548a69da9b828c5b2c406d1518730a",
+    "/share/lws/projects/xdeeph/AGENTS.md": "79dc824e5cbd166805e1e2d13a21aa5d287e24104a43d12e760fc5532876127f",
+    "/share/lws/projects/xdeeph/code/evaluation/smoothness/metrics.py": "98f5871d1e2f0e4871848fc17b2964edc19933d4c54d2f0d4df30f24bd4685ee",
+    "/share/lws/projects/xdeeph/code/evaluation/smoothness/score.py": "a86b528a1778cfdc2d63c634839699e5b6f12a07de8a8daf0cd093e9395e7306",
+    "/share/lws/projects/xdeeph/code/evaluation/smoothness/noise_baseline.py": "fa89594e568f29af32889e450e858c9852096ca99c6d3e9a9115d6bf2a605acc",
+    "/share/lws/projects/xdeeph/control/mappings/evaluation-paths.json": "9e517b2c34f58715705464e754405ab5519d79cd4269bb4b69e8773927907d03",
+    "/share/lws/projects/xdeeph/control/mappings/input-paths.json": "6a2177e5e1935eedff24213503f321cf911deb1efe9fdd1e3470ba1c69118abf",
+    "/share/lws/projects/xdeeph/control/mappings/models.json": "0380b8df44ea14776da000eec3ff16599b8eb0278bcd16112250777fa214ebfc",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/results.csv": "2f96e1b8ba42fad2f17bdfc8758e480189635a69071d4a2d4e8b31938375f58f",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/manifest.json": "0342007be1e6d8c62c8d7554618d27c7235a7321b530b0523797008b2f8aeecf",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/metrics-detail.csv": "252644ee4a53bd7b3b30f840d71db521b8d497659a8fb2013d7ecd23b3d0f594",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/infer.toml": "262837d9cf6d2dd6a341409fc4a5405f38c5ed475a355034e6cc6a7ed30c3bc7",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/canonical-metadata.json": "048b95ec9c5fa01e3ed4bf71b5edf2a5af22bcb1cc1cb8fbd8afaa6108fa6131",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/zero/attempts/restructure-resume/outputs/2026-10-02_11-05-16/infer.toml": "26bcd1a60aefa08a20ae75d2ad5535b8a3f2798ddb8b5aeebcd737f94c472791",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/manifest.json": "b345ddbe2175805f260da0e999c782802b230938addfc506bc6bcf0116bcea82",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/inputs/zero/graph/CrI3-magnetic-smoothness-zero.infer-HwithM.memory.npz": "f20ff83886f1195086d4edf27fbe439ea52eb8a4a1c77dfc153d3773457d0e09",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/zero/attempts/restructure-resume/outputs/2026-10-02_11-05-16/dft/20_7__zero-a/hamiltonian_pred.h5": "a3c4ba0a129e7c752be53e667164f618401d48345fe8df2a4f051d39bf929d8e",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/zero/attempts/restructure-resume/outputs/2026-10-02_11-05-16/dft/20_7__zero-b/hamiltonian_pred.h5": "568b5f092dfed1c6a83ef5a04dbecdfc99fdca571bebcba6b42de3c090bf172e",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/zero/attempts/restructure-resume/outputs/2026-10-02_11-05-16/dft/20_7__zero-c/hamiltonian_pred.h5": "1b15ab6da46a922dee93ee18a97bd60188eeb61643ec37715b95a14b1e6e6fcc",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/inputs/perturbations/graph/CrI3-magnetic-smoothness-perturbations.infer-HwithM.memory.npz": "6326ad8e0537ef1b65c5ffc1a0ddad7e800f21dfe6b2ad82e3efb949ce8d707e",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_1-s0p10-minus/hamiltonian_pred.h5": "ea9c232346adb4ce8c69ddeaa0cfb5173014a81dc3bea5dfb6b42602409431e6",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_1-s0p10-plus/hamiltonian_pred.h5": "38c5607e1676c63764b7e68d8f3e049b90ae85cced4655e4fcbb15eb1be726c4",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_1-s0p25-minus/hamiltonian_pred.h5": "acbec363b1a133bf8fef7b9444bdba6889cde9e5b37de6eb9135b0bdeca867c4",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_1-s0p25-plus/hamiltonian_pred.h5": "78a6a7d3d6e11d1bf496135a343caee6e383f4aad3adec9d8b86150bf56cfd00",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_1-s0p50-minus/hamiltonian_pred.h5": "aae1c7cac600fc9152de680152511004174882c96defe9e117175e6a8e9bf0f6",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_1-s0p50-plus/hamiltonian_pred.h5": "58d3d375a8a26d6d25163692b5517f12a32f25ffa507aead06253c76e50f656a",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_2-s0p10-minus/hamiltonian_pred.h5": "ed88969c1a49467acc6c4000051d177ad1bdc46f9e5a2a8741639fc7824736d5",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_2-s0p10-plus/hamiltonian_pred.h5": "8b1b3839dfc9b148b87a7ca7985946eda6d77bcfc9468dd838c288786c00e5aa",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_2-s0p25-minus/hamiltonian_pred.h5": "d7102241c300a630bcda4877363a3075b229eb3844aa7c2fe895bf1f3d268bc9",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_2-s0p25-plus/hamiltonian_pred.h5": "325e058a0a132506bed1cce7686844ff8c7bb58056ed10203c2e7f158cb4b9e7",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_2-s0p50-minus/hamiltonian_pred.h5": "52ffa06a034372037f01d8a18101a0a67448f56c569ba4479505f83b79eb3e0e",
+    "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n96/gated-20261001/jobs/v3-capacity-scan-gaussian-n96-2026-09-29_19-50-50/perturbations/attempts/restructure-resume/outputs/2026-10-02_11-23-40/dft/20_7__tangent_2-s0p50-plus/hamiltonian_pred.h5": "4e4896ae179801f977702c11362452fa09a2365f5f58fc83da2271f1688697fc",
+    "/share/lws/projects/xdeeph/experiments/v3-gated-evaluation-20261001/CrI3/models/v3-basis-bessel-n192-2026-09-26_14-12-23/formal/inputs/zero/graph/CrI3-magnetic-smoothness-zero.infer-HwithM.memory.npz": "f20ff83886f1195086d4edf27fbe439ea52eb8a4a1c77dfc153d3773457d0e09"
+  },
+  "monte_carlo_cases": {
+    "19055014f998b4e0": {
+      "projection_factor": 5.872286439244432,
+      "steps": [
+        -0.004608746067587511,
+        0.004608746067587511,
+        -0.011521865168968776,
+        0.011521865168968776,
+        -0.02304373033793755,
+        0.02304373033793755
+      ],
+      "entries": 670496,
+      "child_seed": 2633067160482967941,
+      "second_moment_error": 4.543779753074517e-05,
+      "second_moment_standard_error": 5.048686691398684e-05
+    }
+  },
+  "coverage": {
+    "models": 1,
+    "unique_points": 2,
+    "filtered": true
+  },
+  "source_integrity": "all consumed inputs rehashed and unchanged before output"
+}

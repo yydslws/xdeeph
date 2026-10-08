@@ -31,7 +31,8 @@ class SyncTests(unittest.TestCase):
         self.base.mkdir()
         self.settings = json.loads((BASE / 'settings.json').read_text())
         self.settings.update(workspace=str(self.source), recursive_roots=['code'],
-                             direct_roots=[], exact_files=[], aliases=[], excluded_paths=[])
+                             direct_roots=[], exact_files=[], aliases=[], excluded_paths=[],
+                             github_fallback_addresses=[])
         self.task = service.Sync(self.base, self.settings)
 
     def file(self, name, data):
