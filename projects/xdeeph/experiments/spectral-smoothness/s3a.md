@@ -72,3 +72,18 @@ PYTHONPATH=code JAX_PLATFORMS=cpu /share/lws/environments/deeph/bin/python \
 ```
 
 测试日志位于 `tmp/spectral-s3-tests.log`，准备及复核日志位于 `tmp/spectral-s3-preparation{,-recheck}.log`。保留旧 benchmark、se-taylor-v1、HANDOFF 与所有持久科研数据；没有创建 `methods/spectral_smoothness/CURRENT.md`。
+
+## S3a 验收与条件任务登记
+
+| 项目 | 验收结果 |
+| --- | --- |
+| 第二条大圆与实际源图验证 | 8 份共享图、每份 73 点，全部通过 |
+| 0° 原始全字段 / 360° 物理字段 | 逐字节一致 |
+| 增量准备 / S2 复用 | 17 条新增曲线（34 jobs，2,482 状态）/ 3 条复用 |
+| CPU 测试 | 谱相关 39/39；directional benchmark 9/9 |
+| 候选 K 流程 | 已实现，未在试点数据运行 |
+| 条件门控 | CPU job 16381，afterok:16379，无 GPU 资源 |
+| 当前 S3b GPU 推理 | 尚未提交；须通过 S2 试点，并依赖 S2 剩余分析 jobs |
+| S3c / K / CURRENT.md | 未执行 / 未冻结 / 未创建 |
+
+S3a 已完成，S3b 由条件门控等待 S2 通过并排在剩余任务之后，完整结束时另写 s3b.md 验收表并停止。
