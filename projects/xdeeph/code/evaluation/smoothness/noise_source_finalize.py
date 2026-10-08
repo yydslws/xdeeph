@@ -23,6 +23,10 @@ def finalize():
     a1.report()
     out=a1.SUMMARY;plan=a1.read(a1.EXPERIMENT/'manifest.json')
     noise=a1.csv_read(out/'noise.csv');statuses=a1.read(out/'settings-status.json')
+    supported_sources={a1.file_hash(a1.SCRIPT),a1.file_hash(a1.EXPERIMENT/'implementation-initial.py')}
+    for material,info in plan['inputs'].items():
+        for profile in info['profiles'].values():
+            if a1.file_hash(profile['graph_path'])!=profile['sha256']:raise RuntimeError('Input graph changed after inference')
     changes=[];retention=[];runtime_checks=[];failures=[]
     for model in plan['models']:
         mat,run=model['material'],model['run_id'];sid=a1.focal(mat)
@@ -59,6 +63,8 @@ def finalize():
             for process in sorted(folder.glob('process-*')):
                 if not (process/'provenance.json').exists():raise RuntimeError('Missing inference provenance')
                 receipt=a1.read(process/'provenance.json');config=tomllib.loads((process/'config.toml').read_text())
+                if receipt['inference_source_sha256'] not in supported_sources:
+                    raise RuntimeError('Inference source is not a retained, verified implementation')
                 graph=plan['inputs'][mat]['profiles'][status['effective_case']['graph']]
                 verification={'material':mat,'run_id':run,'setting':status['setting'],'process':str(process),
                               'checkpoint_epoch':config['model']['load_model_epoch'],
@@ -69,6 +75,7 @@ def finalize():
                               'JAX_ENABLE_X64_actual':receipt.get('jax_enable_x64','unknown'),
                               'XLA_FLAGS':receipt['environment']['XLA_FLAGS'],'environment':receipt['environment'],
                               'node':receipt['node'],'job_id':receipt['job_id'],'jax_devices':receipt.get('devices',[]),
+                              'inference_source_sha256':receipt['inference_source_sha256'],
                               'source_receipt':str(process/'provenance.json'),'source_receipt_sha256':a1.file_hash(process/'provenance.json'),
                               'config_sha256':a1.file_hash(process/'config.toml')}
                 if verification['checkpoint_epoch']!=model['checkpoint']['checkpoint_epoch']:raise RuntimeError('Wrong epoch used')
