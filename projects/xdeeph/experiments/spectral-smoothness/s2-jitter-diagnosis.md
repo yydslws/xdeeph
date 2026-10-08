@@ -81,6 +81,8 @@ Pedge=(Pa+Pb+Pc)/3；Nedge=(P(a−b)+P(a−c)+P(b−c))/6，即三对噪声谱�
 A1 同 checkpoint 的 N3 fp64 已成功，10 个原始输出均为 complex128，运行记录 JAX_ENABLE_X64=true；安排第一大圆 73 点单次 fp64 推理，输入直接只读复用 S2 的同一图。fp64_A1_evidence.json 保存证据/hash。
 GPU 第二部分尚未完成，当前不能给微角度底线或 fp64 平台变化结论。
 
+本次接续核验时，S2 三模型均已完成，S3b 已开始运行；因此保留已提交的诊断依赖，按用户允许的备选顺序在 S3b 后运行，不更改 S3b 作业或重复提交。`micro-a → micro-b → fp64-full` 完成后，已排队的 CPU collector 将计算三个分区的微角度缩放、重复噪声和 fp64 高频功率，并更新本报告；排队状态不计作 GPU 实验完成。
+
 | 新增 job | job ID | 状态数 | 依赖 |
 | --- | --- | ---: | --- |
 | micro-a | 16473 | 24 | afterany:16471:16469 |
@@ -93,6 +95,8 @@ GPU 第二部分尚未完成，当前不能给微角度底线或 fp64 平台变�
 ## 验证与复现
 
 针对性 CPU 测试 5/5 通过，包括高阶复指数/三对噪声定义、闭合点排除、微角度模长和真实间距、线性/底线合成响应，以及 48 微角度 + 73 fp64 合成 HDF5 全流程。219 个 S2 a/b/c 原始预测 SHA-256 复核通过。
+
+接续复核再次通过 5 项测试，并从现有原始预测缓存重新计算全部 540 条 canonical 边的谱，逐边 P/N 与已有诊断 CSV 完全一致；219 个原始预测 hash、S2 原始 manifest/analysis/spectra、S2/S3 实现、S3 submission 与 HANDOFF 的保护 hash 均一致。将谱分析提升至 complex128 后，三个分区高阶 P/N 总量相对已有统计变化均小于 4.4e−8，不影响集中度结论。A1 相同 checkpoint 的 10 个 complex128 输出及实际精度配置再次核实。独立核验记录：[continuation-verification.json](/share/lws/projects/xdeeph/results/NiBr2/spec-rough-v1-s2-jitter-diagnosis/capacity-scan-gaussian-n96-long/256/continuation-verification.json)；没有覆盖旧 CSV、旧原始预测或 S2/S3b 状态。
 
 实现与测试：`code/evaluation/spectral_jitter.py`、`code/tests/current/test_spectral_jitter.py`。
 测试日志：`tmp/spectral-jitter-tests.log`；CPU、准备、提交日志：`tmp/spectral-jitter-{cpu,prepare,submit}.log`。
