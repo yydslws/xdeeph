@@ -86,7 +86,7 @@ def field_comparison(field, first, second, comparison):
     return row
 
 
-def write_graph(path, source, source_index, records, moments, *, copy_zero=False):
+def write_graph(path, source, source_index, records, moments):
     """Preserve every source graph field, including fields unknown to this tool."""
     if path.exists():
         raise FileExistsError(f'Refusing to overwrite graph: {path}')
@@ -167,7 +167,7 @@ def prepare(material, run, sid):
             moments.append(moment)
         fields = write_graph(graph, archive, source_index, records, moments)
     # Copy the exact full-0 record, including its identifier and NPY headers.
-    with zipfile.ZipFile(graph) as full, zipfile.ZipFile(pseudo_graph.parent / 'unused', 'w') if False else zipfile.ZipFile(source) as unused:
+    with zipfile.ZipFile(graph) as full:
         pseudo_graph.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(pseudo_graph, 'w', compression=zipfile.ZIP_STORED) as target:
             for name in full.namelist():
@@ -254,7 +254,7 @@ def submit_script(path, dependency=None):
     subprocess.run(['sbatch', '--test-only', str(path)], check=True, capture_output=True, text=True)
     args = ['sbatch', '--parsable']
     if dependency:
-        args.append('--dependency=' + dependency)
+        args.extend(['--dependency=' + dependency, '--kill-on-invalid-dep=yes'])
     job = subprocess.run(args + [str(path)], check=True, text=True, capture_output=True).stdout.strip().split(';')[0]
     if not job.isdigit():
         raise ValueError(f'Invalid submission response: {job}')
@@ -444,6 +444,12 @@ def analyze(material, run):
             closure[f'pseudo_vs_zero_{rep}'] = float(np.linalg.norm(pseudo[mask] - series[rep][part][0]))
         for pair, (x, y) in PAIRS.items():
             closure[f'zero_repeat_difference_{pair}'] = float(np.linalg.norm(series[x][part][0] - series[y][part][0]))
+        real_closures = [closure[f'closure_error_{rep}'] for rep in ('a', 'b', 'c')]
+        pseudo_differences = [closure[f'pseudo_vs_zero_{rep}'] for rep in ('a', 'b', 'c')]
+        repeat_differences = [closure[f'zero_repeat_difference_{pair}'] for pair in PAIRS]
+        closure['median_pseudo_over_median_real_closure'] = ratio(np.median(pseudo_differences), np.median(real_closures))
+        closure['median_pseudo_over_median_zero_repeat'] = ratio(np.median(pseudo_differences), np.median(repeat_differences))
+        closure['pseudo_exactly_matches_all_zero_repeats'] = all(value == 0 for value in pseudo_differences)
         previous = [r for r in old_rows if r['structure_id'] == m['structure_id'] and r['partition'] == part]
         closure['old_short_closure_error'] = next((float(r['noise_floor']) for r in previous if r.get('diagnostic') == 'rotation_closure_error'), None)
         closure['old_short_zero_noise_floor'] = next((float(r['noise_floor']) for r in previous if not r.get('diagnostic')), None)

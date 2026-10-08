@@ -87,6 +87,7 @@ def finalize():
         'manifest_sha256':a1.file_hash(a1.EXPERIMENT/'manifest.json'),
         'input_audit_sha256':{mat:a1.file_hash(info['input_audit']) for mat,info in plan['inputs'].items()},
         'GPU_node_amendment_sha256':a1.file_hash(a1.EXPERIMENT/'gpu-node-amendment.json'),
+        'hardware_verification_sha256':a1.file_hash(a1.EXPERIMENT/'hardware-verification.json'),
         'historical_A0_provenance_path':str(a1.ROOT/'results/summaries/a0-noise-baseline/verified/provenance.json'),
         'historical_A0_provenance_sha256':a1.file_hash(a1.ROOT/'results/summaries/a0-noise-baseline/verified/provenance.json'),
         'finished':a1.stamp(),
@@ -118,6 +119,9 @@ def finalize():
                'A0_proxy_median':float(np.median([float(r['R_over_R_noise_proxy']) for r in cal])),
                'A0_N0_median':float(np.median(finite)) if len(finite)==8 else None,
                'A0_finite_points':len(finite),
+               'A0_N0_lt_1p5':sum(x<1.5 for x in finite),
+               'A0_N0_1p5_to_3':sum(1.5<=x<=3 for x in finite),
+               'A0_N0_gt_3':sum(x>3 for x in finite),
                'N6_max_relative_mean_shift':max((float(r['relative_mean_difference_from_N0']) for r in n6),default=None)}
         for name in ('N1','N2','N3','N4'):
             entry[f'{name}_relative_max_all_partitions']=safe.get(name)
