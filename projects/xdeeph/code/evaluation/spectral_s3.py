@@ -151,8 +151,17 @@ def prepare():
 
 
 def job_succeeded(job_id):
+    # The scheduler's live record is authoritative and does not require the
+    # accounting database (which can be unavailable on this cluster).
+    live = subprocess.run(['scontrol', 'show', 'job', str(job_id), '-o'],
+                          capture_output=True, text=True)
+    if live.returncode == 0:
+        fields = dict(item.split('=', 1) for item in live.stdout.split() if '=' in item)
+        return fields.get('JobId') == str(job_id) and fields.get('JobState') == 'COMPLETED' and fields.get('ExitCode') == '0:0'
     result = subprocess.run(['sacct', '-X', '-n', '-P', '-j', str(job_id), '--format=JobIDRaw,State,ExitCode'],
-                            capture_output=True, text=True, check=True)
+                            capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError('Cannot verify completed S2 pilot job with scontrol or sacct')
     rows = [r.split('|') for r in result.stdout.splitlines() if r.strip()]
     return any(r[0] == str(job_id) and r[1] == 'COMPLETED' and r[2] == '0:0' for r in rows)
 
@@ -237,7 +246,9 @@ def submit():
             job.mkdir(exist_ok=True)
             script = job / 'submit.sh'
             script.write_text(batch_script(job, 'spec-s3-analysis', shlex.join([PYTHON, str(SCRIPT), 'analyze']), gpu=False))
-            receipt['analysis_job_id'] = submit_script(script, 'afterok:' + ':'.join(deps + [previous]))
+            # CPU collection also runs after failed/cancelled jobs so failures
+            # become explicit reports, while inference always uses afterok.
+            receipt['analysis_job_id'] = submit_script(script, 'afterany:' + ':'.join(deps + [j['job_id'] for j in receipt['jobs'].values()]))
             save_json(state_path, receipt)
         save_json(CONTROL / 'status.json', {'status': 'S3b_submitted', 'new_jobs': len(receipt['jobs']), 'S3c_enabled': False})
         return receipt
@@ -316,8 +327,14 @@ def analyze():
             done = json.loads((source / 'analysis.json').read_text())
             if done['status'] != 'done' or done['raw_prediction_count'] != 220:
                 raise ValueError('S2 source incomplete')
+            original_manifest = json.loads((source / 'manifest.json').read_text())
+            binding = checkpoint_binding(c['material'], c['model_id'])
+            if original_manifest['structure_id'] != c['structure_id'] or original_manifest['path'] != 'first_great_circle' or original_manifest['checkpoint_sha256'] != binding['checkpoint_sha256']:
+                raise ValueError('S2 source structure/path/checkpoint mismatch')
             with (source / 'spectra.csv').open() as h:
                 original = list(csv.DictReader(h))
+            if any(r['material'] != c['material'] or r['model_id'] != c['model_id'] or r['structure_id'] != c['structure_id'] for r in original):
+                raise ValueError('Misaligned reused S2 spectra')
             rows = [{**{k: c[k] for k in ('material', 'model_id', 'structure_id', 'circle')},
                      'partition': r['partition'], 'abs_k': int(r['abs_k']),
                      'P': float(r['P_ab']), 'N': float(r['N_ab']), 'source': str(source / 'spectra.csv')}
@@ -374,6 +391,12 @@ def main():
     except Exception as error:
         save_json(CONTROL / 'status.json', {'status': 'blocked' if args.command == 'submit' else 'failed',
                   'command': args.command, 'reason': str(error), 'raw_data_retained': True})
+        if args.command in ('submit', 'analyze'):
+            report = ROOT / 'experiments/spectral-smoothness/s3b.md'
+            reason = str(error).replace('|', '/').replace('\n', ' ')
+            report.write_text('# S3b：未完成\n\n| 阶段 | 状态 | 原因 |\n| --- | --- | --- |\n'
+                              f'| {args.command} | blocked/failed | {reason} |\n\n'
+                              'S3b 未通过完整验收，保留所有原始数据，未冻结参数，未进入 S3c。\n')
         raise
 
 

@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 import numpy as np
+import h5py
 from evaluation.directional_benchmark_inputs import npy_bytes, read_npy, to_cartesian, rotate_in_plane, tangent_basis
 from evaluation.spectral.inputs import great_circle_moments, write_great_circle
 from evaluation import spectral_s3 as s3
@@ -164,6 +165,53 @@ class GateTests(unittest.TestCase):
             s3.arm()
             self.assertEqual(submit.call_count, 1)
 
+    def test_scheduler_gate_without_accounting_database(self):
+        live = SimpleNamespace(returncode=0, stdout='JobId=100 JobState=COMPLETED ExitCode=0:0', stderr='')
+        with patch.object(s3.subprocess, 'run', return_value=live) as run:
+            self.assertTrue(s3.job_succeeded('100'))
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0][0], 'scontrol')
+        live.stdout = 'JobId=100 JobState=RUNNING ExitCode=0:0'
+        with patch.object(s3.subprocess, 'run', return_value=live):
+            self.assertFalse(s3.job_succeeded('100'))
+
+    def test_new_curve_analysis_retains_raw_and_uses_absolute_orders(self):
+        c = {'material': 'CrI3', 'model_id': 'model-long', 'structure_id': 'sid',
+             'circle': 2, 'reuse_s2': False}
+        out = s3.curve_root(c)
+        graph = self.root / 'graph.npz'
+        keys = np.array([[0, 0, 0, 0, 0], [0, 0, 0, 0, 1], [0, 0, 0, 1, 0]])
+        with zipfile.ZipFile(graph, 'w') as z:
+            for name, value in {'edge_index': keys[:, 3:].T, 'edge_key': keys,
+                'edge_attr': np.array([[0.], [1.], [1.]]), 'shape_mask': np.ones((3, 4), bool)}.items():
+                z.writestr(f'0:{name}.npy', npy_bytes(value))
+        records = [{'state_id': f'state{i}', 'angle_deg': i*5} for i in range(73)]
+        s3.save_json(out / 'manifest.json', {'graph': str(graph), 'graph_sha256': s3.file_sha256(graph),
+                     'target_index': 0, 'records': records, 'angles_deg': list(range(0, 361, 5))})
+        raw = []
+        for rep, noise in (('a', .001), ('b', -.001)):
+            for i, record in enumerate(records):
+                value = np.cos(np.deg2rad(record['angle_deg'])) + noise*np.sin(8*np.deg2rad(record['angle_deg']))
+                path = out / 'jobs' / rep / 'outputs/date/dft' / record['state_id'] / 'hamiltonian_pred.h5'
+                path.parent.mkdir(parents=True)
+                with h5py.File(path, 'w') as handle:
+                    handle['atom_pairs'] = keys
+                    handle['entries'] = np.full(12, value, dtype=np.complex128)
+                    handle['chunk_shapes'] = np.full((3, 2), 2)
+                    handle['chunk_boundaries'] = np.arange(4)*4
+                raw.append((path, s3.file_sha256(path)))
+        with patch.object(s3, 'plot_noise') as plot:
+            rows, closures = s3.analyze_new(c)
+            self.assertEqual(plot.call_count, 4)
+        self.assertEqual(len(rows), 148)
+        full = {r['abs_k']: r for r in rows if r['partition'] == 'full'}
+        self.assertAlmostEqual(full[1]['P'], 4., places=12)
+        self.assertAlmostEqual(full[8]['N'], 8e-6, places=12)
+        self.assertLess(sum(r['P'] for k, r in full.items() if k not in (1, 8)), 1e-20)
+        self.assertTrue(all(s3.file_sha256(p)==hash_ for p, hash_ in raw))
+        self.assertLess(closures[0]['closure_error_a'], 1e-12)
+        self.assertIsNone(json.loads((out/'analysis.json').read_text())['K'])
+
     def test_each_repeat_independent_and_after_all_s2_jobs(self):
         c = {'material': 'CrI3', 'model_id': 'model-long', 'structure_id': 'sid',
              'circle': 2, 'reuse_s2': False}
@@ -189,7 +237,7 @@ class GateTests(unittest.TestCase):
             self.assertEqual(len(receipt['jobs']), 2)
             self.assertEqual(submit.call_args_list[0].args[1], 'afterok:100:101:102')
             self.assertEqual(submit.call_args_list[1].args[1], 'afterok:100:101:102:200')
-            self.assertEqual(submit.call_args_list[2].args[1], 'afterok:100:101:102:201')
+            self.assertEqual(submit.call_args_list[2].args[1], 'afterany:100:101:102:200:201')
             self.assertNotEqual(submit.call_args_list[0].args[0], submit.call_args_list[1].args[0])
         with patch.object(s3, 'gate_s2', return_value=['100', '101', '102']), \
              patch.object(s3, 'curve_plan', return_value=[c]), \

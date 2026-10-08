@@ -100,6 +100,8 @@ def finalize():
         'hardware_verification_sha256':a1.file_hash(a1.EXPERIMENT/'hardware-verification.json'),
         'historical_A0_provenance_path':str(a1.ROOT/'results/summaries/a0-noise-baseline/verified/provenance.json'),
         'historical_A0_provenance_sha256':a1.file_hash(a1.ROOT/'results/summaries/a0-noise-baseline/verified/provenance.json'),
+        'historical_A0_points_sha256':a1.file_hash(a1.ROOT/'results/summaries/a0-noise-baseline/verified/points.csv'),
+        'source_plan_evidence_sha256':a1.file_hash(a1.EXPERIMENT/'source-plan-evidence.json'),
         'finished':a1.stamp(),
     })
     calibration=a1.csv_read(out/'a0-calibration.csv');summary=[]
@@ -151,7 +153,7 @@ def finalize():
            '## 设置、证据与限制','',
            '- N0 每模型四正式结构各十份；其他设置按指定结构至少十份。noise.csv 给出全部设置及 onsite/hopping 的均值、最大相对差、最大绝对差和 σ。',
            '- N1 为十个独立进程，输入包含相同 structure_id；N0/N2–N6 为同进程重复物理张量，structure_id 仅用于输出路由。',
-           '- σ²=Σ Var(H_entry,ddof=1)，使用 complex128 计算实部和虚部联合方差；逐元素 std 与 mean 均保留。',
+           '- σ²=Σ Var(H_entry,ddof=1)，使用 complex128 计算实部和虚部联合方差；先减去第一份预测以避免 fp64 均值累加导致假方差，逐元素 std 与 mean 均保留。',
            '- cross-setting-means.csv 检查 N6 与 N0 的平均输出差异，同时保存所有其他设置的差异；改变 diffusion/symmetrize 的 N5 仅作诊断，不列为替代正式设置。',
            '- N6 保持 by_structure sampler；batch_size 2/4 是有效批处理测试，edge_budget 字段在此 sampler 下可能不生效，其结果不用于证明 by_edge padding 的行为。',
            '- runtime-verification.json 明确记录每次推理 checkpoint epoch/hash、输入 hash、float_type、实际输出 dtype、实际 x64、XLA_FLAGS、其他环境变量、节点和 job id。',
