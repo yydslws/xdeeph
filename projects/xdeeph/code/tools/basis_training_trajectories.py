@@ -363,7 +363,11 @@ def controller(entry):
                 check_protected()
                 write_json(out / 'status.json', {'status': 'complete', 'checkpoints': 5, 'array_job_id': job})
                 return
-            result = subprocess.run(['squeue', '-h', '-j', job, '-o', '%T'], capture_output=True, text=True, check=True)
+            # Recovery arrays supplement the original jobs; retain their submission history.
+            recovery = out / 'evaluation-recovery.json'
+            extra = json.loads(recovery.read_text()).get('array_job_ids', []) if recovery.exists() else []
+            live_jobs = ','.join([job, *extra])
+            result = subprocess.run(['squeue', '-h', '-j', live_jobs, '-o', '%T'], capture_output=True, text=True, check=True)
             if not result.stdout.strip():
                 raise RuntimeError('Evaluation array ended without five complete checkpoint results')
             time.sleep(45)
