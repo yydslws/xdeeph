@@ -9,11 +9,47 @@ import argparse
 import json
 import time
 import tomllib
+import zipfile
 import numpy as np
 from evaluation.smoothness import noise_source as a1
 from evaluation.smoothness.metrics import frobenius
 
 PARTITIONS=('full_canonical','onsite','hopping')
+
+def batch_diagnostics(plan):
+    """Expose systematic batching/padding changes without calling them iid noise."""
+    rows=[];groups=[]
+    for model in plan['models']:
+        mat,run=model['material'],model['run_id'];sid=a1.focal(mat)
+        root=a1.model_root(mat,run)/'settings'
+        default={r['partition']:r for r in a1.csv_read(root/'N0/noise.csv') if r['structure_id']==sid}
+        for batch in (2,4):
+            folder=root/f'N6-batch{batch}'
+            if a1.read(folder/'status.json')['status']!='done':continue
+            raw=a1.read(folder/'raw-predictions.json')
+            profile=plan['inputs'][mat]['profiles']['zero10']
+            with zipfile.ZipFile(profile['graph_path']) as graph:
+                ei,ea,ek,sm,mask=[a1.npy(graph,f'0:{f}.npy') for f in ('edge_index','edge_attr','edge_key','shape_mask','mask')]
+            masks=a1.partitions(ei,ea,ek)
+            values=[a1.unpack(Path(item['path']),sm,ek).astype(np.complex128) for item in raw]
+            if len(values)!=10:raise RuntimeError('Batch diagnostic requires ten ordered predictions')
+            for partition in PARTITIONS:
+                selected=np.stack([a1.masked(v,sm&mask,masks[partition]) for v in values])
+                base=load_mean(default[partition])[0]
+                for i,value in enumerate(selected):
+                    rows.append({'material':mat,'run_id':run,'setting':folder.name,'partition':partition,
+                                 'repeat_index':i,'batch_index':i//batch,'position_in_batch':i%batch,
+                                 'batch_is_incomplete':i//batch==10//batch and 10%batch!=0,
+                                 'relative_difference_from_N0_mean':frobenius(value-base)/(frobenius(base)+1e-12),
+                                 'raw_path':raw[i]['path']})
+                if 10%batch:
+                    full=selected[:10//batch*batch].mean(axis=0)
+                    tail=selected[10//batch*batch:].mean(axis=0)
+                    groups.append({'material':mat,'run_id':run,'setting':folder.name,'partition':partition,
+                                   'full_batch_repeats':10//batch*batch,'incomplete_batch_repeats':10%batch,
+                                   'relative_full_vs_incomplete_mean_difference':frobenius(full-tail)/(frobenius(full)+1e-12)})
+    if rows:a1.csv_write(a1.SUMMARY/'batch-position-diagnostics.csv',rows)
+    if groups:a1.csv_write(a1.SUMMARY/'batch-padding-diagnostics.csv',groups)
 
 def load_mean(row):
     with np.load(row['elementwise_std_path'],allow_pickle=False) as f:
@@ -88,6 +124,7 @@ def finalize():
                 if verification['node']=='unknown' or verification['job_id']=='unknown':raise RuntimeError('Missing node/job provenance')
                 a1.save(process/'runtime-verification.json',verification);runtime_checks.append(verification)
     a1.csv_write(out/'cross-setting-means.csv',changes)
+    batch_diagnostics(plan)
     a1.save(out/'raw-retention-inventory.json',retention)
     a1.save(out/'runtime-verification.json',runtime_checks)
     a1.save(out/'failure-diagnostics.json',failures)
@@ -165,6 +202,7 @@ def finalize():
            '- cross-setting-means.csv 检查 N6 与 N0 的平均输出差异，同时保存所有其他设置的差异；改变 diffusion/symmetrize 的 N5 仅作诊断，不列为替代正式设置。',
            '- N6 保持 by_structure sampler；batch_size 2/4 是有效批处理测试，edge_budget 字段在此 sampler 下可能不生效，其结果不用于证明 by_edge padding 的行为。',
            '- N6 若任一主要分区的平均输出相对 N0 偏移>10⁻⁶，将其视为批处理敏感性诊断并排除推荐；尚未定位供应商推理内部的具体实现原因。',
+           '- batch-position-diagnostics.csv 按预测次序记录批次与位置；batch-padding-diagnostics.csv 比较 batch_size=4 的前8份完整批次与末2份不完整批次，其系统性差异不能解释为独立同方差随机噪声。',
            '- runtime-verification.json 明确记录每次推理 checkpoint epoch/hash、输入 hash、float_type、实际输出 dtype、实际 x64、XLA_FLAGS、其他环境变量、节点和 job id。',
            '- 失败或不支持的设置在 failure-diagnostics.json 中如实记录，不修改训练环境。未成功的设置不能声称取得十次预测或满足低噪声阈值。',
            '- N0实测 σ 来自新的 patched 推理，历史 R 保持不变：A0 表为跨运行校准，与旧差值近似并列；不自动判定历史残差的物理意义。',
