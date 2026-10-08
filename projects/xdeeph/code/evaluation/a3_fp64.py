@@ -289,7 +289,8 @@ def a3_submit():
                 'checkpoint': binding, 'runtime_model': str(model), 'combined_graph': str(graph),
                 'combined_graph_sha256': file_sha256(graph), 'combined_records': records,
                 'formal_row': row, 'scoring_code_sha256': file_sha256(Path(score.__file__))}
-            manifest['metric'] = {**m['metric'], 'version': PROTOCOL}
+            manifest['metric'] = {**m['metric'], 'version': PROTOCOL,
+                'comparison_policy':'All six current candidates within material x stage x budget; no MAE gate'}
             save_json(out/'manifest.json', manifest)
             directory = out/'jobs'/run/'combined'
             config = infer_config(directory, material, run, model, graph, dataset)
