@@ -189,6 +189,11 @@ def micro_analyze():
                 norm = float(np.linalg.norm(values[inds[1],where]-values[inds[-1],where]))
                 result.append({'theta_deg': theta, 'delta_deg': delta, 'partition': part,
                     'difference_norm': norm, 'difference_per_2delta': norm/(2*delta), 'repeat_noise': None})
+    for r in result:
+        larger = next((other for other in result if other['theta_deg']==r['theta_deg']
+            and other['partition']==r['partition'] and np.isclose(other['delta_deg'],r['delta_deg']*10)),None)
+        r['log_slope_to_next_delta'] = (float(np.log10(larger['difference_norm']/r['difference_norm']))
+            if larger and larger['difference_norm']>0 and r['difference_norm']>0 else None)
     write_csv(MICRO/'micro-response.csv', result)
     index = output_index(MICRO/'jobs/full', [r['state_id'] for r in base['records']])
     full = []
@@ -211,6 +216,22 @@ def micro_analyze():
     done = {'status': 'done', 'micro_states': 48, 'micro_repeats': 1, 'full_states': 73,
         'precision': 'complex128', 'high_power': comparison, 'protection': verify()}
     save_json(MICRO/'analysis.json', done)
+    lines = ['# N3 fp64 micro-angle follow-up','',
+        'batch_size=1; float_type=fp64; JAX_ENABLE_X64=1. All 121 predictions verified complex128.',
+        'Centers: 0, 90, 200, 20, 10, 185 degrees. The repeated request for 200 degrees is deduplicated.',
+        'Each center has delta=0.0001, 0.001, 0.01, 0.1 degrees and one prediction for each +/- state.',
+        'The original input magmom dtype is retained. Serialized pair separation is recorded in input-audit.csv.',
+        'The full circle reuses the exact original 73-point S2 graph. Band 20..36 is the existing diagnostic band.',
+        'One inference per state: fp64 repeat noise is unestimated. No spectral protocol parameters are selected.','',
+        '| Partition | fp32 high P (a/b/c mean) | fp64 high P (single) | fp64/fp32 |','|---|---:|---:|---:|']
+    for part,r in comparison.items():
+        lines.append(f'| {part} | {r["high_P_fp32"]:.9g} | {r["high_P_fp64"]:.9g} | {r["fp64_over_fp32"]:.9g} |')
+    lines += ['', '| Center (deg) | Partition | Difference at delta=0.0001 | Difference at delta=0.1 |','|---:|---|---:|---:|']
+    for theta in CENTERS:
+        for part in positions:
+            subset = [r for r in result if r['theta_deg']==theta and r['partition']==part]
+            lines.append(f'| {theta} | {part} | {subset[0]["difference_norm"]:.9g} | {subset[-1]["difference_norm"]:.9g} |')
+    (MICRO/'results.md').write_text('\n'.join(lines)+'\n')
     return done
 
 
@@ -383,6 +404,10 @@ def a3_summary():
             group = [r for r in results if (r['material'],r['stage'],r['budget'])==(material,stage,budget)]
             assert len(group)==6
             group_summary = {'material':material,'stage':stage,'budget':budget}
+            by_mae = sorted(group,key=lambda r:(r['validation_mae'],r['run_id']))
+            group_summary['MAE_ranking'] = [label(r) for r in by_mae]
+            for rank,r in enumerate(by_mae,1):
+                r['MAE_rank'] = rank
             for precision in ('fp32','fp64'):
                 metric = 'DTR_'+precision
                 ranked = sorted(group,key=lambda r:(r[metric],r['run_id']))
@@ -415,10 +440,10 @@ def a3_summary():
         'Original se-taylor-v1 inputs and score_structure are reused; validation MAE is the retained training value.',
         'Ranking/Pareto use all six candidates within material x stage x budget, with no MAE gate.',
         'DTR is the mean of eight normalized residuals. Model R ratio is mean(R_fp64)/mean(R_fp32) over the same eight directions; individual ratios are in directions.csv.','',
-        '| Material | Stage / budget | fp32 DTR ranking | fp64 DTR ranking | fp32 Pareto | fp64 Pareto |',
-        '|---|---|---|---|---|---|']
+        '| Material | Stage / budget | MAE ranking | fp32 DTR ranking | fp64 DTR ranking | fp32 Pareto | fp64 Pareto |',
+        '|---|---|---|---|---|---|---|']
     for g in groups:
-        lines.append(f'| {g["material"]} | {g["stage"]} / {g["budget"]} | '+ ' | '.join(', '.join(g[k]) for k in ('ranking_fp32','ranking_fp64','pareto_fp32','pareto_fp64'))+' |')
+        lines.append(f'| {g["material"]} | {g["stage"]} / {g["budget"]} | '+ ' | '.join(', '.join(g[k]) for k in ('MAE_ranking','ranking_fp32','ranking_fp64','pareto_fp32','pareto_fp64'))+' |')
     lines += ['', '| Material | Model | Stage | DTR fp32 | DTR fp64 | R64/R32 |','|---|---|---|---:|---:|---:|']
     for r in results:
         lines.append(f'| {r["material"]} | {label(r)} | {r["stage"]} | {r["DTR_fp32"]:.9g} | {r["DTR_fp64"]:.9g} | {r["R_fp64_over_R_fp32"]:.9g} |')
