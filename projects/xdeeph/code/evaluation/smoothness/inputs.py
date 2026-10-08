@@ -166,14 +166,19 @@ def source_output(material: str) -> Path:
 
 
 def resolve_tangent_angles(material: str, value: str | None) -> tuple[float, ...] | None:
-    if value:
-        angles = tuple(float(item.strip()) for item in value.split(","))
-        if len(angles) != 3 or any(angle <= 0 or angle >= 180 for angle in angles):
-            raise ValueError("--tangent-angles-deg requires three angles in (0, 180)")
-        if material == "NiBr2" and angles != NIBR2_TANGENT_ANGLES:
-            raise ValueError(f"NiBr2 requires tangent angles {list(NIBR2_TANGENT_ANGLES)}")
-        return angles
+    if value is not None:
+        return validate_tangent_levels(tuple(float(item.strip()) for item in value.split(",")), angles=True)
     return NIBR2_TANGENT_ANGLES if material == "NiBr2" else None
+
+
+def validate_tangent_levels(levels, *, angles=False) -> tuple[float, ...]:
+    values = tuple(float(value) for value in levels)
+    if (len(values) != 3 or any(not np.isfinite(v) or v <= 0 for v in values)
+            or any(a >= b for a, b in zip(values, values[1:]))
+            or (angles and any(v >= 180 for v in values))):
+        raise ValueError("Tangent scales require three finite, positive, strictly increasing values"
+                         + (" below 180 degrees" if angles else ""))
+    return values
 
 
 def select_records(archive: zipfile.ZipFile, validation: list[str]) -> list[tuple[str, int, int, float]]:
@@ -221,7 +226,7 @@ def step_label(multiplier: float) -> str:
 def rotate(vector: np.ndarray, tangent: np.ndarray, chord: float, sign: int) -> tuple[np.ndarray, float]:
     """Rotate ``vector`` toward a tangent direction by an exact chord length."""
     magnitude = float(np.linalg.norm(vector))
-    if chord < 0 or chord > 2.0 * magnitude:
+    if not np.isfinite(chord) or chord < 0 or chord > 2.0 * magnitude:
         raise ValueError(f"Tangent displacement {chord} is invalid for moment magnitude {magnitude}")
     # A rotation by theta moves the endpoint by 2 R sin(theta / 2).
     angle = 2.0 * float(np.arcsin(chord / (2.0 * magnitude)))
@@ -240,14 +245,22 @@ def profile_states(
     source_id: str,
     sigma_m: float,
     tangent_angles_deg: tuple[float, ...] | None = None,
+    *,
+    tangent_step_multipliers: tuple[float, ...] | None = None,
 ) -> list[dict[str, object]]:
+    if tangent_angles_deg is not None and tangent_step_multipliers is not None:
+        raise ValueError("Specify tangent angles or tangent step multipliers, not both")
+    if tangent_angles_deg is not None:
+        tangent_angles_deg = validate_tangent_levels(tangent_angles_deg, angles=True)
+    if tangent_step_multipliers is not None:
+        tangent_step_multipliers = validate_tangent_levels(tangent_step_multipliers)
     vectors = to_cartesian(magmom)
     moment = float(np.linalg.norm(vectors[target]))
     result: list[dict[str, object]] = []
     for replicate in ("a", "b", "c"):
         result.append({"name": f"zero-{replicate}", "profile": "zero", "magmom": magmom.copy(), "step_multiplier": 0.0, "absolute_step": 0.0, "relative_step": 0.0, "direction": None, "mode": "zero", "sign": 0, "rotation_angle": 0.0, "actual_delta": 0.0})
     for direction_name, direction in directions(vectors[target]).items():
-        levels = tangent_angles_deg if direction_name != "radial" and tangent_angles_deg is not None else STEP_MULTIPLIERS
+        levels = (tangent_angles_deg or tangent_step_multipliers or STEP_MULTIPLIERS) if direction_name != "radial" else STEP_MULTIPLIERS
         for level in levels:
             multiplier = float(level)
             absolute_step = multiplier * sigma_m
@@ -266,8 +279,9 @@ def profile_states(
                 modified_magmom = magmom.copy()
                 modified_magmom[target, 1:] = serialized[target, 1:]
                 actual = to_cartesian(modified_magmom)[target]
+                label = ("s" + repr(multiplier).replace(".", "p")) if tangent_step_multipliers is not None and direction_name != "radial" else step_label(multiplier)
                 result.append({
-                    "name": f"{direction_name}-{step_label(multiplier)}-{suffix}",
+                    "name": f"{direction_name}-{label}-{suffix}",
                     "profile": "perturbations",
                     "magmom": modified_magmom,
                     "step_multiplier": multiplier,
@@ -412,7 +426,9 @@ def main() -> None:
     parser.add_argument("--evaluation-root", type=Path)
     parser.add_argument("--split-path", type=Path)
     parser.add_argument("--source-cache", type=Path)
-    parser.add_argument("--tangent-angles-deg", help="Comma-separated tangent rotation angles")
+    tangent_options = parser.add_mutually_exclusive_group()
+    tangent_options.add_argument("--tangent-angles-deg", help="Comma-separated tangent rotation angles")
+    tangent_options.add_argument("--tangent-step-multipliers", help="Three comma-separated tangent steps in sigma_m units; radial steps unchanged")
     parser.add_argument("--pilot-reference-model")
     parser.add_argument("--pilot-window-index", type=int)
     parser.add_argument("--benchmark", action="store_true", help="build fixed-magnitude full/local benchmark inputs")
@@ -422,7 +438,8 @@ def main() -> None:
         return
     dataset, graph_type = material_info(args.material)
     try:
-        tangent_angles = resolve_tangent_angles(args.material, args.tangent_angles_deg)
+        tangent_steps = validate_tangent_levels(tuple(float(v) for v in args.tangent_step_multipliers.split(","))) if args.tangent_step_multipliers is not None else None
+        tangent_angles = None if tangent_steps is not None else resolve_tangent_angles(args.material, args.tangent_angles_deg)
     except ValueError as error:
         parser.error(str(error))
     evaluation_root = resolve_evaluation_root(args.material, args.evaluation_root)
@@ -441,7 +458,7 @@ def main() -> None:
         by_profile: dict[str, list[dict[str, object]]] = {name: [] for name in PROFILES}
         for structure_id, source_index, target, magnitude in selections:
             arrays = {field: npy(archive, f"{source_index}:{field}.npy") for field in fields}
-            states = profile_states(arrays["magmom"], target, structure_id, sigma_m, tangent_angles)
+            states = profile_states(arrays["magmom"], target, structure_id, sigma_m, tangent_angles, tangent_step_multipliers=tangent_steps)
             structures.append({"structure_id": structure_id, "source_graph_index": source_index, "target_magnetic_atom": target, "mean_magnetic_moment": magnitude, "invariant_hashes": {field: digest(value) for field, value in arrays.items() if field != "magmom"}})
             for state in states:
                 state["source_id"], state["source_index"], state["target_index"] = structure_id, source_index, target
@@ -506,6 +523,9 @@ def main() -> None:
             for profile, records in by_profile.items()
         },
     }
+    if tangent_steps is not None:
+        manifest["tangent_step_multipliers"] = list(tangent_steps)
+        manifest["tangent_absolute_steps"] = [level * sigma_m for level in tangent_steps]
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
