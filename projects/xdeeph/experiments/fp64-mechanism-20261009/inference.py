@@ -15,6 +15,7 @@ def job(directory,material,run,model,graph,dataset,cache_source,name):
     cache=directory/'jax-cache';shutil.copytree(cache_source,cache)
     command=shlex.join([RUNTIME_PYTHON,str(ns.SCRIPT),'infer','--config',str(config),'--receipt',str(directory/'runtime.json')])
     script=job_script(directory,name,command,cache)
+    if material=='NiBr2':script.write_text(script.read_text().replace('qdd10nb24a10g1','qdd10nb24a04g1').replace('--cpus-per-task=4','--cpus-per-task=8'))
     return script
 
 def scaling_submit():
@@ -29,7 +30,7 @@ def scaling_submit():
                 groups.append((Path(m['profiles'][profile]['graph_path']),[(i,dict(r,state_id=tag+'__'+r['state_id'],profile=profile,lambda_value=lam,original_state_id=r['state_id'])) for i,r in enumerate(m['profiles'][profile]['records'])]))
             manifests.append(m)
         dataset=mat+'-mechanism-a2';graph=folder/'inputs/combined/graph'/f'{dataset}.infer-{old["graph_type"]}.memory.npz';rec=merge_graph(graph,groups)
-        m={**old,'material':mat,'combined_graph':str(graph),'combined_records':rec,'scales':manifests,'job_dir':str(folder/'job')}
+        m={**old,'material':mat,'combined_graph':str(graph),'combined_records':rec,'metric_version':'a2-step-scaling-fp64-v1','source_metric_version':old['metric_version'],'scales':manifests,'job_dir':str(folder/'job')}
         save_json(folder/'manifest.json',m)
         script=job(folder/'job',mat,run,old['runtime_model'],graph,dataset,oldout/'jax-cache','mechanism-a2-'+mat+'-'+run)
         jid=submit_script(script);jobs.append({'material':mat,'run_id':run,'job_id':jid,'folder':str(folder),'states':420});save_json(OUT/'scaling-submission.json',jobs)
@@ -85,7 +86,7 @@ def crossing_submit():
                         actual=to_cartesian(moment)[target];ang=float(np.rad2deg(np.arctan2(actual@tangent,actual@radial)));ang+=360*round((angle-ang)/360)
                         rec={'state_id':f'256__edge{edge}-root{k}-{label}-{n:03d}','edge':edge,'kind':kind,'root_index':k,'theta_star':theta,'scale':label,'delta_deg':float(delta),'requested_angle_deg':angle,'serialized_angle_deg':ang,'serialized_out_of_plane_moment':float(actual@np.cross(radial,tangent)),'cartesian_quantization_error_norm':float(np.linalg.norm(actual-changed[target])),'serialized_bond_angle_deg':float(np.rad2deg(np.arccos(np.clip(actual@bond/np.linalg.norm(actual)/np.linalg.norm(bond),-1,1))))};records.append(rec)
         graph=folder/'inputs/combined/graph/NiBr2-perpendicular-crossing.infer-HSwithM.memory.npz';write_graph(graph,z,0,records,moments)
-    save_json(folder/'manifest.json',{'source':base,'graph':str(graph),'records':records,'edges':edgeinfo,'states':len(records),'precision':'fp64','batch_size':1,'repeats':1});write_csv(folder/'input-audit.csv',records)
+    save_json(folder/'manifest.json',{'source':base,'graph':str(graph),'graph_sha256':file_sha256(graph),'records':records,'edges':edgeinfo,'states':len(records),'precision':'fp64','batch_size':1,'repeats':1});write_csv(folder/'input-audit.csv',records)
     oldout=ROOT/'results/NiBr2/se-taylor-v1-fp64'/jitter.MODEL
     script=job(folder/'job','NiBr2',jitter.MODEL,base['runtime_model_path'],graph,'NiBr2-perpendicular-crossing',oldout/'jax-cache','mechanism-perpendicular-crossing');jid=submit_script(script);save_json(OUT/'crossing-submission.json',{'job_id':jid,'states':len(records)});print(jid,edgeinfo,flush=True)
 
