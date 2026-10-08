@@ -135,6 +135,13 @@ def run(index,setting):
     if status.exists() and ns.read(status)['status']=='done':return
     if ns.file_hash(job['profile']['graph_path'])!=job['profile']['sha256'] or ns.file_hash(job['config'])!=job['sha256']:raise ValueError('Input or config changed')
     env=os.environ.copy();env['JAX_ENABLE_X64']='1' if job['x64'] else '0'
+    if not job['x64']:
+        import shutil
+        source=ns.model_root(model['material'],model['run_id'])/'jobs/gpu/jax-cache'
+        cache=Path(model['out'])/'jobs/batch-cache'
+        if not cache.exists():shutil.copytree(source,cache,copy_function=shutil.copy2)
+        env['JAX_COMPILATION_CACHE_DIR']=str(cache)
+        ns.save(directory/'cache-provenance.json',{'source':str(source),'destination':str(cache),'policy':'read-only copy of retained A1 cache'})
     with (directory/'inference.log').open('w') as log:
         result=subprocess.run([ns.RUNTIME,str(ns.SCRIPT),'infer','--config',job['config'],'--receipt',str(directory/'runtime.json')],env=env,stdout=log,stderr=subprocess.STDOUT)
     if result.returncode:

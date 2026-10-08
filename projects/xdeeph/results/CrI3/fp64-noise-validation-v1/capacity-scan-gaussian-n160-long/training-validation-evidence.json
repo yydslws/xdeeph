@@ -1,0 +1,32 @@
+{
+  "train_toml": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n160-long/model/train.toml",
+  "train_toml_sha256": "f32003e91a9d1ed026dc39eccdc3f4a2f68e428c53f33a2f84961240881d9a8e",
+  "log": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n160-long/deepx.log",
+  "log_sha256": "22ad48c9e5048cc2960b242866c5688b1599321ba34e04d86a0d5a791747e54a",
+  "dataloader": {
+    "sampler_type": "by_structure",
+    "batch_size": 1,
+    "multi_way_jit_num": 1,
+    "edge_budget": 8192,
+    "budget_structure_num": 1024,
+    "async_loading": true,
+    "num_workers": 4,
+    "buffer_size": 16,
+    "grid_edge_budget": 4096,
+    "triad_budget": 4096,
+    "third_center_rcut": 6.0,
+    "augment_inversion": false,
+    "augment_time_reversal": false
+  },
+  "log_lines": [
+    "[ 09.30-12:00:01 ] [dataloader] Sampler type: `by_structure`. Sharding way: `1`. Batch size: `1`.",
+    "[ 09.30-12:00:01 ] [dataloader] Number of nodes each batch - train: [34], val: [34], test: [34].",
+    "[ 09.30-12:00:01 ] [dataloader] Number of edges each batch - train: [1050], val: [1050], test: [1050]."
+  ],
+  "batch_control_structure_ids": [
+    "84_4",
+    "32_6"
+  ],
+  "validation_membership": true,
+  "limitation": "N6 uses unique actual routing IDs for repeated physical structures. Exact duplicate routing IDs were not used; no claim about untested duplicate-ID overwrite behavior."
+}
