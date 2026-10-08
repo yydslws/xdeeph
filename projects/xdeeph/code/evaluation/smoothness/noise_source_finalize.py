@@ -81,6 +81,16 @@ def finalize():
     a1.save(out/'raw-retention-inventory.json',retention)
     a1.save(out/'runtime-verification.json',runtime_checks)
     a1.save(out/'failure-diagnostics.json',failures)
+    a1.save(out/'final-provenance.json',{
+        'protocol_id':a1.PROTOCOL,'finalizer_path':str(Path(__file__).resolve()),
+        'finalizer_sha256':a1.file_hash(__file__),
+        'manifest_sha256':a1.file_hash(a1.EXPERIMENT/'manifest.json'),
+        'input_audit_sha256':{mat:a1.file_hash(info['input_audit']) for mat,info in plan['inputs'].items()},
+        'GPU_node_amendment_sha256':a1.file_hash(a1.EXPERIMENT/'gpu-node-amendment.json'),
+        'historical_A0_provenance_path':str(a1.ROOT/'results/summaries/a0-noise-baseline/verified/provenance.json'),
+        'historical_A0_provenance_sha256':a1.file_hash(a1.ROOT/'results/summaries/a0-noise-baseline/verified/provenance.json'),
+        'finished':a1.stamp(),
+    })
     calibration=a1.csv_read(out/'a0-calibration.csv');summary=[]
     if len(calibration)!=40 or len({(r['material'],r['run_id'],r['structure_id'],r['direction']) for r in calibration})!=40:
         raise RuntimeError('Expected 40 unique A0 calibration points')
