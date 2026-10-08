@@ -23,6 +23,18 @@ class NoiseSourceTests(unittest.TestCase):
         self.assertEqual(stats['sigma'],0)
         self.assertEqual(stats['relative_noise_max'],0)
         np.testing.assert_array_equal(std,0)
+    def test_identical_fp64_predictions_have_exact_zero_variance(self):
+        values=np.tile(np.array([np.pi+1j*np.e,0.1+0.3j,1e8+1j/7]),(10,1))
+        stats,std=noise_statistics(values)
+        self.assertEqual(stats['sigma'],0)
+        self.assertEqual(stats['relative_noise_max'],0)
+        np.testing.assert_array_equal(std,0)
+    def test_fp64_variance_matches_pairwise_identity(self):
+        values=np.tile(np.array([np.pi+1j*np.e,1e8+1j/7]),(10,1))
+        values+=np.arange(10)[:,None]*np.array([1e-14+2e-14j,1e-7+1e-14j])
+        stats,_=noise_statistics(values)
+        pair_sum=sum(np.sum(abs(a-b)**2) for i,a in enumerate(values) for b in values[i+1:])
+        self.assertAlmostEqual(stats['sigma']**2/pair_sum,1/90,places=14)
     def test_require_ten_finite_repeats(self):
         for a in (np.ones((9,2)),np.full((10,2),np.nan)):
             with self.assertRaises(ValueError):noise_statistics(a)

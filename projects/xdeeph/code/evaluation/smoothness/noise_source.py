@@ -264,7 +264,10 @@ def noise_statistics(values):
     values=np.asarray(values)
     if len(values)<10 or not np.all(np.isfinite(values)):raise ValueError('At least ten finite repeats required')
     values=values.astype(np.complex128 if np.iscomplexobj(values) else np.float64)
-    std=np.sqrt(np.var(values,axis=0,ddof=1))
+    # Center before the variance calculation: identical fp64 predictions must
+    # not acquire variance from summing their large common signal ten times.
+    offsets=values-values[0]
+    std=np.sqrt(np.var(offsets,axis=0,ddof=1))
     relative=[];max_abs=0.
     for a,b in itertools.combinations(values,2):
         diff=a-b;relative.append(frobenius(diff)/(0.5*(frobenius(a)+frobenius(b))+1e-12))

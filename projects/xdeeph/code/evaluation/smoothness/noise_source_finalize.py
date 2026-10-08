@@ -23,7 +23,8 @@ def finalize():
     a1.report()
     out=a1.SUMMARY;plan=a1.read(a1.EXPERIMENT/'manifest.json')
     noise=a1.csv_read(out/'noise.csv');statuses=a1.read(out/'settings-status.json')
-    supported_sources={a1.file_hash(a1.SCRIPT),a1.file_hash(a1.EXPERIMENT/'implementation-initial.py')}
+    supported_sources={a1.file_hash(a1.SCRIPT),a1.file_hash(a1.EXPERIMENT/'implementation-initial.py'),
+                       a1.file_hash(a1.EXPERIMENT/'implementation-pre-stable-variance.py')}
     for material,info in plan['inputs'].items():
         for profile in info['profiles'].values():
             if a1.file_hash(profile['graph_path'])!=profile['sha256']:raise RuntimeError('Input graph changed after inference')
