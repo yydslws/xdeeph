@@ -398,6 +398,42 @@ def seed_caches():
     return seeded
 
 
+def paired_caches():
+    plan = read(CONTROL/'a3-plan.json')['models']
+    changes = []
+    for short in plan:
+        status = Path(short['out'])/'status.json'
+        if not status.exists():
+            continue
+        result = read(status)
+        if result['stage']!='short' or result['status']!='done':
+            continue
+        long = next(item for item in plan if item['material']==short['material']
+            and item['run_id']==short['run_id']+'-long')
+        destination = Path(long['out'])/'jax-cache'
+        destination.mkdir(exist_ok=True)
+        copied = 0
+        for source in (Path(short['out'])/'jax-cache').glob('*-cache'):
+            target = destination/source.name
+            if target.exists():
+                continue
+            temporary = destination/(source.name+'.a3-copy')
+            shutil.copy2(source,temporary)
+            try:
+                os.link(temporary,target)
+                copied += 1
+            except FileExistsError:
+                pass
+            finally:
+                temporary.unlink()
+        if copied:
+            changes.append({'material':short['material'],'short':short['run_id'],'long':long['run_id'],
+                'cache_files_copied':copied,'policy':'Only copy missing cache entries from completed new fp64 inference'})
+    path = CONTROL/'paired-cache-transfers.json'
+    save_json(path,(read(path) if path.exists() else [])+changes)
+    return changes
+
+
 def a3_summary():
     plan = read(CONTROL/'a3-plan.json')['models']
     results = [read(Path(item['out'])/'status.json') for item in plan]
@@ -477,7 +513,12 @@ def coordinates():
     packed = np.load(jitter.OUT/'cpu/packed_abc.npy',mmap_mode='r')
     layout = np.load(jitter.OUT/'cpu/layout.npz')
     bounds = layout['boundaries']
-    protect([jitter.OUT/'cpu/edge_power.csv',jitter.OUT/'cpu/layout.npz',jitter.OUT/'cpu/prediction_provenance.csv'])
+    protect([jitter.OUT/'cpu/edge_power.csv',jitter.OUT/'cpu/layout.npz',jitter.OUT/'cpu/prediction_provenance.csv',
+        jitter.OUT/'cpu/packed_abc.npy'])
+    provenance = rows(jitter.OUT/'cpu/prediction_provenance.csv')
+    assert len(provenance)==219
+    for record in provenance:
+        assert file_sha256(record['path'])==record['sha256']
     angles = np.arange(72)*5
     with zipfile.ZipFile(source['graph']) as z:
         lattice = read_npy(z,'0:lattice.npy').reshape(3,3)
@@ -591,10 +632,10 @@ def coordinates():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['micro-submit','cancel-s3','micro-analyze','micro-details','a3-submit','a3-score','a3-summary','coordinates','seed-caches'])
+    parser.add_argument('action', choices=['micro-submit','cancel-s3','micro-analyze','micro-details','a3-submit','a3-score','a3-summary','coordinates','seed-caches','paired-caches'])
     parser.add_argument('--material')
     parser.add_argument('--run')
     args = parser.parse_args()
     print(json.dumps({'micro-submit': micro_submit, 'cancel-s3': cancel_s3,
         'micro-analyze': micro_analyze,'micro-details':lambda:micro_analyze(True),'a3-submit':a3_submit,'a3-score':lambda:a3_score(args.material,args.run),
-        'a3-summary':a3_summary,'coordinates':coordinates,'seed-caches':seed_caches}[args.action](), indent=2))
+        'a3-summary':a3_summary,'coordinates':coordinates,'seed-caches':seed_caches,'paired-caches':paired_caches}[args.action](), indent=2))
