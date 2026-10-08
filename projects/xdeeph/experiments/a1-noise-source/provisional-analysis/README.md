@@ -1,0 +1,1 @@
+Provisional batch-position grouping is withdrawn: graph record order was not verified as dataloader execution order. These files are retained for audit only and must not support conclusions. Final batch-record-diagnostics.csv uses record identity without claiming batch membership.
