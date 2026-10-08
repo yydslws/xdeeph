@@ -74,6 +74,7 @@ def finalize():
                 if verification['checkpoint_epoch']!=model['checkpoint']['checkpoint_epoch']:raise RuntimeError('Wrong epoch used')
                 if status['setting']=='N3':
                     verification['fp64_honored']=verification['JAX_ENABLE_X64_actual'] is True and 'complex128' in verification['actual_output_dtypes']
+                    if not verification['fp64_honored']:raise RuntimeError('N3 completed without actual fp64')
                 if verification['node']=='unknown' or verification['job_id']=='unknown':raise RuntimeError('Missing node/job provenance')
                 a1.save(process/'runtime-verification.json',verification);runtime_checks.append(verification)
     a1.csv_write(out/'cross-setting-means.csv',changes)
@@ -81,6 +82,12 @@ def finalize():
     a1.save(out/'runtime-verification.json',runtime_checks)
     a1.save(out/'failure-diagnostics.json',failures)
     calibration=a1.csv_read(out/'a0-calibration.csv');summary=[]
+    if len(calibration)!=40 or len({(r['material'],r['run_id'],r['structure_id'],r['direction']) for r in calibration})!=40:
+        raise RuntimeError('Expected 40 unique A0 calibration points')
+    if any(int(r['repeats'])<10 for r in noise):raise RuntimeError('A setting has fewer than ten repeats')
+    expected_raw=sum(s['raw_predictions'] for s in statuses if s['status']=='done')
+    if len(retention)!=expected_raw or len({r['path'] for r in retention})!=expected_raw:
+        raise RuntimeError('Raw retention inventory incomplete or duplicated')
     for model in plan['models']:
         mat,run=model['material'],model['run_id'];sid=a1.focal(mat)
         rows=[r for r in noise if r['material']==mat and r['run_id']==run and r['structure_id']==sid and r['kind']=='zero']
@@ -122,9 +129,11 @@ def finalize():
            '- N1 为十个独立进程，输入包含相同 structure_id；N0/N2–N6 为同进程重复物理张量，structure_id 仅用于输出路由。',
            '- σ²=Σ Var(H_entry,ddof=1)，使用 complex128 计算实部和虚部联合方差；逐元素 std 与 mean 均保留。',
            '- cross-setting-means.csv 检查 N6 与 N0 的平均输出差异，同时保存所有其他设置的差异；改变 diffusion/symmetrize 的 N5 仅作诊断，不列为替代正式设置。',
+           '- N6 保持 by_structure sampler；batch_size 2/4 是有效批处理测试，edge_budget 字段在此 sampler 下可能不生效，其结果不用于证明 by_edge padding 的行为。',
            '- runtime-verification.json 明确记录每次推理 checkpoint epoch/hash、输入 hash、float_type、实际输出 dtype、实际 x64、XLA_FLAGS、其他环境变量、节点和 job id。',
            '- 失败或不支持的设置在 failure-diagnostics.json 中如实记录，不修改训练环境。未成功的设置不能声称取得十次预测或满足低噪声阈值。',
            '- N0实测 σ 来自新的 patched 推理，历史 R 保持不变：A0 表为跨运行校准，与旧差值近似并列；不自动判定历史残差的物理意义。',
+           '- GPU 作业因原节点资源占用迁至 qdd10nb24a04g1（已实测 RTX 5090，运行环境与项目路径可访问）；CPU 参考在 qdd10nb24a10g1，GPU/CPU 对照包含节点差异，调整记录见 gpu-node-amendment.json。',
            '- 若 σ=0，只表示十次重复未检测到变化，A0 新比值留空，不用无穷大宣称真实信号。',
            '- NiBr2 原始 zero-a/b/c 和 0°/360° 物理输入已逐字段核验；球坐标表示可能与 zero 相差 360°，笛卡尔向量差另行报告。closure.csv 比较 0°、360°、伪360° 的十重复平均输出，原始预测可供 S2 复用。',
            '- 低噪声候选仅在本次指定结构验证；特别是独立进程同 seed 的精确重复不证明在同一进程遍历扰动态也无噪声。',
