@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -346,6 +347,32 @@ def a3_score(material, run):
     return result
 
 
+def seed_caches():
+    plan = read(CONTROL/'a3-plan.json')['models']
+    a1 = read(ROOT/'experiments/a1-noise-source/manifest.json')['models']
+    seeded = []
+    for item in plan:
+        m = read(Path(item['out'])/'manifest.json')
+        binding = m['checkpoint']
+        match = next((model for model in a1 if model['material']==item['material']
+            and model['checkpoint']['basis_type']==binding['basis_type']
+            and model['checkpoint']['absolute_basis_num']==binding['absolute_basis_num']),None)
+        if match is None:
+            continue
+        evidence = ROOT/'results'/match['material']/'a1-noise-source-v1'/match['run_id']/'settings/N3/process-00/provenance.json'
+        runtime = read(evidence)
+        assert runtime['jax_enable_x64'] is True
+        source = Path(runtime['jax_cache_dir'])
+        destination = Path(item['out'])/'jax-cache'
+        if destination.exists():
+            raise FileExistsError(f'Cache already initialized: {destination}')
+        shutil.copytree(source,destination,copy_function=shutil.copy2)
+        seeded.append({'material':item['material'],'run_id':item['run_id'],'source':str(source),
+            'destination':str(destination),'policy':'read-only copy; new inference writes only destination'})
+    save_json(CONTROL/'cache-seeding.json',seeded)
+    return seeded
+
+
 def a3_summary():
     plan = read(CONTROL/'a3-plan.json')['models']
     results = [read(Path(item['out'])/'status.json') for item in plan]
@@ -411,12 +438,126 @@ def label(row):
     return ('G' if row['basis_type']=='gaussian' else 'B')+str(row['absolute_basis_num'])
 
 
+def coordinates():
+    out = SUMMARY/'coordinate-diagnosis'
+    source = jitter.source_manifest()
+    top = sorted(rows(jitter.OUT/'cpu/edge_power.csv'),key=lambda r:float(r['positive_excess']),reverse=True)[:10]
+    packed = np.load(jitter.OUT/'cpu/packed_abc.npy',mmap_mode='r')
+    layout = np.load(jitter.OUT/'cpu/layout.npz')
+    bounds = layout['boundaries']
+    protect([jitter.OUT/'cpu/edge_power.csv',jitter.OUT/'cpu/layout.npz',jitter.OUT/'cpu/prediction_provenance.csv'])
+    angles = np.arange(72)*5
+    with zipfile.ZipFile(source['graph']) as z:
+        lattice = read_npy(z,'0:lattice.npy').reshape(3,3)
+        pos = read_npy(z,'0:pos.npy')
+        attrs = read_npy(z,'0:edge_attr.npy')
+        keys = read_npy(z,'0:edge_key.npy')
+        edges = read_npy(z,'0:edge_index.npy')
+        moments = np.stack([to_cartesian(read_npy(z,f'{i}:magmom.npy'))[source['target_index']] for i in range(72)])
+    references = {'x':np.eye(3)[0],'y':np.eye(3)[1],'z':np.eye(3)[2],
+        'lattice_a':lattice[0],'lattice_b':lattice[1],'lattice_c':lattice[2]}
+    def angle(vectors,reference):
+        n = np.linalg.norm(reference)
+        if n<=1e-12:
+            return np.full(len(vectors),np.nan)
+        cosine = vectors@reference/(np.linalg.norm(vectors,axis=1)*n)
+        return np.rad2deg(np.arccos(np.clip(cosine,-1,1)))
+    all_rows, peaks, edge_summary, histogram = [], [], [], []
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    fig,axes = plt.subplots(5,2,figsize=(14,16),sharex=True)
+    for rank,entry in enumerate(top,1):
+        edge = int(entry['edge_index'])
+        i,j = edges[:,edge]
+        bond = pos[j]+keys[edge,:3]@lattice-pos[i]
+        assert np.allclose(bond,attrs[edge,1:4],rtol=0,atol=1e-9)
+        assert np.isclose(np.linalg.norm(bond),attrs[edge,0],rtol=0,atol=1e-9)
+        series = np.asarray(packed[:,:72,bounds[edge]:bounds[edge+1]],dtype=np.complex128)
+        coefficients = np.fft.fft(series,axis=1)/72
+        orders = np.abs(np.rint(np.fft.fftfreq(72)*72).astype(int))
+        coefficients[:,orders<20] = 0
+        high = np.fft.ifft(coefficients*72,axis=1)
+        amplitude = np.sqrt(np.mean(np.sum(np.abs(high)**2,axis=2),axis=0))
+        # Circular local maxima above half the edge's largest high-band norm.
+        local = (amplitude>=np.roll(amplitude,1)) & (amplitude>np.roll(amplitude,-1))
+        selected = np.flatnonzero(local & (amplitude>=0.5*amplitude.max()))
+        if len(selected)==0:
+            selected = np.array([int(np.argmax(amplitude))])
+        refs = {'bond':bond,**references}
+        alignment = {name:angle(moments,ref) for name,ref in refs.items()}
+        edge_summary.append({'excess_rank':rank,'edge_index':edge,'atom_i':int(i),'atom_j':int(j),
+            'R':entry['R'],'species':entry['species'],'positive_excess':float(entry['positive_excess']),
+            'bond_length_A':float(np.linalg.norm(bond)),'bond_vector':bond.tolist(),
+            'selected_spike_angles_deg':angles[selected].tolist(),'peak_high_norm':float(amplitude.max())})
+        for n,theta in enumerate(angles):
+            row = {'excess_rank':rank,'edge_index':edge,'angle_deg':int(theta),
+                'selected_spike':bool(n in selected),'high_band_norm':float(amplitude[n]),
+                'high_norm_over_edge_max':float(amplitude[n]/amplitude.max()),
+                'target_moment_x':float(moments[n,0]),'target_moment_y':float(moments[n,1]),'target_moment_z':float(moments[n,2])}
+            for name,values in alignment.items():
+                v = values[n]
+                row['angle_to_'+name+'_deg'] = float(v) if np.isfinite(v) else None
+                row['distance_to_parallel_or_antiparallel_'+name+'_deg'] = float(min(v,180-v)) if np.isfinite(v) else None
+            all_rows.append(row)
+            if n in selected:
+                peaks.append(dict(row))
+        ax = axes.ravel()[rank-1]
+        ax.plot(angles,amplitude,color='black',lw=1,label='High-band edge norm')
+        ax.scatter(angles[selected],amplitude[selected],s=25,color='red',label='Selected maxima')
+        ax.set_title(f'#{rank} edge {edge} / {entry["species"]} / R={entry["R"]}')
+        ax.set_ylabel('Frobenius norm');ax.grid(alpha=.2)
+        twin = ax.twinx()
+        for name,color in [('bond','tab:blue'),('x','tab:green'),('z','tab:purple')]:
+            twin.plot(angles,np.minimum(alignment[name],180-alignment[name]),ls=':',color=color,lw=1,label=name)
+        twin.set_ylim(0,90);twin.set_ylabel('Distance to 0 or 180 (deg)')
+        if rank==1:
+            ax.legend(loc='upper left',fontsize=7);twin.legend(loc='upper right',fontsize=7)
+    for ax in axes[-1]:
+        ax.set_xlabel('Circle angle (degrees)')
+    for reference in ('bond',*references):
+        field = 'angle_to_'+reference+'_deg'
+        p = np.array([r[field] for r in peaks if r[field] is not None])
+        a = np.array([r[field] for r in all_rows if r[field] is not None])
+        for threshold in (1,5,10):
+            histogram.append({'reference':reference,'threshold_deg':threshold,
+                'spike_count':len(p),'spike_parallel':int(np.count_nonzero(p<=threshold)),
+                'spike_antiparallel':int(np.count_nonzero(p>=180-threshold)),
+                'all_angle_count':len(a),'all_parallel':int(np.count_nonzero(a<=threshold)),
+                'all_antiparallel':int(np.count_nonzero(a>=180-threshold)),
+                'spike_min_distance_deg':float(np.minimum(p,180-p).min()) if len(p) else None})
+    write_csv(out/'all-angles.csv',all_rows)
+    write_csv(out/'spike-angles.csv',peaks)
+    write_csv(out/'alignment-counts.csv',histogram)
+    save_json(out/'edges.json',edge_summary)
+    fig.tight_layout();fig.savefig(out/'angles-and-spikes.png',dpi=160);plt.close(fig)
+    lines = ['# Coordinate alignment description','',
+        'CPU only; existing NiBr2 G96-long / 256 first-circle fp32 a/b/c data. No new inference.',
+        'Ten canonical edges ranked by max(0, sum_k20..36(Pedge-Nedge)); closure point excluded.',
+        'Spike selection: circular local maxima of sqrt(mean_repeat(sum_element(abs(high reconstruction)^2))) at >=50% of the edge maximum, on the existing 5-degree grid.',
+        'All 720 edge/angle observations are retained. Angles use the actual serialized target moment; bond direction is pos[j]+R@lattice-pos[i], verified against edge_attr.',
+        'Lattice vectors are rows of the stored Cartesian lattice matrix. Zero-length bond angles are undefined.',
+        'Counts below describe selected maxima and all grid angles; no mechanism or singularity conclusion is assigned.','',
+        '| Excess rank | Edge | Species | Selected angles (deg) |','|---:|---:|---|---|']
+    for r in edge_summary:
+        lines.append(f'| {r["excess_rank"]} | {r["edge_index"]} | {r["species"]} | '+', '.join(map(str,r['selected_spike_angles_deg']))+' |')
+    lines += ['', '| Reference | Neighborhood (deg) | Spikes parallel / antiparallel | All angles parallel / antiparallel | Minimum spike distance (deg) |',
+        '|---|---:|---|---|---:|']
+    for r in histogram:
+        lines.append(f'| {r["reference"]} | {r["threshold_deg"]} | {r["spike_parallel"]} / {r["spike_antiparallel"]} of {r["spike_count"]} | {r["all_parallel"]} / {r["all_antiparallel"]} of {r["all_angle_count"]} | {r["spike_min_distance_deg"]} |')
+    (out/'results.md').write_text('\n'.join(lines)+'\n')
+    status = {'status':'done','cpu_only':True,'edge_count':10,'spike_count':len(peaks),
+        'inference_count':0,'grid_spacing_deg':5,'alignment_counts':histogram,'protection':verify()}
+    save_json(out/'status.json',status)
+    return status
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['micro-submit','cancel-s3','micro-analyze','a3-submit','a3-score','a3-summary'])
+    parser.add_argument('action', choices=['micro-submit','cancel-s3','micro-analyze','a3-submit','a3-score','a3-summary','coordinates','seed-caches'])
     parser.add_argument('--material')
     parser.add_argument('--run')
     args = parser.parse_args()
     print(json.dumps({'micro-submit': micro_submit, 'cancel-s3': cancel_s3,
         'micro-analyze': micro_analyze,'a3-submit':a3_submit,'a3-score':lambda:a3_score(args.material,args.run),
-        'a3-summary':a3_summary}[args.action](), indent=2))
+        'a3-summary':a3_summary,'coordinates':coordinates,'seed-caches':seed_caches}[args.action](), indent=2))
