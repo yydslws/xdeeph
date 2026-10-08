@@ -199,6 +199,28 @@ class SyncTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'visibility changed'):
             self.task.sync()
 
+    def test_explicit_public_connection_syncs_and_rejects_unexpected_changes(self):
+        self.remote()
+        service.save_json(self.base / 'connection.json',
+                          {'owner': 'fixture', 'repository': 'xdeeph', 'private': False})
+        original = self.task.gh_json
+        def public_info(endpoint):
+            info = original(endpoint)
+            if isinstance(info, dict) and 'private' in info:
+                return {**info, 'private': False}
+            return info
+        self.task.gh_json = public_info
+        self.file('script.py', b'print(1)\n')
+        result = self.task.sync()
+        self.assertEqual(result['state'], 'synced')
+        self.assertEqual(self.task.git('ls-remote', 'origin', 'refs/heads/main').split()[0], result['commit'])
+        self.task.gh_json = original
+        with self.assertRaisesRegex(RuntimeError, 'visibility changed'):
+            self.task.sync()
+        self.task.gh_json = lambda endpoint: {'private': False, 'owner': {'login': 'other'}}
+        with self.assertRaisesRegex(RuntimeError, 'ownership'):
+            self.task.sync()
+
     def test_missing_remote_branch_pauses(self):
         self.remote()
         self.file('script.py', b'print(1)\n')

@@ -401,7 +401,7 @@ class Sync:
         if not local:
             connection = json.loads((self.base / 'connection.json').read_text())
             info = self.gh_json(f"repos/{connection['owner']}/{connection['repository']}")
-            if not info['private'] or info['owner']['login'] != connection['owner']:
+            if info['private'] != connection.get('private', True) or info['owner']['login'] != connection['owner']:
                 raise RuntimeError('Repository ownership or visibility changed; upload paused')
             branches = self.gh_json(f"repos/{connection['owner']}/{connection['repository']}/branches?per_page=100")
             if any(branch['name'] != 'main' for branch in branches):
@@ -532,8 +532,8 @@ def main():
                 if (BASE / 'remote-state.json').exists():
                     connection = json.loads((BASE / 'connection.json').read_text())
                     info = task.gh_json(f"repos/{connection['owner']}/{connection['repository']}")
-                    if not info['private'] or info['owner']['login'] != connection['owner']:
-                        raise RuntimeError('Target must remain an owned private repository')
+                    if info['private'] != connection.get('private', True) or info['owner']['login'] != connection['owner']:
+                        raise RuntimeError('Repository ownership or visibility changed; upload paused')
                 else:
                     task.sync()
                 if args.command == 'enable-systemd':

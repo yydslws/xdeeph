@@ -1,7 +1,8 @@
 # GitHub Sync
 
 Upload code, documents, public job records, small per-run scientific results
-and summary tables/figures to the existing private repository. File paths
+and summary tables/figures to the configured repository. The current repository,
+`yydslws/xdeeph`, is public by user authorization. File paths
 match the workspace. Original code, models and research results are never
 edited by this service. Its only automatic project output is
 `control/server-files/index.json`.
@@ -55,7 +56,8 @@ The upload mirror is repository-reviewed/. The older repository/ is kept
 locally. Both are excluded from scanning, along with credentials and service
 state. Current snapshot files are uploaded; source Git history stays local.
 Network failures keep local commits for retry. Independent remote changes
-pause uploads for review. The service checks repository privacy each cycle
+pause uploads for review. The service checks repository ownership and the
+expected visibility in connection.json each cycle
 and never force-pushes or pulls edits into the source project.
 
 This host uses `xdeeph-github-sync.timer` because the root filesystem is full
