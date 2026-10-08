@@ -12,3 +12,16 @@ NiBr2 额外保存 0°、360°、复制 0° 的伪 360° 各十份默认推理�
 原始 HDF5、逐元素标准差、运行环境、JAX 配置、节点和 job id 全部保留。
 N0 实测 σ 与历史 R 的组合属于跨运行校准，不自动代表历史运行的真实噪声；与原近似并列展示。
 找不到或无法运行的设置保留失败日志与原因，不伪造十次成功或低噪声结论。
+
+## 执行与验收
+
+本次用户调整优先于附加文档中的其他任务安排：加入 NiBr2 G160-long，只完成 A1 与指定的 A0 校准、输入闭合检查。源计划文件及 SHA256 见 source-plan-evidence.json。
+协议为 a1-noise-source-v1；共 78 个设置实例，若全部成功应保留 990 份原始预测；不支持的设置保留失败日志，不计作成功重复。
+GPU 默认运行使用 deeph-xlafix 和 task-private JAX cache，保留训练环境；默认 XLA_FLAGS 为 --xla_gpu_enable_command_buffer= --xla_gpu_enable_cublaslt=false，random_seed=42。
+单模型、单结构 CPU pilot 通过后提交其余设置；CPU 作业均在原节点完成，GPU 尚未启动时迁至同为 RTX 5090 的空闲节点 qdd10nb24a04g1，记录在 gpu-node-amendment.json 与 hardware-verification.json。
+N6 保持 by_structure sampler，batch_size 2/4 检查批处理及末批 padding；edge_budget 4096/16384 作为配置对照，在此 sampler 下可能不生效。
+低噪声候选要求指定结构的 full_canonical、onsite、hopping 三分区最大相对重复差均≤10⁻⁶；同时报告相对 N0 的平均输出偏移，重复性不能保证设置间平均输出相同。
+score.unpack 只新增 check_hermitian 关键字参数，默认检查不变；N5 关闭 symmetrize 时才显式关闭 Hermitian 断言。初始实现与 manifest 原件保留，版本原因记录在 manifest.json。
+最终入口：code/evaluation/smoothness/noise_source_finalize.py --watch；逐模型设置保留 config、日志、provenance、原始 HDF5、hash 和逐元素 std/mean。
+最终汇总在 results/summaries/a1-noise-source/：noise.csv、a0-calibration.csv、closure.csv、cross-setting-means.csv、runtime-verification.json、raw-retention-inventory.json、failure-diagnostics.json、final-models.csv、final-acceptance.json、results.md。
+A0 使用历史 R 与本次结构对应的 N0 σ：R_noise=σ√projection_factor；σ=0 时比值未定义。旧近似最大差值存在选择偏差，新校准也受十次有限重复、跨运行、噪声独立性及平稳性假设限制，不以阈值单独认定物理信号。

@@ -63,6 +63,8 @@ def finalize():
             for process in sorted(folder.glob('process-*')):
                 if not (process/'provenance.json').exists():raise RuntimeError('Missing inference provenance')
                 receipt=a1.read(process/'provenance.json');config=tomllib.loads((process/'config.toml').read_text())
+                if receipt['config_sha256']!=a1.file_hash(process/'config.toml'):
+                    raise RuntimeError('Configuration changed after inference')
                 if receipt['inference_source_sha256'] not in supported_sources:
                     raise RuntimeError('Inference source is not a retained, verified implementation')
                 graph=plan['inputs'][mat]['profiles'][status['effective_case']['graph']]
@@ -71,7 +73,7 @@ def finalize():
                               'checkpoint_sha256':model['checkpoint']['checkpoint_sha256'],
                               'input_graph_sha256':graph['sha256'],'input_graph_path':graph['graph_path'],
                               'configured_float_type':config['system']['float_type'],
-                              'actual_output_dtypes':sorted({r['dtype'] for r in raw}),
+                              'actual_output_dtypes':sorted({r['dtype'] for r in raw if r['process_index']==int(process.name.split('-')[-1])}),
                               'JAX_ENABLE_X64_actual':receipt.get('jax_enable_x64','unknown'),
                               'XLA_FLAGS':receipt['environment']['XLA_FLAGS'],'environment':receipt['environment'],
                               'node':receipt['node'],'job_id':receipt['job_id'],'jax_devices':receipt.get('devices',[]),
@@ -80,7 +82,7 @@ def finalize():
                               'config_sha256':a1.file_hash(process/'config.toml')}
                 if verification['checkpoint_epoch']!=model['checkpoint']['checkpoint_epoch']:raise RuntimeError('Wrong epoch used')
                 if status['setting']=='N3':
-                    verification['fp64_honored']=verification['JAX_ENABLE_X64_actual'] is True and 'complex128' in verification['actual_output_dtypes']
+                    verification['fp64_honored']=verification['JAX_ENABLE_X64_actual'] is True and verification['actual_output_dtypes']==['complex128']
                     if not verification['fp64_honored']:raise RuntimeError('N3 completed without actual fp64')
                 if verification['node']=='unknown' or verification['job_id']=='unknown':raise RuntimeError('Missing node/job provenance')
                 a1.save(process/'runtime-verification.json',verification);runtime_checks.append(verification)
