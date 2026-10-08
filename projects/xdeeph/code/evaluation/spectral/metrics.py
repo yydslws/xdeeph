@@ -66,7 +66,7 @@ def replicate_spectra(a, b, angles_deg):
     difference = power_spectrum(a - b, angles_deg)
     return {
         "protocol_id": PROTOCOL_ID, "status": sa["status"], "reason": sa["reason"],
-        "orders": sa["orders"], "P": (sa["power"] + sb["power"]) / 2.0,
+        "orders": sa["orders"], "P": sa["power"] / 2.0 + sb["power"] / 2.0,
         "N": difference["power"] / 2.0, "element_count": sa["element_count"],
         "closure_error_a": sa["closure_error"], "closure_error_b": sb["closure_error"],
         "zero_repeat_difference": float(np.linalg.norm((a[0] - b[0]).ravel())),
@@ -101,7 +101,8 @@ def curve_metrics(P, N, *, K, plateau_band):
     total, high_P, high_N = float(P[1:].sum()), float(P[K + 1:].sum()), float(N[K + 1:].sum())
     result = {
         "protocol_id": PROTOCOL_ID, "K": int(K), "plateau_band": (int(lo), int(hi)),
-        "status": "available", "reason": None, "E": None, "rho_candidate": None,
+        "status": "available", "reason": None, "E": None,
+        "rho_candidate": max(0.0, high_P - high_N) / total if total > 0 else None,
         "total_response_power": total, "high_power": high_P, "high_noise_power": high_N,
         "high_frequency_energy_fraction": high_P / total if total > 0 else None,
         "low_order_energy_fraction": float(P[1:3].sum() / total) if total > 0 else None,
@@ -129,7 +130,7 @@ def curve_metrics(P, N, *, K, plateau_band):
         else:
             result.update(plateau_flag=True, plateau_reason="nonfinite_noise_ratio")
 
-    knees = np.flatnonzero(P[1:36] < 3 * N[1:36]) + 1
+    knees = np.flatnonzero(P[1:36] / 3 < N[1:36]) + 1
     if not knees.size:
         result["gamma_reason"] = "no_knee"
     else:

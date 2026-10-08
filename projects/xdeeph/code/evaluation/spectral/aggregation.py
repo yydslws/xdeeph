@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from numbers import Real
 
 import numpy as np
 
-from .metrics import PROTOCOL_ID
+from .metrics import PROTOCOL_ID, curve_metrics
 
 
 def _settings(samples, seed):
@@ -30,7 +31,6 @@ def _grid(rows):
         if "K" not in row or "plateau_band" not in row:
             raise ValueError("rows require explicit K and plateau_band from curve_metrics")
         # Validate configuration without depending on the availability of E.
-        from .metrics import curve_metrics
         curve_metrics(np.zeros(37), np.zeros(37), K=row["K"], plateau_band=row["plateau_band"])
     if len({(r["model_id"], r["partition"]) for r in rows}) != 1:
         raise ValueError("expected a single model/partition group")
@@ -57,7 +57,7 @@ def _values(rows):
             value = row.get(key)
             if value is None:
                 return None, f"missing_{key}"
-            if isinstance(value, (bool, np.bool_)) or not np.isscalar(value) or not np.isreal(value) or not np.isfinite(value):
+            if isinstance(value, (bool, np.bool_)) or not isinstance(value, Real) or not np.isfinite(value):
                 raise ValueError(f"{key} must be a finite real scalar")
         if row["E"] < 0 or not 0 <= row["rho_candidate"] <= 1:
             raise ValueError("E must be nonnegative and rho_candidate must lie in [0, 1]")
