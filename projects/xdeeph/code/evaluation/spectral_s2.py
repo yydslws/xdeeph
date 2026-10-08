@@ -429,6 +429,9 @@ def analyze(material, run):
         calibration = {'material': material, 'model_id': run, 'structure_id': m['structure_id'], 'partition': part}
         for pair, N in Ns.items():
             calibration[f'non_dc_noise_power_{pair}'] = float(N[1:].sum())
+        totals = [calibration[f'non_dc_noise_power_{pair}'] for pair in PAIRS]
+        calibration['noise_total_max_over_min'] = ratio(max(totals), min(totals))
+        calibration['noise_total_relative_spread'] = ratio(max(totals) - min(totals), float(np.mean(totals)))
         for pair in ('ac', 'bc'):
             calibration[f'total_{pair}_over_ab'] = ratio(Ns[pair][1:].sum(), Ns['ab'][1:].sum())
             valid = Ns['ab'][1:36] > 0
