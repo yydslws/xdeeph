@@ -566,6 +566,11 @@ def coordinates():
         '| Excess rank | Edge | Species | Selected angles (deg) |','|---:|---:|---|---|']
     for r in edge_summary:
         lines.append(f'| {r["excess_rank"]} | {r["edge_index"]} | {r["species"]} | '+', '.join(map(str,r['selected_spike_angles_deg']))+' |')
+    lines += ['', '| Edge | Circle angle | Bond | x | y | z | Lattice a | Lattice b | Lattice c |',
+        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
+    for r in peaks:
+        values = [r['angle_to_'+name+'_deg'] for name in ('bond','x','y','z','lattice_a','lattice_b','lattice_c')]
+        lines.append(f'| {r["edge_index"]} | {r["angle_deg"]} | '+' | '.join(f'{v:.4f}' if v is not None else 'undefined' for v in values)+' |')
     lines += ['', '| Reference | Neighborhood (deg) | Spikes parallel / antiparallel | All angles parallel / antiparallel | Minimum spike distance (deg) |',
         '|---|---:|---|---|---:|']
     for r in histogram:
