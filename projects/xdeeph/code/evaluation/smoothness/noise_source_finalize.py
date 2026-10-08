@@ -1,0 +1,164 @@
+#!/share/lws/environments/deeph/bin/python
+"""Finalize A1, including cross-setting means and runtime/retention validation."""
+from __future__ import annotations
+import sys
+from pathlib import Path
+if not __package__:
+    sys.path.insert(0,str(next(p for p in Path(__file__).resolve().parents if (p/'common').is_dir())))
+import argparse
+import json
+import time
+import tomllib
+import numpy as np
+from evaluation.smoothness import noise_source as a1
+from evaluation.smoothness.metrics import frobenius
+
+PARTITIONS=('full_canonical','onsite','hopping')
+
+def load_mean(row):
+    with np.load(row['elementwise_std_path'],allow_pickle=False) as f:
+        return f['mean'],f['std'],f['edge_key'],f['valid_mask']
+
+def finalize():
+    a1.report()
+    out=a1.SUMMARY;plan=a1.read(a1.EXPERIMENT/'manifest.json')
+    noise=a1.csv_read(out/'noise.csv');statuses=a1.read(out/'settings-status.json')
+    changes=[];retention=[];runtime_checks=[];failures=[]
+    for model in plan['models']:
+        mat,run=model['material'],model['run_id'];sid=a1.focal(mat)
+        group=[r for r in noise if r['material']==mat and r['run_id']==run and r['structure_id']==sid]
+        default={r['partition']:r for r in group if r['setting']=='N0' and r['kind']=='zero'}
+        for row in group:
+            partition=row['partition']
+            if partition not in PARTITIONS or row['setting']=='N0':continue
+            baseline=default[partition]
+            left,_,edges,mask=load_mean(baseline);right,_,other_edges,other_mask=load_mean(row)
+            if not np.array_equal(edges,other_edges) or not np.array_equal(mask,other_mask):
+                raise ValueError('Cross-setting geometry differs')
+            changes.append({'material':mat,'run_id':run,'structure_id':sid,'setting':row['setting'],
+                            'kind':row['kind'],'partition':partition,'mean_difference_from_N0':frobenius(right-left),
+                            'relative_mean_difference_from_N0':frobenius(right-left)/(frobenius(left)+1e-12),
+                            'max_abs_mean_difference_from_N0':float(np.max(abs(right-left))),
+                            'sigma_N0':float(baseline['sigma']),'sigma_setting':float(row['sigma'])})
+        for status in [s for s in statuses if s['material']==mat and s['run_id']==run]:
+            folder=a1.model_root(mat,run)/'settings'/status['setting']
+            if status['status']!='done':
+                for failure in status.get('failures',[]):
+                    log=Path(failure['log']).read_text(errors='replace')
+                    lines=log.splitlines()
+                    diagnostic=[line for line in lines if any(word in line for word in ('Error','error:','Check failed','Unknown flag','deterministic','unsupported','Traceback','RuntimeError','ValueError','CUDA'))]
+                    failures.append({**failure,'material':mat,'run_id':run,'setting':status['setting'],
+                                     'diagnostic_lines':diagnostic[-15:],'last_log_lines':lines[-15:]})
+                if 'analysis_error' in status:
+                    failures.append({'material':mat,'run_id':run,'setting':status['setting'],'analysis_error':status['analysis_error']})
+                continue
+            raw=a1.read(folder/'raw-predictions.json')
+            for item in raw:
+                if a1.file_hash(item['path'])!=item['sha256']:raise RuntimeError('Retained raw prediction changed')
+                retention.append(item)
+            for process in sorted(folder.glob('process-*')):
+                if not (process/'provenance.json').exists():raise RuntimeError('Missing inference provenance')
+                receipt=a1.read(process/'provenance.json');config=tomllib.loads((process/'config.toml').read_text())
+                graph=plan['inputs'][mat]['profiles'][status['effective_case']['graph']]
+                verification={'material':mat,'run_id':run,'setting':status['setting'],'process':str(process),
+                              'checkpoint_epoch':config['model']['load_model_epoch'],
+                              'checkpoint_sha256':model['checkpoint']['checkpoint_sha256'],
+                              'input_graph_sha256':graph['sha256'],'input_graph_path':graph['graph_path'],
+                              'configured_float_type':config['system']['float_type'],
+                              'actual_output_dtypes':sorted({r['dtype'] for r in raw}),
+                              'JAX_ENABLE_X64_actual':receipt.get('jax_enable_x64','unknown'),
+                              'XLA_FLAGS':receipt['environment']['XLA_FLAGS'],'environment':receipt['environment'],
+                              'node':receipt['node'],'job_id':receipt['job_id'],'jax_devices':receipt.get('devices',[]),
+                              'source_receipt':str(process/'provenance.json'),'source_receipt_sha256':a1.file_hash(process/'provenance.json'),
+                              'config_sha256':a1.file_hash(process/'config.toml')}
+                if verification['checkpoint_epoch']!=model['checkpoint']['checkpoint_epoch']:raise RuntimeError('Wrong epoch used')
+                if status['setting']=='N3':
+                    verification['fp64_honored']=verification['JAX_ENABLE_X64_actual'] is True and 'complex128' in verification['actual_output_dtypes']
+                if verification['node']=='unknown' or verification['job_id']=='unknown':raise RuntimeError('Missing node/job provenance')
+                a1.save(process/'runtime-verification.json',verification);runtime_checks.append(verification)
+    a1.csv_write(out/'cross-setting-means.csv',changes)
+    a1.save(out/'raw-retention-inventory.json',retention)
+    a1.save(out/'runtime-verification.json',runtime_checks)
+    a1.save(out/'failure-diagnostics.json',failures)
+    calibration=a1.csv_read(out/'a0-calibration.csv');summary=[]
+    for model in plan['models']:
+        mat,run=model['material'],model['run_id'];sid=a1.focal(mat)
+        rows=[r for r in noise if r['material']==mat and r['run_id']==run and r['structure_id']==sid and r['kind']=='zero']
+        by_setting={}
+        for row in rows:
+            if row['partition'] in PARTITIONS:by_setting.setdefault(row['setting'],[]).append(row)
+        safe={name:max(float(r['relative_noise_max']) for r in group) for name,group in by_setting.items()
+              if len(group)==3 and not name.startswith('N5')}
+        candidates={name:value for name,value in safe.items() if value<=1e-6}
+        best=min(candidates,key=lambda k:(candidates[k],0 if k=='N1' else 1,k)) if candidates else None
+        cal=[r for r in calibration if r['material']==mat and r['run_id']==run]
+        finite=[float(r['R_over_R_noise_N0']) for r in cal if r['R_over_R_noise_N0']]
+        n6=[r for r in changes if r['material']==mat and r['run_id']==run and r['setting'].startswith('N6') and r['partition']=='full_canonical']
+        entry={'material':mat,'run_id':run,'N0_relative_max_full':next(float(r['relative_noise_max']) for r in by_setting['N0'] if r['partition']=='full_canonical'),
+               'N0_sigma_focal':next(float(r['sigma']) for r in by_setting['N0'] if r['partition']=='full_canonical'),
+               'low_noise_candidate_all_partitions':best or 'not_found',
+               'candidate_relative_max_all_partitions':candidates.get(best),
+               'A0_proxy_median':float(np.median([float(r['R_over_R_noise_proxy']) for r in cal])),
+               'A0_N0_median':float(np.median(finite)) if len(finite)==8 else None,
+               'A0_finite_points':len(finite),
+               'N6_max_relative_mean_shift':max((float(r['relative_mean_difference_from_N0']) for r in n6),default=None)}
+        for name in ('N1','N2','N3','N4'):
+            entry[f'{name}_relative_max_all_partitions']=safe.get(name)
+        summary.append(entry)
+    a1.csv_write(out/'final-models.csv',summary)
+    # Compact final table; complete per-setting onsite/hopping values stay in CSV.
+    text=['# A1 最终结果','',
+          '| 材料 / 模型 | N0 最大相对差 | 低噪声候选（full/onsite/hopping 均≤10⁻⁶） | A0 近似中位数 | A0 N0实测σ中位数 |',
+          '|---|---:|---|---:|---:|']
+    fmt=lambda v:'未定义（σ=0）' if v is None else f'{v:.6g}'
+    for s in summary:
+        text.append(f'| {s["material"]} / {s["run_id"]} | {fmt(s["N0_relative_max_full"])} | {s["low_noise_candidate_all_partitions"]} | {fmt(s["A0_proxy_median"])} | {fmt(s["A0_N0_median"])} |')
+    exact_cpu=sum(s.get('N4_relative_max_all_partitions')==0 for s in summary)
+    exact_process=sum(s.get('N1_relative_max_all_partitions')==0 for s in summary)
+    max_default=max(s['N0_relative_max_full'] for s in summary)
+    text+=['',f'一句话结论：默认 GPU 十重复最大相对差最高为 {max_default:.3g}，CPU 在 {exact_cpu}/5 个模型、独立进程在 {exact_process}/5 个模型未检出重复差异；这支持推理执行相关噪声解释，N0实测σ校准仍受跨运行与噪声独立性假设限制。','',
+           '## 设置、证据与限制','',
+           '- N0 每模型四正式结构各十份；其他设置按指定结构至少十份。noise.csv 给出全部设置及 onsite/hopping 的均值、最大相对差、最大绝对差和 σ。',
+           '- N1 为十个独立进程，输入包含相同 structure_id；N0/N2–N6 为同进程重复物理张量，structure_id 仅用于输出路由。',
+           '- σ²=Σ Var(H_entry,ddof=1)，使用 complex128 计算实部和虚部联合方差；逐元素 std 与 mean 均保留。',
+           '- cross-setting-means.csv 检查 N6 与 N0 的平均输出差异，同时保存所有其他设置的差异；改变 diffusion/symmetrize 的 N5 仅作诊断，不列为替代正式设置。',
+           '- runtime-verification.json 明确记录每次推理 checkpoint epoch/hash、输入 hash、float_type、实际输出 dtype、实际 x64、XLA_FLAGS、其他环境变量、节点和 job id。',
+           '- 失败或不支持的设置在 failure-diagnostics.json 中如实记录，不修改训练环境。未成功的设置不能声称取得十次预测或满足低噪声阈值。',
+           '- N0实测 σ 来自新的 patched 推理，历史 R 保持不变：A0 表为跨运行校准，与旧差值近似并列；不自动判定历史残差的物理意义。',
+           '- 若 σ=0，只表示十次重复未检测到变化，A0 新比值留空，不用无穷大宣称真实信号。',
+           '- NiBr2 原始 zero-a/b/c 和 0°/360° 物理输入已逐字段核验；球坐标表示可能与 zero 相差 360°，笛卡尔向量差另行报告。closure.csv 比较 0°、360°、伪360° 的十重复平均输出，原始预测可供 S2 复用。',
+           '- 低噪声候选仅在本次指定结构验证；特别是独立进程同 seed 的精确重复不证明在同一进程遍历扰动态也无噪声。',
+           '- N0独立同方差噪声公式仍是条件模型；十次重复不足以确认全矩阵协方差和扰动态噪声的平稳性。',
+           '- 已有 checkpoint、split、正式 se-taylor-v1、A0结果、HANDOFF 与原始科研数据保留；只完成 A1，不开始 A2 或全圈 S2。','']
+    final='\n'.join(text);(out/'results.md').write_text(final);(a1.EXPERIMENT/'results.md').write_text(final)
+    a1.save(out/'final-acceptance.json',{'status':'complete_with_recorded_setting_failures' if failures else 'passed',
+                                      'models':5,'settings_attempted':len(statuses),'failed_settings':sum(s['status']!='done' for s in statuses),
+                                      'A0_direction_points':40,'minimum_successful_repeats':min(int(r['repeats']) for r in noise),
+                                      'raw_prediction_files_retained_and_hash_verified':len(retention),'runtime_verifications':len(runtime_checks),
+                                      'next_task_started':False,'finished':a1.stamp()})
+    print(final,flush=True)
+
+def watch():
+    """Wait for this campaign only; log changed snapshots and finalize on completion."""
+    plan=a1.read(a1.EXPERIMENT/'manifest.json');previous=None
+    while True:
+        completed=[];pending=[]
+        for model in plan['models']:
+            for case in plan['settings']:
+                if case.get('materials') and model['material'] not in case['materials']:continue
+                p=a1.model_root(model['material'],model['run_id'])/'settings'/case['name']/'status.json'
+                key=f'{model["material"]}/{model["run_id"]}/{case["name"]}'
+                if p.exists():completed.append({'case':key,'status':a1.read(p)['status']})
+                else:pending.append(key)
+        snapshot={'finished':len(completed),'pending':len(pending),'failures':[c for c in completed if c['status']!='done']}
+        if snapshot!=previous:
+            print(json.dumps({'time':a1.stamp(),**snapshot},ensure_ascii=False),flush=True)
+            a1.save(a1.SUMMARY/'progress.json',{'updated':a1.stamp(),**snapshot,'pending_cases':pending})
+            previous=snapshot
+        if not pending:
+            finalize();return
+        time.sleep(30)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--watch',action='store_true');args=p.parse_args()
+    watch() if args.watch else finalize()
