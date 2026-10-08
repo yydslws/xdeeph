@@ -88,7 +88,8 @@ def partitions(edge_index: np.ndarray, edge_attr: np.ndarray, edge_key: np.ndarr
             "nearest_neighbor": nearest}
 
 
-def unpack(path: Path, shape_mask: np.ndarray, expected_edge_key: np.ndarray) -> np.ndarray:
+def unpack(path: Path, shape_mask: np.ndarray, expected_edge_key: np.ndarray,
+           *, check_hermitian: bool = True) -> np.ndarray:
     with h5py.File(path, "r") as handle:
         required = {"atom_pairs", "entries", "chunk_boundaries", "chunk_shapes"}
         if not required.issubset(handle):
@@ -99,7 +100,8 @@ def unpack(path: Path, shape_mask: np.ndarray, expected_edge_key: np.ndarray) ->
         raise RuntimeError(f"atom_pairs != edge_key: {path}")
     if len(boundaries) != len(expected_edge_key) + 1 or len(chunk_shapes) != len(expected_edge_key):
         raise RuntimeError(f"Packed edge count mismatch: {path}")
-    validate_hermitian(path, atom_pairs, entries, boundaries, chunk_shapes)
+    if check_hermitian:
+        validate_hermitian(path, atom_pairs, entries, boundaries, chunk_shapes)
     padded = np.zeros(shape_mask.shape, dtype=entries.dtype)
     for edge in range(len(expected_edge_key)):
         start, end = int(boundaries[edge]), int(boundaries[edge + 1])

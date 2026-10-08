@@ -293,7 +293,7 @@ def summarize_case(model,case,profile,case_root,outputs):
             values=[]
             for n in range(len(outputs)):
                 for _,r in selected:
-                    p=files[n,r['state_id']];values.append(unpack(p,sm,ek))
+                    p=files[n,r['state_id']];values.append(unpack(p,sm,ek,check_hermitian=case.get('symmetrize',True)))
                     raw.append({'path':str(p),'sha256':file_hash(p),'structure_id':sid,'kind':kind,'process_index':n,'dtype':str(values[-1].dtype)})
             for partition,edges in partitions_masks.items():
                 if partition=='nearest_neighbor':continue

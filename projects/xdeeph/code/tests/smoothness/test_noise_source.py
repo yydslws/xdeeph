@@ -3,8 +3,11 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(next(p for p in Path(__file__).resolve().parents if (p/'common').is_dir())))
 import unittest
+import tempfile
+import h5py
 import numpy as np
 from evaluation.smoothness.noise_source import noise_statistics,array_comparison,settings,config_for
+from evaluation.smoothness.score import unpack
 
 class NoiseSourceTests(unittest.TestCase):
     def test_ten_repeats_complex_variance(self):
@@ -35,5 +38,16 @@ class NoiseSourceTests(unittest.TestCase):
         self.assertEqual(sum(n.startswith('N6-') for n in names),4)
         self.assertEqual(next(c for c in cases if c['name']=='N1')['processes'],10)
         self.assertEqual(next(c for c in cases if c['name']=='N0')['graph'],'zero40')
+    def test_unsymmetrized_diagnostic_keeps_packed_values(self):
+        keys=np.array([[0,0,0,0,1],[0,0,0,1,0]])
+        mask=np.ones((2,1),dtype=bool)
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'hamiltonian_pred.h5'
+            with h5py.File(path,'w') as f:
+                f['atom_pairs']=keys;f['entries']=np.array([1+2j,3-4j])
+                f['chunk_boundaries']=np.array([0,1,2]);f['chunk_shapes']=np.array([[1,1],[1,1]])
+            with self.assertRaisesRegex(RuntimeError,'Hermitian check failed'):
+                unpack(path,mask,keys)
+            np.testing.assert_array_equal(unpack(path,mask,keys,check_hermitian=False),np.array([[1+2j],[3-4j]]))
 
 if __name__=='__main__':unittest.main()
