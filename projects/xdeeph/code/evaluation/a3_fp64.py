@@ -168,7 +168,7 @@ def cancel_s3():
     return receipt
 
 
-def micro_analyze():
+def micro_analyze(micro_only=False):
     m = read(MICRO/'manifest.json')
     base = m['source']
     geometry = jitter.graph_geometry(Path(m['micro_graph']))
@@ -195,6 +195,9 @@ def micro_analyze():
         r['log_slope_to_next_delta'] = (float(np.log10(larger['difference_norm']/r['difference_norm']))
             if larger and larger['difference_norm']>0 and r['difference_norm']>0 else None)
     write_csv(MICRO/'micro-response.csv', result)
+    if micro_only:
+        return {'status':'micro_complete_full_pending','states':48,'response_rows':len(result),
+            'hopping':[r for r in result if r['partition']=='hopping' and r['delta_deg']==1e-4]}
     index = output_index(MICRO/'jobs/full', [r['state_id'] for r in base['records']])
     full = []
     for record in base['records']:
@@ -585,10 +588,10 @@ def coordinates():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['micro-submit','cancel-s3','micro-analyze','a3-submit','a3-score','a3-summary','coordinates','seed-caches'])
+    parser.add_argument('action', choices=['micro-submit','cancel-s3','micro-analyze','micro-details','a3-submit','a3-score','a3-summary','coordinates','seed-caches'])
     parser.add_argument('--material')
     parser.add_argument('--run')
     args = parser.parse_args()
     print(json.dumps({'micro-submit': micro_submit, 'cancel-s3': cancel_s3,
-        'micro-analyze': micro_analyze,'a3-submit':a3_submit,'a3-score':lambda:a3_score(args.material,args.run),
+        'micro-analyze': micro_analyze,'micro-details':lambda:micro_analyze(True),'a3-submit':a3_submit,'a3-score':lambda:a3_score(args.material,args.run),
         'a3-summary':a3_summary,'coordinates':coordinates,'seed-caches':seed_caches}[args.action](), indent=2))
