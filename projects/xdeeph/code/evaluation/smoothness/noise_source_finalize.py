@@ -52,6 +52,9 @@ def finalize():
     a1.report()
     out=a1.SUMMARY;plan=a1.read(a1.EXPERIMENT/'manifest.json')
     noise=a1.csv_read(out/'noise.csv');statuses=a1.read(out/'settings-status.json')
+    expected_settings=sum(not c.get('materials') or m['material'] in c['materials']
+                          for m in plan['models'] for c in plan['settings'])
+    if len(statuses)!=expected_settings:raise RuntimeError('Setting coverage incomplete')
     supported_sources={a1.file_hash(a1.SCRIPT),a1.file_hash(a1.EXPERIMENT/'implementation-initial.py'),
                        a1.file_hash(a1.EXPERIMENT/'implementation-pre-stable-variance.py')}
     for material,info in plan['inputs'].items():
@@ -187,7 +190,9 @@ def finalize():
     exact_process=sum(s.get('N1_relative_max_all_partitions')==0 for s in summary)
     exact_deterministic=sum(s.get('N2_relative_max_all_partitions')==0 for s in summary)
     max_default=max(s['N0_relative_max_full'] for s in summary)
-    text+=['',f'一句话结论：输入物理字段字节一致，默认 GPU 最大相对重复差最高为 {max_default:.3g}，N2 deterministic_ops 在 {exact_deterministic}/5 个模型、CPU 在 {exact_cpu}/5 个模型未检出重复差异，而独立进程仅 {exact_process}/5 个模型无差异，支持 GPU 数值非确定性解释；N0实测σ的40点跨运行校准不单独证明物理信号。','',
+    max_batch=max(s['N6_max_relative_mean_shift'] for s in summary if s['N6_max_relative_mean_shift'] is not None)
+    max_closure=max(float(r['relative_mean_prediction_difference']) for r in a1.csv_read(out/'closure.csv') if r['partition']=='full_canonical')
+    text+=['',f'一句话结论：N2 deterministic_ops 在 {exact_deterministic}/5 个模型消除了可检出的重复差异，支持 GPU 数值非确定性解释，N6批处理的full平均预测最大偏移达{max_batch:.2%}，NiBr2端点物理输入字节一致且平均输出差≤{max_closure:.3g}；40点N0实测σ的跨运行A0校准仍不单独证明物理信号。','',
            '## 设置、证据与限制','',
            '- N0 每模型四正式结构各十份；其他设置按指定结构至少十份。noise.csv 给出全部设置及 onsite/hopping 的均值、最大相对差、最大绝对差和 σ。',
            '- N1 为十个独立进程，输入包含相同 structure_id；N0/N2–N6 为同进程重复物理张量，structure_id 仅用于输出路由。',
@@ -205,6 +210,7 @@ def finalize():
            '- 低噪声候选仅在本次指定结构验证；特别是独立进程同 seed 的精确重复不证明在同一进程遍历扰动态也无噪声。',
            '- N0独立同方差噪声公式仍是条件模型；十次重复不足以确认全矩阵协方差和扰动态噪声的平稳性。',
            '- 噪声下降定位到推理执行方式；未对加密供应商内核逐算子追踪，不能声称已经定位具体的原子归约算子。',
+           f'- 默认GPU的full最大相对重复差为{max_default:.3g}；CPU在{exact_cpu}/5模型、独立进程在{exact_process}/5模型未检出重复差异。独立进程不是已验证有效的降噪方式。',
            '- n0-statistics-independent-verification.json 使用200份原始预测按成对差恒等式复核20个结构的σ，最大相对差约5.3×10⁻¹⁵；8项针对性统计/输入/读取测试及7项原评分测试通过。',
            '- 已有 checkpoint、split、正式 se-taylor-v1、A0结果、HANDOFF 与原始科研数据保留；只完成 A1，不开始 A2 或全圈 S2。','']
     final='\n'.join(text);(out/'results.md').write_text(final);(a1.EXPERIMENT/'results.md').write_text(final)
