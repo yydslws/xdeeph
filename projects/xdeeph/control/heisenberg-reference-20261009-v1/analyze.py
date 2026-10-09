@@ -68,7 +68,6 @@ def core():
         magn=np.linalg.norm(v,axis=2);unit=v/magn[:,:,None]
         dot=[np.einsum('nbi,nbi->nb',v[:,a],v[:,b]) for a,b in shellpairs]
         cos=[np.einsum('nbi,nbi->nb',unit[:,a],unit[:,b]).mean(1) for a,b in shellpairs]
-        assert np.max(abs(dot[0]-dot[0]))==0
         assert np.allclose(dot[0].sum(1),dot[2].sum(1),rtol=0,atol=5e-13)
         assert np.allclose((dot[0]**2).sum(1),(dot[2]**2).sum(1),rtol=0,atol=1e-11)
         nuisance=np.column_stack([magn,np.linalg.norm(v.sum(1),axis=1)])
@@ -177,8 +176,11 @@ def finish():
         folder=Path(entry['directory']);summary=json.loads((folder/'summary.json').read_text());s=next(r for r in summary['results'] if r['sampling']=='grid4x4');r=list(csv.DictReader((folder/'grid4x4-energy.csv').open()));curve=np.array([float(x['E']) for x in r]);curves[entry['label']]=curve
         stats=dict(model=entry['label'],kind='neural_new_seed',sampling='grid4x4',**spectral(curve),energy_unit=UNIT);curve_stats.append(stats)
         assert abs(stats['k1_amplitude']-s['k1_amplitude'])<1e-12
-        seedrows.append(dict(**entry,**s))
-    refs=[choice['best_bilinear'],choice['selected_extended']];neural=state['neural_models'];metrics={r['model']:r for r in state['metrics']};rankrows=[];corrrows=[]
+        seedrows.append({**entry,**s})
+    cvrows=list(csv.DictReader((OUT/'cross-validation-results.csv').open()))
+    bestpure=min([r for r in cvrows if r['candidate'] in ['cos_shell_only','dot_shell_only']],key=lambda r:float(r['mean_RMSE']))['candidate']
+    choice['best_pure_bilinear']=bestpure
+    refs=[bestpure,choice['best_bilinear'],choice['selected_extended']];neural=state['neural_models'];metrics={r['model']:r for r in state['metrics']};rankrows=[];corrrows=[]
     for reference in refs:
         ref=curves[reference][:72];ref=ref-ref.mean();distances={}
         for label in neural+[r['label'] for r in seedentries]:
@@ -191,17 +193,20 @@ def finish():
     write('curve-proximity-ranking.csv',rankrows);write('curve-ranking-metric-Spearman.csv',corrrows);write('all-curve-Fourier.csv',curve_stats)
     write('all-curve-values.csv',[dict(model=k,theta_deg=i*5,E=float(v[i]),E_centered=float(v[i]-v[:72].mean()),energy_unit=UNIT) for k,v in curves.items() for i in range(73)])
     # One figure with both reference curves and all original/finished-seed curves.
+    from matplotlib.font_manager import FontProperties,fontManager
+    subset_font=C/'NotoSansSC-unit-subset.ttf';fontManager.addfont(str(subset_font))
+    chinese_font=FontProperties(family=[FontProperties(fname=str(subset_font)).get_name(),'DejaVu Sans'])
     fig,axes=plt.subplots(1,2,figsize=(16,6.4),sharex=True,sharey=True);colors=plt.get_cmap('tab10');family={'G96':0,'G128':1,'G160':2,'B12':3,'B16':4,'B20':5}
     for stage,ax in zip(['short','long'],axes):
         for label in neural:
             if not label.endswith(stage):continue
             v=curves[label];ax.plot(np.arange(73)*5,v-v[:72].mean(),label=label,color=colors(family[label.split('-')[0]]),linewidth=1.3,alpha=.8)
-        for reference,label,style in [(refs[0],'Train-fit bilinear reference','--'),(refs[1],'Train-CV extended reference','-')]:
-            v=curves[reference];ax.plot(np.arange(73)*5,v-v[:72].mean(),label=label,color='black',linestyle=style,linewidth=2.3)
+        for reference,label,style,col in [(refs[0],'Pure bilinear Heisenberg',':','#666666'),(refs[1],'Prior full-feature reference','--','black'),(refs[2],'Train-CV extended reference','-','black')]:
+            v=curves[reference];ax.plot(np.arange(73)*5,v-v[:72].mean(),label=label,color=col,linestyle=style,linewidth=2.3)
         if stage=='short':
             for entry,col,style in zip(seedentries,['#e7298a','#66a61e'],[':',':']):
                 v=curves[entry['label']];ax.plot(np.arange(73)*5,v-v[:72].mean(),label=entry['label'],color=col,linestyle=style,linewidth=1.8)
-        ax.axhline(0,color='gray',linewidth=.5);ax.set_title(f'NiBr2 structure256 atom0 first great circle / {stage}');ax.set_xlabel('Rotation angle (deg)');ax.set_ylabel('E(theta) - mean: original unit (inferred eV)');ax.set_xticks(np.arange(0,361,60));ax.grid(alpha=.2);ax.legend(fontsize=8,loc='upper right')
+        ax.axhline(0,color='gray',linewidth=.5);ax.set_title(f'NiBr2 structure256 atom0 first great circle / {stage}');ax.set_xlabel('Rotation angle (deg)');ax.set_ylabel('E(θ) − 平均值（'+UNIT+'）',fontproperties=chinese_font);ax.set_xticks(np.arange(0,361,60));ax.grid(alpha=.2);ax.legend(fontsize=8,loc='upper right')
     fig.tight_layout();fig.savefig(OUT/'magnetic-energy-all-models-and-Heisenberg.png',dpi=180,bbox_inches='tight');fig.savefig(OUT/'magnetic-energy-all-models-and-Heisenberg.pdf',bbox_inches='tight');plt.close(fig)
     # Read current state only; don't wait for unfinished long training.
     import subprocess
@@ -209,8 +214,8 @@ def finish():
     save('seed-completion-status.json',dict(short_completed=seedrows,long_status=queue.stdout.strip(),long_curves='not computed: training still incomplete at task finish',CPU_only=True))
     lines=['# NiBr2 海森堡基准与磁能曲线','','单位：**'+UNIT+'**。目标是4×4等权网格最低288条spinor能带之和，复用此前DFT能谱和12模型预测；它不是包含全部DFT能量项的磁性总能量。300训练结构拟合，100validation只作检验；同一此前固定500对validation结构，无剔除结构。','','## 基准误差','']
     lines+=table(['模型','能量RMSE','能量MAE','validation R²','500对误差中位数','500对误差P90','H validation MAE'],[[r['model'],r['energy_RMSE'],r['energy_MAE'],r['energy_R_squared'],r['pair_absolute_error_median'],r['pair_absolute_error_P90'],r['validation_matrix_MAE'] if r['validation_matrix_MAE'] is not None else '—'] for r in state['metrics']])
-    lines+=['','完整特征回归复现前次预测（最大差<1e-9）；单位方向双线性使用两个独立壳层平均cos，完整特征再加9Ni模长和净磁化。磁矩双线性改用实际m_i·m_j无向键和。完整特征包含模长/净磁化修正，不能将整条曲线视为纯经典双线性交换曲线。','','## 训练内五折选择扩展项','',f'五折固定seed=20261009，每折只用该折训练部分标准化/拟合。扩展模型固定实际磁矩点积的两组双线性项及前次9模长/净磁化特征，枚举四项的16种保留组合：壳层1+3与壳层2的(m_i·m_j)²、ΣNi m_z²、ΣNi(m_x²+m_y²)。先最小化五折均值RMSE，再在最优+1标准误内选最少扩展项；validation不参与选择。最佳双线性候选（cos/dot×shell-only/full）为 **{refs[0]}**；扩展选 **{refs[1]}**，最小CV候选为{choice["minimum_CV_extended"]}。','']
-    lines+=table(['候选','CV均值RMSE','CV RMSE标准误','validation R²'],[[key,next(r['mean_RMSE'] for r in json.loads((OUT/'cross-validation-selection.json').read_text()).values() if isinstance(r,dict) and r.get('candidate')==key),next(r['SE_RMSE'] for r in json.loads((OUT/'cross-validation-selection.json').read_text()).values() if isinstance(r,dict) and r.get('candidate')==key),metrics[state['display_names'][key]]['energy_R_squared']] for key in dict.fromkeys([refs[1],choice['minimum_CV_extended']])])
+    lines+=['','完整特征回归复现前次预测（最大差<1e-9）；单位方向双线性使用两个独立壳层平均cos，完整特征再加9Ni模长和净磁化。磁矩双线性改用实际m_i·m_j无向键和。完整特征包含模长/净磁化修正，不能将整条曲线视为纯经典双线性交换曲线；图中另列纯双线性参照，其k2在浮点误差范围为零。','','## 训练内五折选择扩展项','',f'五折固定seed=20261009，每折只用该折训练部分标准化/拟合。扩展模型固定实际磁矩点积的两组双线性项及前次9模长/净磁化特征，枚举四项的16种保留组合：壳层1+3与壳层2的(m_i·m_j)²、ΣNi m_z²、ΣNi(m_x²+m_y²)。先最小化五折均值RMSE，再在最优+1标准误内选最少扩展项；validation不参与选择。最佳纯双线性（cos/dot shell-only）为 **{refs[0]}**，包含此前模长/净磁化特征的最佳回归为 **{refs[1]}**；扩展选 **{refs[2]}**，最小CV候选为{choice["minimum_CV_extended"]}。','']
+    lines+=table(['候选','CV均值RMSE','CV RMSE标准误','validation R²'],[[key,float(next(r['mean_RMSE'] for r in cvrows if r['candidate']==key)),float(next(r['SE_RMSE'] for r in cvrows if r['candidate']==key)),metrics[state['display_names'][key]]['energy_R_squared']] for key in dict.fromkeys(refs+[choice['minimum_CV_extended']])])
     optional=list(csv.DictReader((OUT/'selected-optional-term-coefficients.csv').open()));lines+=['']+table(['扩展项','保留','系数'],[[r['feature'],r['retained'],float(r['coefficient'])] for r in optional])
     lines+=['','入选参考的全部系数（E=C+Σβf；这里报+β约定）：','']+table(['拟合','特征','β','平行参考磁矩时每对Ni能量'],[[r['fit'],r['feature'],r['coefficient'],r['per_pair_energy_at_parallel_reference_moments'] if r['per_pair_energy_at_parallel_reference_moments'] is not None else '—'] for r in state['coefficients'] if r['fit'] in refs])
     lines+=['',f'每壳层54条有向边=27对无向Ni键；第1/3壳层在本3×3周期超胞中使用的无向原子对及重数完全相同，因此仅识别J1+J3、K1+K3，不能给独立J1/J3或K1/K3。以E=C−(J1+J3)S13−J2 S2+K13 Q13+K2 Q2+D_z A_z+D_xy A_xy+模长/净磁化修正定义：单位方向平均cos的J=−β/27，实际磁矩点积和的J=−β；二次项K=β。',f'训练Ni磁矩大小的中位数m_ref={state["reference_magnitude"]:.9g}（原输入磁矩单位）。单位方向模型每对平行Ni能量=β/27；实际磁矩双线性每对=β*m_ref²，双二次每对=β*m_ref⁴，均为{UNIT}；一般磁构型乘cos或cos²。单离子项按Ni而不是键计数。原磁矩单位未声明，所以含磁矩系数明确附带相应磁矩单位的逆平方/四次方。', '各项原始系数单位、截距、设计秩/奇异值见 all-regression-coefficients.csv 和 fitted-regression-models.json；Σmz²+Σmxy²=Σ|m|²，模长不是严格常数，但与模长特征存在强相关，不能把近简并方向的系数视为可靠物理各向异性测量；未保留项的零只是CV模型选择，不证明物理项为零。这里拟合的是占据带能量，不把它等同于DFT总能量的交换常数。','','## 结构256磁能曲线','','![全部曲线](magnetic-energy-all-models-and-Heisenberg.png)','','73状态=72个5°角度+精确闭合点，复用原第一条大圆及固定磁矩模长；FFT仅72独立点，振幅=2|c_k|。回归参照不需要新H或新能谱；12原模型复用4×4曲线。','']
