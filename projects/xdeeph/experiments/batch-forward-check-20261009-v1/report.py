@@ -10,6 +10,11 @@ from common.paths import file_sha256
 def main():
     m=json.loads((OUT/'manifest.json').read_text());a=json.loads((OUT/'analysis.json').read_text());rows=a['rows'];comp=a['comparisons']
     assert len(rows)==28
+    audit=json.loads((OUT/'forward-audit.json').read_text())
+    assert {r['job'] for r in audit}>={'batch-4-fp32-b1','batch-4-fp64-b1','batch-4-fp64-b2','batch-4-fp64-b4'}
+    assert all(r['raw_forward_to_saved_MAE']==0 for r in audit)
+    wigner=json.loads((OUT/'wigner-batch-invariance.json').read_text())
+    assert len(wigner)==6 and all(r['matched_edges']==984 and r['max_abs_difference']==0 for r in wigner)
     table=[]
     for run,bsizes in [('batch-4',(1,2,4)),('capacity-scan-gaussian-n160-long',(2,))]:
         for precision in ('fp32','fp64'):
@@ -38,6 +43,7 @@ def main():
     fmt=lambda x:'—' if x is None else f'{x:.6e}'
     for r in table:lines.append(f'| {r["model"]} | {r["training_validation_batch"]} | {r["precision"]} | {r["inference_batch"]} | {fmt(r["MAE_84_4"])} | {fmt(r["MAE_32_6"])} | {fmt(r["duplicate_output_MAE"])} |')
     lines += ['',f'正式模型双份输出只有舍入量级差异；该结构保留的单结构 fp32 推理 MAE，经本次 CPU 重算为 `{baseline:.6e}`。', '',
+              '前向边界核对：恢复边排序和各结构局部节点编号后，物理输入、标签及 mask 与源图一致，边未跨结构；同一结构在 fp64 batch=1/4 中的 984 条 hopping 边、l=0..5 Wigner 矩阵逐元素一致；写文件前预测与最终 HDF5 数值逐元素一致。', '',
               '判断：模型前向计算依赖 batch 的大小/组成，较大的误差不是输出 ID 路由或 fp32 舍入造成的。', '',
               '配置与日志：']
     for run in ('batch-4','capacity-scan-gaussian-n160-long'):

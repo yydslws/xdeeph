@@ -24,6 +24,8 @@ def main():
                 key=(profile,r['state_id']);labels[key]=np.concatenate([v.ravel() for v in lab]);valids[key]=np.concatenate([v.ravel().real.astype(bool) for v in vm]);geoms[key]=(keys,counts)
     for job in m['jobs']:
         p=m['profiles'][job['profile']];directory=Path(job['directory'])
+        if partial and (directory/'reuse-from.json').exists():
+            directory=Path(json.loads((directory/'reuse-from.json').read_text())['directory'])
         if partial and not (directory/'runtime.json').exists(): continue
         files=output_index(directory,[r['state_id'] for r in p['records']])
         runtime=json.loads((directory/'runtime.json').read_text());assert runtime['jax_enable_x64']==(job['precision']=='fp64')
