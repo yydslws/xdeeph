@@ -75,3 +75,9 @@ DeepH：
 只有用户明确要求“更新 HANDOFF”“更新交接”或同义请求时才修改 `HANDOFF.md`。
 
 这份已经足够约束 Codex 了，不需要再列二三十条“不要”。
+
+## 推理、评测与训练 batch 规则
+
+- 推理和评测一律使用 `deeph infer`，且 `batch_size=1`。
+- 只使用 `batch_size=1` 训练的模型；以模型保存的 `train.toml` 为准。
+- “续算 + `max_epoch=0`”的 test 会沿用源模型的 batch 设置，不能用于检验 `bs=1` 下的精度。
