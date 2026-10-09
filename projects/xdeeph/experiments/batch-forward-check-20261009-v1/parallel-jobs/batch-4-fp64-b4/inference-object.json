@@ -1,0 +1,210 @@
+{
+  "class": "deepx.XGFR5YNh7Y99TJb9M.Xj4nRvPI8IhG5AR8D.XUKRXM5ztoGLXpSVZ.Inferer",
+  "attributes": {
+    "config": {
+      "type": "InferConfigParser"
+    },
+    "model_var": {
+      "elements": [
+        {
+          "type": "int"
+        },
+        {
+          "type": "int"
+        },
+        {
+          "type": "int"
+        }
+      ],
+      "spinful": {
+        "type": "bool"
+      },
+      "basis_r_max": {
+        "type": "float"
+      },
+      "basis_type": {
+        "type": "str"
+      },
+      "basis_num": {
+        "type": "int"
+      },
+      "num_heads": {
+        "type": "int"
+      },
+      "num_block": {
+        "type": "int"
+      },
+      "dropout_rate": {
+        "type": "float"
+      },
+      "irreps_fea": {
+        "type": "str"
+      },
+      "irreps_compose": {
+        "type": "str"
+      },
+      "irreps_tr_half": {
+        "type": "str"
+      },
+      "common_orbital_types": [
+        {
+          "type": "int"
+        },
+        {
+          "type": "int"
+        },
+        {
+          "type": "int"
+        },
+        {
+          "type": "int"
+        },
+        {
+          "type": "int"
+        },
+        {
+          "type": "int"
+        },
+        {
+          "type": "int"
+        }
+      ],
+      "magmom_mean": {
+        "type": "float"
+      },
+      "magmom_std": {
+        "type": "float"
+      },
+      "model_type": {
+        "type": "str"
+      },
+      "elements_orbital_map": {
+        "24": [
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          }
+        ],
+        "53": [
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          },
+          {
+            "type": "int"
+          }
+        ]
+      },
+      "params_size": {
+        "type": "int"
+      }
+    },
+    "model_config": {
+      "type": "ConfigParser"
+    },
+    "sharding_info": {
+      "data_way": {
+        "type": "int"
+      },
+      "mesh": {
+        "type": "Mesh",
+        "shape": [
+          "data"
+        ],
+        "dtype": ""
+      },
+      "data_pspec": {
+        "type": "P"
+      },
+      "data_2nd_pspec": {
+        "type": "P"
+      },
+      "trivial_pspec": {
+        "type": "P"
+      },
+      "data_sharding": {
+        "type": "NamedSharding"
+      },
+      "data_2nd_sharding": {
+        "type": "NamedSharding"
+      },
+      "trivial_sharding": {
+        "type": "NamedSharding"
+      }
+    },
+    "output_into_dir": {
+      "type": "PosixPath"
+    },
+    "logger": {
+      "type": "Logger"
+    },
+    "graph_set": {
+      "type": "GraphSetInMemory"
+    },
+    "datafilter": {
+      "type": "DataFilterXEagleH"
+    },
+    "infer_loader": {
+      "type": "SyncDataLoader"
+    },
+    "batch_num": {
+      "type": "int"
+    },
+    "infer_model": {
+      "type": "XEagleHamiltonianNet"
+    },
+    "_predict": {
+      "type": "PredictTap"
+    },
+    "ckpt_mgr": {
+      "type": "InferCheckpointManager"
+    }
+  },
+  "methods": {
+    "__init__": "(self, config, graph_builder, model_builder, dataloader, model_var, model_config)",
+    "_setup_logger": "(self)",
+    "_parse_graph_builder": "(self, graph_builder)",
+    "_parse_dataloader": "(self, dataloader)",
+    "_parse_model_builder": "(self, model_builder)",
+    "_get_predict_function": "(self)",
+    "load_model": "(self)",
+    "_load_best_model": "(self)",
+    "_load_latest_model": "(self, epoch=-1)",
+    "_update_model_params": "(self, pure_params)",
+    "infer": "(self)",
+    "_infer": "(self)",
+    "_write_target_to_disk": "(self, target, batch_data)",
+    "_get_write_target_file_path": "(self, sid: str)",
+    "_logging_step_data_size": "(self, i_batch, batch)",
+    "_logging_step_end": "(self, i_batch, start_time)",
+    "_logging_infer_summary": "(self)"
+  }
+}

@@ -1,7 +1,21 @@
-import sys, json, inspect, functools, runpy, os
+import sys, json, inspect, functools, runpy, os, shutil, time, tomllib
 from pathlib import Path
 import numpy as np
 directory=Path(sys.argv[1]); config=directory/'config.toml'
+if (directory/'reuse-from.json').exists():
+    source=Path(json.loads((directory/'reuse-from.json').read_text())['directory'])
+    deadline=time.monotonic()+7200
+    while not (source/'runtime.json').exists():
+        if time.monotonic()>deadline: raise TimeoutError(source)
+        time.sleep(10)
+    original_conf=tomllib.loads(config.read_text());source_conf=tomllib.loads((source/'config.toml').read_text())
+    source_conf['data']['outputs_dir']=original_conf['data']['outputs_dir']
+    assert source_conf==original_conf
+    assert len(list((source/'outputs').glob('*/dft/*/hamiltonian_pred.h5')))==4
+    shutil.copytree(source/'outputs',directory/'outputs')
+    for file in source.iterdir():
+        if file.is_file() and file.name!='config.toml': shutil.copy2(file,directory/file.name)
+    sys.exit(0)
 import jax
 original_jit=jax.jit
 class PredictTap:
