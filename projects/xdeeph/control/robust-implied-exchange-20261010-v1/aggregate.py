@@ -48,11 +48,19 @@ def main(mode):
     forms=['cos_shell_only','cos_full','extended_1000']
     lines=['| 模型 | train OLS J13/J2 比值（三形式） | train Huber J13/J2 比值（三形式） | validation Huber J13/J2 比值（三形式） | 7路径 k1/参照中位（三形式） | 自洽性中位：实测/训练Huber（三形式） |','| --- | --- | --- | --- | --- | --- |']
     for r in summaries:
-        def jr(part,method):return '；'.join('/'.join(f"{float(r[f'{part}_{method}_{f}_{t}_model_over_DFT']):.3f}" for t in ['J1+J3','J2']) for f in forms)
+        def jr(part,method):
+            def value(f,t):
+                prefix=f'{part}_{method}_{f}_{t}_'
+                flag=str(r[prefix+'DFT_CI_crosses_zero'])=='True'
+                return f"{float(r[prefix+'model_over_DFT']):.3f}"+('†' if flag else '')
+            return '；'.join('/'.join(value(f,t) for t in ['J1+J3','J2']) for f in forms)
         def kr(suffix):return ' / '.join(f"{r[f+'_'+suffix]:.3f}" for f in forms)
         lines.append(f"| {r['model']} | {jr('train','OLS')} | {jr('train','trimmed_Huber')} | {jr('validation','trimmed_Huber')} | {kr('k1_over_canonical_reference_median')} | {kr('self_consistency_train_Huber_median')} |")
     diag=read(pathdest/'completion.json')
-    lines+=['',f"结论：三形式顺序为纯方向／完整／扩展，全部J13与J2比值的配对bootstrap95%CI见all-coefficients-ratios-95CI.csv；方向覆盖诊断见../path-diagnostic/results.md，能量单位为{UNIT}，仅CPU且旧结果/HANDOFF不变"+('，long seed仍在等待，完成后将写入独立completed-results。' if pending else '，long seed已补齐。')]
+    g96=next(r for r in summaries if r['model']=='G96-long')
+    valratio=float(g96['validation_trimmed_Huber_cos_full_J1+J3_model_over_DFT'])
+    pathratio=next(r['actual_over_own'] for r in diag['curves'] if r['circle']=='256-Ni0' and r['method']=='trimmed_Huber')
+    lines+=['',f"结论：G96-long完整形式validation稳健J13/DFT={valratio:.3f}，但256–Ni0自洽性比值仍为{pathratio:.3f}，联合方向/大小覆盖检查为0/72角度稀疏，不能将偏离简单归因于稀少构型；三形式顺序为纯方向／完整／扩展，†表示DFT分母95%CI跨零，全部比值配对bootstrap95%CI见all-coefficients-ratios-95CI.csv，方向覆盖及图见../path-diagnostic/results.md，能量单位为{UNIT}，仅CPU且旧结果/HANDOFF不变"+('，long seed仍在等待，完成后将写入独立completed-results。' if pending else '，long seed已补齐。')]
     (dest/'results.md').open('x').write('\n'.join(lines)+'\n')
     print('aggregate complete',mode,len(selected),flush=True)
 if __name__=='__main__':main(sys.argv[1])
