@@ -43,6 +43,16 @@ def get_inferencer(*args,**kwargs):
     obj=original(*args,**kwargs)
     details={'class':type(obj).__module__+'.'+type(obj).__name__, 'attributes':{k:describe(v) for k,v in vars(obj).items()}, 'methods':{k:str(inspect.signature(v)) for k,v in vars(type(obj)).items() if callable(v)}}
     (directory/'inference-object.json').write_text(json.dumps(details,indent=2))
+    original_write=obj._write_target_to_disk
+    writes=[0]
+    def write_target(target,batch_data):
+        i=writes[0];writes[0]+=1
+        np.savez(directory/f'prewrite-{i:02d}.npz',target=np.asarray(target))
+        (directory/f'prewrite-{i:02d}.json').write_text(json.dumps({'target':describe(target),'batch_data':describe(batch_data)},indent=2))
+        if isinstance(batch_data,dict):
+            np.savez(directory/f'write-batch-{i:02d}.npz',**{k:np.asarray(v) for k,v in batch_data.items() if hasattr(v,'shape')})
+        return original_write(target,batch_data)
+    obj._write_target_to_disk=write_target
     return obj
 pipeline.get_inferencer=get_inferencer
 sys.argv=['deeph','infer',str(config)]
