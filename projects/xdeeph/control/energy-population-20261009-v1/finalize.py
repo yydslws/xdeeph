@@ -26,7 +26,7 @@ colors=plt.cm.tab20(np.linspace(0,1,12));fig,axes=plt.subplots(1,2,figsize=(13,5
 for ax,part,title in zip(axes,['validate','train'],['Validation (100 structures)','Training (20 structures)']):
     for color,m in zip(colors,PLAN['models']):
         values=np.sort([float(r['absolute_delta_E']) for r in rows if r['run_id']==m['run_id'] and r['partition']==part]);ax.step(values,np.arange(1,len(values)+1)/len(values),where='post',label=m['label'],color=color)
-    ax.set_xscale('log');ax.set_xlabel('Absolute occupied band-energy error [original units; inferred eV]');ax.set_title(title);ax.grid(alpha=.25);ax.set_ylim(0,1.02)
+    ax.set_xscale('log');ax.set_xlabel('Absolute occupied band-energy error');ax.set_title(title);ax.grid(alpha=.25);ax.set_ylim(0,1.02)
 axes[0].set_ylabel('Empirical cumulative fraction');axes[1].legend(fontsize=8,loc='lower right');fig.tight_layout();fig.savefig(S/'energy-error-CDF.png',dpi=180);plt.close(fig)
 worstids=sorted({r['structure_id'] for r in tops if r['partition']=='validate'},key=int)
 matrix=np.zeros((12,len(worstids)));labels=[]
