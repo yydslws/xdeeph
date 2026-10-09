@@ -48,7 +48,7 @@ def main():
               '配置与日志：']
     for run in ('batch-4','capacity-scan-gaussian-n160-long'):
         base=ROOT/'checkpoints/CrI3'/run
-        lines.append(f'- {run}：[训练配置]({base}/model/train.toml)、[训练与 validation 日志]({base}/deepx.log:36)。')
+        lines.append(f'- {run}：[训练配置]({base}/model/train.toml:64)、[训练与 validation 日志]({base}/deepx.log:37)。')
     lines += ['',f'原始推理配置、日志、HDF5、写文件前的预测张量均保留在本目录；[逐份 MAE]({OUT}/mae.csv)、[副本差异]({OUT}/duplicate-comparison.csv)、[前向输入与输出核对]({OUT}/forward-audit.json)、[完整分析]({OUT}/analysis.json)。', '',
               f'28 份新预测、8 个设置全部完成；原 checkpoint、配置、训练日志、split 等 {a["protected_files_unchanged"]} 个受保护文件的 SHA256 均未改变。没有训练、修改旧结果或更新 HANDOFF。']
     (OUT/'results.md').write_text('\n'.join(lines)+'\n');(OUT/'table.json').write_text(json.dumps(table,indent=2));print('\n'.join(lines))
