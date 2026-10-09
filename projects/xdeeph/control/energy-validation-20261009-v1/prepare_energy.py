@@ -66,7 +66,7 @@ def prepare():
         label=('G' if row['basis_type']=='gaussian' else 'B')+row['absolute_basis_num']+'-'+row['stage']
         jobs={}
         for kind,graph,dataset,gpu in [('circle',curve,'NiBr2-x64-circle',True),('validation',validation,'NiBr2-x64-validation',False)]:
-            dest=OUT/kind/run/'job';dest.mkdir(parents=True);inputs=dest/'inputs';inputs.mkdir(exist_ok=True)
+            dest=OUT/kind/run/'job';dest.mkdir(parents=True,exist_ok=True);inputs=dest/'inputs';inputs.mkdir(exist_ok=True)
             if not (inputs/'graph').exists():(inputs/'graph').symlink_to(graph.parent,target_is_directory=True)
             config=config_text('NiBr2',run,'N3',dest/'outputs',model,inputs_dir=inputs,dataset=dataset).replace('float_type = "fp32"','float_type = "fp64"')
             if not gpu:config=config.replace('device = "gpu*1"','device = "cpu"')
