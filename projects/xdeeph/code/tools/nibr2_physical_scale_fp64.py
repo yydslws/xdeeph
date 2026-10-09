@@ -5,12 +5,23 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import json, zipfile, csv
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from evaluation import physical_consistency as pc
 from evaluation.directional_benchmark_inputs import read_npy
 from evaluation import a3_fp64 as a
 
 ROOT=pc.ROOT; OUT=ROOT/'results/NiBr2/physical-scale-fp64-20261009'
+
+def solve_state(task):
+    i,sid,path,keys,counts,lattice,points,sblocks=task
+    with a.h5py.File(path) as h: assert str(h['entries'].dtype)=='complex128'
+    hb=pc.read_hdf5_blocks(path,keys,counts)
+    hk,sk,checks=pc.assemble_bloch(hb,keys,counts,lattice,points,sblocks)
+    values=[];quality=[]
+    for h,s in zip(hk,sk):
+        solved=pc.solve_generalized(h,s); values.append(solved['eigenvalues']); quality.append(solved['metrics'])
+    return values,quality,{'state_id':str(sid),'path':str(path),'sha256':a.file_sha256(path)}
 
 def analyze(stage):
     source=a.read(OUT/'G96-short/manifest.json')['source']; graph=Path(source['graph'])
@@ -29,16 +40,11 @@ def analyze(stage):
     files=a.output_index(folder,[str(x) for x in ids]); assert len(files)==73
     points=np.array([[i/4,j/4,0.] for i in range(4) for j in range(4)])
     eigen=[]; quality=[]; provenance=[]
-    for i,sid in enumerate(ids):
-        path=files[str(sid)]
-        with a.h5py.File(path) as h: assert str(h['entries'].dtype)=='complex128'
-        hb=pc.read_hdf5_blocks(path,keys,counts)
-        hk,sk,checks=pc.assemble_bloch(hb,keys,counts,lattice,points,sblocks)
-        values=[]
-        for h,s in zip(hk,sk):
-            solved=pc.solve_generalized(h,s); values.append(solved['eigenvalues']); quality.append(solved['metrics'])
-        eigen.append(values); provenance.append({'state_id':str(sid),'path':str(path),'sha256':a.file_sha256(path)})
-        print(stage,i,flush=True)
+    tasks=[(i,sid,files[str(sid)],keys,counts,lattice,points,sblocks) for i,sid in enumerate(ids)]
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        for i,(values,metrics,raw) in enumerate(pool.map(solve_state,tasks)):
+            eigen.append(values);quality.extend(metrics);provenance.append(raw)
+            print(stage,i,flush=True)
     eigen=np.array(eigen); dest=OUT/('G96-'+stage);dest.mkdir(exist_ok=True)
     np.savez_compressed(dest/'eigenvalues.npz',eigenvalues=eigen,k_fractional=points,theta_deg=np.arange(73)*5)
     a.save_json(dest/'prediction-provenance.json',provenance)
