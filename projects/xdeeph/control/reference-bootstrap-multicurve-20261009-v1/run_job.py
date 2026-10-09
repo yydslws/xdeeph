@@ -27,6 +27,16 @@ def main(label):
     for profile in entry['profiles']:
         location=dest/profile;job=location/'job';job.mkdir(parents=True);inputs=job/'inputs';inputs.mkdir();graph=Path(profile_graph(entry,profile));(inputs/'graph').symlink_to(graph.parent,target_is_directory=True)
         cache_source=Path(entry['cache_source'])
+        if entry['kind']=='DTR':
+            # A completed task-local CPU run with the same basis provides a warmer cache.
+            # Copy it; never point JAX at the retained source cache or mutate that run.
+            for other in read(C/'job-plan.json'):
+                if other['kind']=='DTR' and other['basis']==entry['basis'] and other['label']!=entry['label']:
+                    otherdir=Path(other['directory']);candidate=otherdir/'DTR/job/inputs/.jax_jit_cache'
+                    if (otherdir/'source-integrity.json').exists() and candidate.is_dir():
+                        assert all('cpu' in d.lower() for d in read(otherdir/'DTR/job/runtime.json')['devices'])
+                        cache_source=candidate;break
+        save(job/'cache-reuse.json',dict(source=str(cache_source),policy='private copy of completed same-basis CPU cache where available; source never modified'))
         if cache_source.exists():shutil.copytree(cache_source,inputs/'.jax_jit_cache',copy_function=shutil.copy2)
         else:(inputs/'.jax_jit_cache').mkdir()
         template=Path(entry['config_template']);t=template.read_text();parsed=tomllib.loads(t);protected[str(template)]=sha(template);protected[str(graph)]=sha(graph)
