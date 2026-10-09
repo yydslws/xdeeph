@@ -1,5 +1,5 @@
 from tasklib import *
-import shutil,tomllib,re,subprocess
+import shutil,tomllib,re,subprocess,zipfile
 def main(label):
     entry=next(r for r in read(C/'job-plan.json') if r['label']==label);dest=Path(entry['directory']);source=Path(entry['source_model']);model=dest/'runtime-model';model.mkdir()
     protected={};epochdirs=list((source/'params/best.pytree').glob('epoch_*'));assert len(epochdirs)==1,epochdirs;epoch=int(epochdirs[0].name.split('_')[1])
@@ -39,6 +39,10 @@ def main(label):
         save(job/'cache-reuse.json',dict(source=str(cache_source),policy='private copy of completed same-basis CPU cache where available; source never modified'))
         if cache_source.exists():shutil.copytree(cache_source,inputs/'.jax_jit_cache',copy_function=shutil.copy2)
         else:(inputs/'.jax_jit_cache').mkdir()
+        with zipfile.ZipFile(graph) as archive:
+            states=int(read_npy(archive,'__num_graphs__.npy'))
+            for i in range(states):assert read_npy(archive,f'{i}:magmom.npy').dtype==np.float64
+        save(job/'graph-input-audit.json',dict(states=states,all_magmom_float64=True,graph=str(graph),graph_sha256=sha(graph)))
         template=Path(entry['config_template']);t=template.read_text();parsed=tomllib.loads(t);protected[str(template)]=sha(template);protected[str(graph)]=sha(graph)
         changes=[(parsed['data']['inputs_dir'],str(inputs)),(parsed['data']['outputs_dir'],str(job/'outputs')),(parsed['model']['model_dir'],str(model)),(f'load_model_epoch = {parsed["model"]["load_model_epoch"]}',f'load_model_epoch = {epoch}'),(f'random_seed = {parsed["system"]["random_seed"]}',f'random_seed = {entry["seed"]}'),(f'device = "{parsed["system"]["device"]}"','device = "cpu"'),(f'dataset_name = "{parsed["data"]["graph"]["dataset_name"]}"',f'dataset_name = "{graph.name.split(".infer-")[0]}"')]
         for a,b in changes:t=t.replace(a,b)
