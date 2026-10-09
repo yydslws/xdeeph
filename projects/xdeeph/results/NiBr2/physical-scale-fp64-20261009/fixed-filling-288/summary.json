@@ -1,0 +1,125 @@
+{
+  "filling_rule": "Fixed n=288 requested by user, occupying 288 spinor eigenvalues without extra factor 2. Largest-gap n=72 is a separate internal-gap diagnostic.",
+  "composition": {
+    "28": 9,
+    "35": 18
+  },
+  "electron_count_note": "n=288 is consistent with 9*18+18*7 if Ni/Br pseudopotentials have 18/7 valence electrons; pseudopotential files are not established here, so this is a fixed-filling check, not independent confirmation of DFT electron count.",
+  "energy_unit": "Original native Hamiltonian units; no conversion or Fermi shift.",
+  "data_note": "Reuses saved N3 fp64 batch_size=1 spectra (73 angles, 16 k points, 936 spinor bands); input magmom remained float32 in those predictions.",
+  "fourier_note": "72 distinct angles; closure excluded. Amplitudes=2|c_k| for positive k. Low RMS uses 0<|k|<=2; high RMS uses |k|>=10, including Nyquist once. DC is reported separately.",
+  "results": [
+    {
+      "stage": "short",
+      "sampling": "Gamma",
+      "fixed_filling": 288,
+      "E_mean_native": -8171.017712631512,
+      "k1_amplitude_native": 0.019276174044200397,
+      "k2_amplitude_native": 0.005292954794687371,
+      "low_k1to2_rms_native": 0.014134819705976251,
+      "high_absk_ge10_rms_native": 1.2678893315966738e-06,
+      "high_over_low": 8.969971729180287e-05,
+      "peak_to_peak_native": 0.04465896049714502,
+      "gap_range_native": [
+        1.3409700790354417,
+        1.350752520850853
+      ],
+      "closure_E_native": -1.8189894035458565e-12,
+      "old_n72_high_rms_native": 1.5190788684057665e-07,
+      "old_n72_high_over_low": 4.43377361443587e-06,
+      "max_backward_error": 3.0074843109287596e-12,
+      "max_S_orthogonality_abs": 5.94925371912486e-10
+    },
+    {
+      "stage": "short",
+      "sampling": "grid4x4",
+      "fixed_filling": 288,
+      "E_mean_native": -8171.5175525619225,
+      "k1_amplitude_native": 0.019756833988942773,
+      "k2_amplitude_native": 0.005283072451230379,
+      "low_k1to2_rms_native": 0.014461039793036905,
+      "high_absk_ge10_rms_native": 1.2753942414963468e-06,
+      "high_over_low": 8.819519617880163e-05,
+      "peak_to_peak_native": 0.04573008022543945,
+      "gap_range_native": [
+        1.2826498071334171,
+        1.301127844724122
+      ],
+      "closure_E_native": -9.094947017729282e-13,
+      "old_n72_high_rms_native": 1.5201365262563728e-07,
+      "old_n72_high_over_low": 4.43675994983501e-06,
+      "max_backward_error": 3.0074843109287596e-12,
+      "max_S_orthogonality_abs": 5.94925371912486e-10
+    },
+    {
+      "stage": "long",
+      "sampling": "Gamma",
+      "fixed_filling": 288,
+      "E_mean_native": -8171.139921299774,
+      "k1_amplitude_native": 0.007971627443042433,
+      "k2_amplitude_native": 0.039379815134315654,
+      "low_k1to2_rms_native": 0.028410532238093884,
+      "high_absk_ge10_rms_native": 6.726314507908396e-06,
+      "high_over_low": 0.00023675425900291676,
+      "peak_to_peak_native": 0.10202214683704369,
+      "gap_range_native": [
+        1.341955961564599,
+        1.3508991177754721
+      ],
+      "closure_E_native": -9.094947017729282e-13,
+      "old_n72_high_rms_native": 3.47671017948821e-06,
+      "old_n72_high_over_low": 0.00015098501744996621,
+      "max_backward_error": 3.0075956276010797e-12,
+      "max_S_orthogonality_abs": 5.949546226193506e-10
+    },
+    {
+      "stage": "long",
+      "sampling": "grid4x4",
+      "fixed_filling": 288,
+      "E_mean_native": -8171.639510530338,
+      "k1_amplitude_native": 0.008015768514428999,
+      "k2_amplitude_native": 0.03941045940916156,
+      "low_k1to2_rms_native": 0.028437975101245183,
+      "high_absk_ge10_rms_native": 6.965166689786838e-06,
+      "high_over_low": 0.00024492484661757307,
+      "peak_to_peak_native": 0.10271581693086773,
+      "gap_range_native": [
+        1.284740903391076,
+        1.3049936754857692
+      ],
+      "closure_E_native": 0.0,
+      "old_n72_high_rms_native": 3.4747382511356548e-06,
+      "old_n72_high_over_low": 0.00015088344115334623,
+      "max_backward_error": 3.0075956276010797e-12,
+      "max_S_orthogonality_abs": 5.949546226193506e-10
+    }
+  ],
+  "comparison": [
+    {
+      "sampling": "Gamma",
+      "long_over_short_high_rms": 5.305127458906715,
+      "long_over_short_low_rms": 2.0099677837476633
+    },
+    {
+      "sampling": "grid4x4",
+      "long_over_short_high_rms": 5.461187186806653,
+      "long_over_short_low_rms": 1.966523535530154
+    }
+  ],
+  "verification": {
+    "cpu_only": true,
+    "independent_DFT": true,
+    "parseval": true,
+    "cumulative_energy": true,
+    "positive_gap_at_288_all_angles": true,
+    "retained_sources_unchanged": true
+  },
+  "protected_sources_sha256": {
+    "/share/lws/projects/xdeeph/results/NiBr2/physical-scale-fp64-20261009/G96-short/eigenvalues.npz": "4e50ff8a83f1aae03c29ab6554b34e11e545238ba3c4b5c87dc924ec46b62120",
+    "/share/lws/projects/xdeeph/results/NiBr2/physical-scale-fp64-20261009/G96-short/physical-summary.json": "b81baf20f3a316f35551f15b23445c7daaa3813e1b4c776470fc76802b31e423",
+    "/share/lws/projects/xdeeph/results/NiBr2/physical-scale-fp64-20261009/G96-long/eigenvalues.npz": "bbc80ca21057d95654fa5a1bb7a9cd69628be5b9ff22c8b4a7e41824efeef2df",
+    "/share/lws/projects/xdeeph/results/NiBr2/physical-scale-fp64-20261009/G96-long/physical-summary.json": "ceeb87acb70033471e4fd66bb97f75eb3ba3462349d193afc320ab1960e2ccf5",
+    "/share/lws/projects/xdeeph/results/NiBr2/physical-scale-fp64-20261009/results.md": "0fb800bf11c1ea5e33a2e33a1b2238772b9f4ba0f018aa2fe4246ae8c0ed246b",
+    "/share/lws/projects/xdeeph/HANDOFF.md": "7734eb487096fdd6a43536c008224d1729548a69da9b828c5b2c406d1518730a"
+  }
+}
