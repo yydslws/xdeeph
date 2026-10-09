@@ -41,6 +41,7 @@ def main(mode):
     pathdest=OUT/'path-diagnostic'
     if not (pathdest/'completion.json').exists():subprocess.run(['/share/lws/environments/deeph/bin/python',str(C/'path_diagnostic.py')],check=True)
     if not (pathdest/'joint-coverage-summary.json').exists():subprocess.run(['/share/lws/environments/deeph/bin/python',str(C/'joint_coverage.py')],check=True)
+    if not (pathdest/'absolute-coverage-summary.json').exists():subprocess.run(['/share/lws/environments/deeph/bin/python',str(C/'absolute_coverage.py')],check=True)
     protected=read(C/'protected-sources.json');assert all(sha(p)==h for p,h in protected.items())
     save(dest/'source-integrity.json',dict(CPU_only=True,old_results_and_HANDOFF_unchanged=True,protected_sources=protected,new_models=len(selected),all_model_fit_completions_verified=True))
     pending=[m['label'] for m in plan['models'] if m not in selected]
@@ -60,7 +61,7 @@ def main(mode):
     g96=next(r for r in summaries if r['model']=='G96-long')
     valratio=float(g96['validation_trimmed_Huber_cos_full_J1+J3_model_over_DFT'])
     pathratio=next(r['actual_over_own'] for r in diag['curves'] if r['circle']=='256-Ni0' and r['method']=='trimmed_Huber')
-    lines+=['',f"结论：G96-long完整形式validation稳健J13/DFT={valratio:.3f}，但256–Ni0自洽性比值仍为{pathratio:.3f}，联合方向/大小覆盖检查为0/72角度稀疏，不能将偏离简单归因于稀少构型；三形式顺序为纯方向／完整／扩展，†表示DFT分母95%CI跨零，全部比值配对bootstrap95%CI见all-coefficients-ratios-95CI.csv，方向覆盖及图见../path-diagnostic/results.md，能量单位为{UNIT}，仅CPU且旧结果/HANDOFF不变"+('，long seed仍在等待，完成后将写入独立completed-results。' if pending else '，long seed已补齐。')]
+    lines+=['',f"结论：G96-long完整形式validation稳健J13/DFT={valratio:.3f}，但256–Ni0自洽性比值仍为{pathratio:.3f}，绝对方向12/72角度覆盖略弱而联合回归特征0/72稀疏，不能将偏离唯一归因于稀少构型；三形式顺序为纯方向／完整／扩展，†表示DFT分母95%CI跨零，全部比值配对bootstrap95%CI见all-coefficients-ratios-95CI.csv，方向覆盖及图见../path-diagnostic/results.md，能量单位为{UNIT}，仅CPU且旧结果/HANDOFF不变"+('，long seed仍在等待，完成后将写入独立completed-results。' if pending else '，long seed已补齐。')]
     (dest/'results.md').open('x').write('\n'.join(lines)+'\n')
     print('aggregate complete',mode,len(selected),flush=True)
 if __name__=='__main__':main(sys.argv[1])
