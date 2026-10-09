@@ -10,6 +10,13 @@ class PredictTap:
         self.calls=0
     def __getattr__(self,name): return getattr(self.compiled,name)
     def __call__(self,*args,**kwargs):
+        if len(args)>2 and isinstance(args[2],dict):
+            batch=args[2]
+            arrays={k:np.asarray(v) for k,v in batch.items() if hasattr(v,'shape')}
+            for k,v in batch.items():
+                if isinstance(v,(list,tuple)):
+                    arrays.update({f'{k}_{i}':np.asarray(a) for i,a in enumerate(v) if hasattr(a,'shape')})
+            np.savez(directory/f'raw-batch-{self.calls:02d}.npz',**arrays)
         result=self.compiled(*args,**kwargs)
         leaves,tree=jax.tree_util.tree_flatten(result)
         arrays={f'leaf_{i}':np.asarray(a) for i,a in enumerate(leaves) if hasattr(a,'shape')}
