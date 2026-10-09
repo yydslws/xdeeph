@@ -54,6 +54,15 @@ def precision_report():
 def physical_report():
     out=a.ROOT/'results/NiBr2/physical-scale-fp64-20261009'
     short=a.read(out/'G96-short/physical-summary.json');long=a.read(out/'G96-long/physical-summary.json')
+    for stage in ['short','long']:
+        with np.load(out/f'G96-{stage}'/'eigenvalues.npz') as archive:
+            bands=archive['eigenvalues'];points=archive['k_fractional']
+            direct=[]
+            for ti,values in enumerate(bands):
+                for ki,(kv,ev) in enumerate(zip(points,values)):
+                    n=int(np.argmax(np.diff(ev)))+1
+                    direct.append({'theta_deg':ti*5,'k_index':ki,'kx':float(kv[0]),'ky':float(kv[1]),'inferred_filling':n,'maximum_direct_gap_native':float(ev[n]-ev[n-1]),'E_below_direct_gap_native':float(ev[:n].sum()),'lower_edge_native':float(ev[n-1]),'upper_edge_native':float(ev[n])})
+            a.write_csv(out/f'G96-{stage}'/'k-resolved-gaps.csv',direct)
     rows=[]
     for s,l in zip(short['summaries'],long['summaries']):
         assert s['sampling']==l['sampling']
@@ -66,7 +75,7 @@ def physical_report():
     lines+=['','Fourier amplitudes for k=1,2 are 2|c_k| (the -k partner has the same amplitude); k=0 is the signed mean energy. Low RMS=sqrt(sum_0<|k|<=2 |c_k|^2); high RMS=sqrt(sum_|k|>=10 |c_k|^2), including the single Nyquist mode. Closure is excluded from the FFT. All units are the original Hamiltonian energy units, whose conversion is unknown.','']
     for r in rows:lines.append(f"{r['sampling']}: long/short high RMS = {r['high_RMS_long_over_short']:.9g}; low RMS = {r['low_RMS_long_over_short']:.9g}.")
     for name,m in [('short',short),('long',long)]:lines.append(f"{name}: minimum S eigenvalue {m['minimum_S_eigenvalue']:.9g}, maximum normwise eigen residual {m['max_backward_error']:.3e}, maximum S orthogonality error {m['max_S_orthogonality_abs']:.3e}.")
-    lines+=['','Per-angle inferred filling, gap edges and E: G96-{stage}/{sampling}-energy.csv. Six bands around each inferred gap at every theta and k: G96-{stage}/{sampling}-near-gap-bands.csv. All 936 eigenvalues at all 16 k points and 73 angles: G96-{stage}/eigenvalues.npz. Full signed Fourier coefficients are also retained.']
+    lines+=['','Per-angle inferred filling, gap edges and E: G96-{stage}/{sampling}-energy.csv. Maximum direct gap, inferred filling and sum below that gap for every individual k and theta: G96-{stage}/k-resolved-gaps.csv. Six bands around each inferred gap at every theta and k: G96-{stage}/{sampling}-near-gap-bands.csv. All 936 eigenvalues at all 16 k points and 73 angles: G96-{stage}/eigenvalues.npz. Full signed Fourier coefficients are also retained.']
     (out/'results.md').write_text('\n'.join(lines)+'\n')
     import matplotlib
     matplotlib.use('Agg')
