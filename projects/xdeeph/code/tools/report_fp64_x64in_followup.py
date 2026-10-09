@@ -13,6 +13,19 @@ def precision_report():
     for row in candidates:
         run=row['run_id'];old=a.ROOT/'results/CrI3/se-taylor-v1-fp64'/run;out=a.ROOT/'results/CrI3'/PROTOCOL/run
         m=a.read(out/'manifest.json');summary=a.read(out/'summary.json')
+        runtime=a.read(out/'job/runtime.json')
+        assert runtime['jax_enable_x64'] and runtime['environment']['JAX_ENABLE_X64']=='1'
+        config=a.tomllib.loads((out/'job/config.toml').read_text())
+        assert config['system']['float_type']=='fp64' and config['data']['dataloader']['batch_size']==1
+        assert a.file_sha256(m['combined_graph'])==m['combined_graph_sha256']
+        assert a.file_sha256(score_path:=a.ROOT/'code/evaluation/smoothness/score.py')==m['scoring_code_sha256']
+        raw=a.output_index(out/'job',[r['state_id'] for r in m['combined_records']])
+        provenance=[]
+        for sid,path in raw.items():
+            with a.h5py.File(path) as h:assert str(h['entries'].dtype)=='complex128'
+            provenance.append({'state_id':sid,'path':str(path),'sha256':a.file_sha256(path),'dtype':'complex128'})
+        assert len(provenance)==84
+        a.write_csv(out/'prediction-provenance.csv',provenance)
         olddetails=a.rows(old/'metrics-detail.csv');newdetails=a.rows(out/'metrics-detail.csv')
         oldmap={(r['structure_id'],r['direction'],r['partition']):r for r in olddetails}
         newmap={(r['structure_id'],r['direction'],r['partition']):r for r in newdetails}
@@ -46,7 +59,7 @@ def physical_report():
         assert s['sampling']==l['sampling']
         rows.append({'sampling':s['sampling'],'short':s,'long':l,'high_RMS_long_over_short':l['high_absk_ge10_rms_native']/s['high_absk_ge10_rms_native'],'low_RMS_long_over_short':l['low_k1to2_rms_native']/s['low_k1to2_rms_native']})
     a.save_json(out/'comparison.json',rows)
-    lines=['# NiBr2 G96 physical scale: structure 256 first great circle','', 'One N3 fp64, batch_size=1 pass for short; long reuses the existing N3 fp64 pass. Exact same serialized 73-state circle input, 72 distinct 5-degree angles and one closure. All band reconstruction and generalized diagonalization use CPU functions from code/evaluation/physical_consistency.py. Spatial overlap is lifted to both spins. No Fermi-level shift or unit conversion.','', 'At each theta the inferred filling is the index n of the largest gap. Gamma uses adjacent eigenvalues; the 4x4 fractional mesh uses the indirect gap min_k epsilon_(n+1) - max_k epsilon_n, with k=(i/4,j/4,0). E(theta) is the sum of the lowest n eigenvalues at Gamma or the equally weighted k average of that sum on the mesh. This is a band-energy diagnostic; no electron count or physical total-energy claim is assumed.','', '| Sampling | Stage | Inferred filling(s) | Mean E (native) | k=1 amplitude | k=2 amplitude | High abs(k)>=10 RMS | High/low RMS |','|---|---|---|---:|---:|---:|---:|---:|']
+    lines=['# NiBr2 G96 physical scale: structure 256 first great circle','', 'One N3 fp64, batch_size=1 pass for short; long reuses the existing N3 fp64 pass. Exact same serialized 73-state circle input (retained float32 magmom), 72 distinct 5-degree angles and one closure. All band reconstruction and generalized diagonalization use CPU functions from code/evaluation/physical_consistency.py. Spatial overlap is lifted to both spins. No Fermi-level shift or unit conversion.','', 'At each theta the inferred filling is the index n of the largest gap. Gamma uses adjacent eigenvalues; the 4x4 fractional mesh uses the indirect gap min_k epsilon_(n+1) - max_k epsilon_n, with k=(i/4,j/4,0). E(theta) is the sum of the lowest n eigenvalues at Gamma or the equally weighted k average of that sum on the mesh. This is a band-energy diagnostic; no electron count or physical total-energy claim is assumed.','', '| Sampling | Stage | Inferred filling(s) | Mean E (native) | k=1 amplitude | k=2 amplitude | High abs(k)>=10 RMS | High/low RMS |','|---|---|---|---:|---:|---:|---:|---:|']
     for row in rows:
         for stage in ['short','long']:
             r=row[stage];lines.append(f"| {row['sampling']} | {stage} | {r['inferred_fillings']} | {r['E_mean_native']:.12g} | {r['k1_amplitude_native']:.9g} | {r['k2_amplitude_native']:.9g} | {r['high_absk_ge10_rms_native']:.9g} | {r['high_over_low']:.9g} |")
