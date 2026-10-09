@@ -40,6 +40,7 @@ def main(mode):
     write(dest/'model-summary-all-forms.csv',summaries);write(dest/'all-coefficients-ratios-95CI.csv',coeff);write(dest/'all-seven-path-self-consistency.csv',paths);write(dest/'all-exclusions.csv',exclusions);write(dest/'all-fit-diagnostics.csv',diagnostics)
     pathdest=OUT/'path-diagnostic'
     if not (pathdest/'completion.json').exists():subprocess.run(['/share/lws/environments/deeph/bin/python',str(C/'path_diagnostic.py')],check=True)
+    if not (pathdest/'joint-coverage-summary.json').exists():subprocess.run(['/share/lws/environments/deeph/bin/python',str(C/'joint_coverage.py')],check=True)
     protected=read(C/'protected-sources.json');assert all(sha(p)==h for p,h in protected.items())
     save(dest/'source-integrity.json',dict(CPU_only=True,old_results_and_HANDOFF_unchanged=True,protected_sources=protected,new_models=len(selected),all_model_fit_completions_verified=True))
     pending=[m['label'] for m in plan['models'] if m not in selected]
