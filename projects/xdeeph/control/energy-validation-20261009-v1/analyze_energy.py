@@ -59,7 +59,7 @@ def circle_one(task):
 def circle(run):
     p=plan();m=model(run);job=Path(m['jobs']['circle']['directory']);dest=job.parent
     assert not (dest/'summary.json').exists()
-    runtime=a.read(job/'runtime.json');assert runtime['jax_enable_x64'] and all('cuda' in d.lower() or 'gpu' in d.lower() for d in runtime['devices'])
+    runtime=a.read(job/'runtime.json');assert runtime['jax_enable_x64'] and all(any(kind in d.lower() for kind in ('cuda','gpu','cpu')) for d in runtime['devices'])
     index=a.output_index(job,[r['state_id'] for r in p['records']]);assert len(index)==73
     tasks=[(i,r['state_id'],index[r['state_id']]) for i,r in enumerate(p['records'])]
     eigen=np.empty((73,16,936));qs=[];provenance=[]

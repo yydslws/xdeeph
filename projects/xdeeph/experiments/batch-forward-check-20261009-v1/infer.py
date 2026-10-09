@@ -2,6 +2,26 @@ import sys, json, inspect, functools, runpy, os
 from pathlib import Path
 import numpy as np
 directory=Path(sys.argv[1]); config=directory/'config.toml'
+import jax
+original_jit=jax.jit
+class PredictTap:
+    def __init__(self,compiled):
+        self.compiled=compiled
+        self.calls=0
+    def __getattr__(self,name): return getattr(self.compiled,name)
+    def __call__(self,*args,**kwargs):
+        result=self.compiled(*args,**kwargs)
+        leaves,tree=jax.tree_util.tree_flatten(result)
+        arrays={f'leaf_{i}':np.asarray(a) for i,a in enumerate(leaves) if hasattr(a,'shape')}
+        np.savez(directory/f'raw-predict-{self.calls:02d}.npz',**arrays)
+        (directory/f'raw-predict-{self.calls:02d}.json').write_text(json.dumps({'tree':str(tree),'inputs':describe(args),'kwargs':describe(kwargs),'outputs':describe(result)},indent=2))
+        self.calls+=1
+        return result
+def tapped_jit(fn=None,*args,**kwargs):
+    if fn is None: return lambda f:tapped_jit(f,*args,**kwargs)
+    compiled=original_jit(fn,*args,**kwargs)
+    return PredictTap(compiled) if getattr(fn,'__name__','')=='_predict' else compiled
+jax.jit=tapped_jit
 from deepx.XmSSfprlrWqK7XV6l.XCgjFctOaCaTS1PCb import cli
 import deepx.XuSgpnNlJomLoCLIz.XzE5Acj05r8nDeilB.X5ZSKywwCHX13hEsj as pipeline
 
