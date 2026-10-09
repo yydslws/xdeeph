@@ -59,6 +59,24 @@ def main(mode):
             for scope,val in [('all_seven',values),('new_six',newvalues)]:distributions.append(dict(model=model,reference=ref,scope=scope,circle_count=len(val),k1_ratio_median=float(np.median(val)),k1_ratio_min=float(min(val)),k1_ratio_max=float(max(val)),ratio_unit='dimensionless'))
     write(dest/'k1-reference-ratio-per-circle.csv',ratios);write(dest/'k1-reference-ratio-distributions.csv',distributions);write(dest/'k1-reference-CI-membership-all-circles.csv',membership)
     font=ROOT/'control/energy-validation-20261009-v1/fonts/NotoSansCJKsc-Regular.otf';fontManager.addfont(str(font));prop=FontProperties(fname=str(font))
+    # Six new paths, all neural models and three train-fit references on one scientific figure.
+    curve_values=[]
+    for entry in required:
+        if entry['kind']=='energy':
+            curve_values.extend([r for r in rows(Path(entry['directory'])/'multicircle/energy-curves.csv') if r['sampling']=='grid4x4'])
+    reference_values=rows(OUT/'reference-energy-curves.csv');panels=['265-Ni0','265-Ni4','265-Ni8','294-Ni0','294-Ni4','294-Ni8']
+    fig,axes=plt.subplots(2,3,figsize=(16,10),sharex=True);palette=plt.get_cmap('tab10');family={name:i for i,name in enumerate(['G96','G128','G160','B12','B16','B20'])}
+    for ax,circle in zip(axes.ravel(),panels):
+        for model in models:
+            selected=[r for r in curve_values if r['model']==model and r['circle']==circle];assert len(selected)==73
+            selected.sort(key=lambda r:float(r['theta_deg']));col=palette(family[model.split('-')[0]]);style='-' if '-long' in model else '--';width=1.
+            if '-seed' in model:col=palette(6+(int(model.split('seed')[1])-43));style=':';width=1.5
+            ax.plot([float(r['theta_deg']) for r in selected],[float(r['E_centered']) for r in selected],color=col,ls=style,lw=width,alpha=.8,label=model)
+        for ref,style,col in zip(REFS,[':','--','-'],['#777777','black','black']):
+            selected=[r for r in reference_values if r['reference']==ref and r['circle']==circle];selected.sort(key=lambda r:float(r['theta_deg']));assert len(selected)==73
+            ax.plot([float(r['theta_deg']) for r in selected],[float(r['E_centered']) for r in selected],color=col,ls=style,lw=2.2,label=ref)
+        ax.set_title(circle);ax.set_xlabel('Rotation angle (deg)');ax.set_ylabel('E(θ)−平均值（'+UNIT+'）',fontproperties=prop);ax.set_xticks(np.arange(0,361,90));ax.grid(alpha=.2)
+    handles,labels=axes[0,0].get_legend_handles_labels();fig.legend(handles,labels,loc='lower center',ncol=5,fontsize=8,bbox_to_anchor=(.5,.005));fig.tight_layout(rect=(0,.12,1,1));fig.savefig(dest/'six-new-magnetic-energy-curves.png',dpi=180,bbox_inches='tight');fig.savefig(dest/'six-new-magnetic-energy-curves.pdf',bbox_inches='tight');plt.close(fig)
     fig,axes=plt.subplots(1,3,figsize=(16,7.5),sharey=True)
     for ax,ref in zip(axes,REFS):
         for i,model in enumerate(models):
@@ -79,7 +97,7 @@ def main(mode):
     lines+=['','纯双线性沿固定模长单原子大圆的k2解析上恒为0；这里报告[0,0]，raw bootstrap FFT中的约1e-17和直接能量FFT中的约1e-13是浮点舍入，不作为物理不确定度。纯双线性只含单位方向双线性交换；完整特征回归还含9个Ni模长与净磁化；扩展模型含实际磁矩双线性交换、同样的模长/净磁化特征和CV保留的壳层1+3双二次项。','','![CI](original-circle-reference-CI.png)','']
     lines+=table(['模型','k1','纯双线性区间内','完整特征区间内','扩展区间内'],[[model,next(r['model_k1'] for r in membership if r['model']==model and r['circle']=='256-Ni0')]+[next(r['inside_reference_95CI'] for r in membership if r['model']==model and r['reference']==ref and r['circle']=='256-Ni0') for ref in REFS] for model in models])
     lines+=['','## 2 新增两结构×三Ni','','从此前4个正式validation结构中预先取265、294，各取Ni0、Ni4、Ni8，优先复用已有正式图缓存；未按本次曲线振幅筛选。这是便利样本，不是随机代表性样本，265在此前能量误差分析中较小。每个原子用原始磁矩方向与tangent_basis选择的首个Cartesian轴投影切向量张成第一大圆；72个5°角度+精确闭合点。只旋转选定Ni方向，所有原子模长、其他原子方向、几何及S不变。与旧结构256–Ni0合计7条曲线；同时提供仅新增6条的分布。FFT只用72独立角度，振幅2|c_k|。每个模型都检查所有角度在填充288处有正全局能隙。','','![ratio distributions](k1-ratio-distributions.png)','']
-    lines+=table(['模型','参照','7条比值中位数','范围'],[[r['model'],r['reference'],r['k1_ratio_median'],f'{r["k1_ratio_min"]:.7g} – {r["k1_ratio_max"]:.7g}'] for r in distributions if r['scope']=='all_seven'])
+    lines+=['![six curves](six-new-magnetic-energy-curves.png)','']+table(['模型','参照','7条比值中位数','范围'],[[r['model'],r['reference'],r['k1_ratio_median'],f'{r["k1_ratio_min"]:.7g} – {r["k1_ratio_max"]:.7g}'] for r in distributions if r['scope']=='all_seven'])
     lines+=['','[所有模型×结构×原子的k1/k2](all-model-all-circle-Fourier.csv)、[三参照对应值](../reference-Fourier-all-seven-circles.csv)、[逐曲线比值](k1-reference-ratio-per-circle.csv)、[全部7条与新增6条的分布](k1-reference-ratio-distributions.csv)、[逐曲线CI判断](k1-reference-CI-membership-all-circles.csv)。比值用参照点估计为分母；不把单一路径/汇总特征回归参照当作该路径的DFT真值。','','## 3 NiBr2 long及CrI3 seed','','CrI3无重叠S，严格只测se-taylor-v1-fp64-x64in DTR：原4validation结构×2切向方向，固定H(0)三次Taylor拟合的归一化残差算术平均，DTR为无量纲，和能量单位不同。seed42复用既有fp64-x64in预测/指标；新seed CPU推理使用同一84状态输入和同一loss/shape/canonical masks及评分代码。','']
     lines+=table(['CrI3配置','seed','validation H MAE','DTR（无量纲）'],[[r['basis']+'-'+r['stage'],r['seed'],r['validation_matrix_MAE'],r['DTR']] for r in sorted(dtr,key=lambda r:(r['basis'],r['stage'],r['seed']))])
     if pending:lines+=['','尚未完成训练的6个long seed分析已实提交afterok作业；下面是实际job编号，完成前不填结果。','']+table(['任务','CPU分析job','依赖'],[[r['label'],r['job_id'],r['dependency']] for r in pending])
