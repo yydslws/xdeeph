@@ -23,6 +23,9 @@ def main(mode):
         if r['reference']=='cos_shell_only' and r['k']=='2':r['point_estimate']=0.;r['bootstrap_95_low']=0.;r['bootstrap_95_high']=0.
     write(dest/'reference-amplitude-95CI.csv',cirows)
     neural=[];protected=read(C/'protected-source-hashes.json')
+    for entry in required:
+        checked=read(Path(entry['directory'])/'source-integrity.json');assert checked['all_consumed_sources_unchanged']
+        protected.update(checked['source_hashes'])
     for r in rows(OLD/'all-curve-Fourier.csv'):
         if r['kind']!='regression':neural.append(dict(model=r['model'],circle='256-Ni0',structure_id='256',target_Ni=0,k1_amplitude=float(r['k1_amplitude']),k2_amplitude=float(r['k2_amplitude']),energy_unit=UNIT))
     dtr=[]
