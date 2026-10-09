@@ -25,4 +25,7 @@ export XLA_FLAGS='--xla_gpu_enable_command_buffer= --xla_gpu_enable_cublaslt=fal
 export PYTHONPATH="/share/lws/projects/xdeeph/tmp/smoke-g128-xlafix-20261005/runtime:/share/lws/projects/xdeeph/code${PYTHONPATH:+:$PYTHONPATH}"
 mkdir -p "$JAX_COMPILATION_CACHE_DIR"
 if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
+/share/lws/environments/deeph-xlafix/bin/python /share/lws/projects/xdeeph/control/fp64-x64in-followup-20261009/training-prepared/gpu_telemetry.py /share/lws/projects/xdeeph/control/fp64-x64in-followup-20261009/training-prepared/CrI3-G160-short-seed43/gpu-telemetry.jsonl &
+telemetry_pid=$!
+trap 'kill "$telemetry_pid" 2>/dev/null || true' EXIT
 /share/lws/environments/deeph-xlafix/bin/python /share/lws/projects/xdeeph/control/fp64-x64in-followup-20261009/training-prepared/train_guard.py /share/lws/projects/xdeeph/control/fp64-x64in-followup-20261009/training-prepared/CrI3-G160-short-seed43
