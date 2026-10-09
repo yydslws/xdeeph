@@ -9,13 +9,15 @@ def main(mode):
         cc=rows(fitdir/'coefficients-ratios-95CI.csv');pp=rows(fitdir/'seven-path-self-consistency.csv')
         if m['dependency_job']:
             # Training/fit may finish before the separate long-seed rotation jobs.
-            actual={}
+            actual={};raw_energy={r['structure_id']:float(r['model_E']) for r in rows(Path(m['directory'])/'all400-band-energies.csv')}
             for profile in ['old-circle','multicircle']:
                 source=PRIOR/f'jobs/{m["label"]}/{profile}/energy-curves.csv'
                 rr=rows(source)
                 for circle in {r['circle'] for r in rr}:
                     ss=sorted([r for r in rr if r['circle']==circle and r['sampling']=='grid4x4'],key=lambda r:float(r['theta_deg']))
-                    assert len(ss)==73;e=np.array([float(r['E']) for r in ss])[:72];actual[circle]=np.fft.fft(e-e.mean())[1]/72
+                    assert len(ss)==73;e=np.array([float(r['E']) for r in ss])[:72]
+                    assert abs(e[0]-raw_energy[circle.split('-')[0]])<1e-7,(m['label'],circle,'zero-angle mismatch')
+                    actual[circle]=np.fft.fft(e-e.mean())[1]/72
             assert len(actual)==7
             for r in pp:
                 a=actual[r['circle']];v=complex(float(r['own_k1_real']),float(r['own_k1_imag']))
