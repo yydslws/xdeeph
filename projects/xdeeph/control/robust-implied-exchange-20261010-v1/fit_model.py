@@ -32,7 +32,7 @@ def main(label):
     if '-long-seed' in label:
         curvepaths=[PRIOR/f'jobs/{label}/old-circle/energy-curves.csv',PRIOR/f'jobs/{label}/multicircle/energy-curves.csv']
     else:curvepaths=[ROOT/'results/NiBr2/heisenberg-reference-20261009-v1/all-curve-values.csv',PRIOR/f'jobs/{label}/multicircle/energy-curves.csv']
-    actual={}
+    actual={};zero_differences={}
     for path in curvepaths:
         if not path.exists():continue # pending long rotation jobs; full aggregation fills these later
         hashes[str(path)]=sha(path)
@@ -42,6 +42,8 @@ def main(label):
             if selected:
                 selected.sort(key=lambda r:float(r['theta_deg']));assert len(selected)==73
                 ev=np.array([float(r['E']) for r in selected]);actual[circle]=np.fft.fft(ev[:72]-ev[:72].mean())[1]/72
+                zero_differences[circle]=float(abs(ev[0]-energies[circle.split('-')[0]]))
+                assert zero_differences[circle]<1e-7,(label,circle,zero_differences[circle])
     canonical={(r['reference'],r['circle']):float(r['k1_amplitude']) for r in rows(PRIOR/'reference-Fourier-all-seven-circles.csv')}
     coefficients=[];fits=[];pathrows=[];exclusions=[];boots={};states={}
     for part,splitname,seed in [('train','train',20261010),('validation','validate',20261011)]:
@@ -81,5 +83,5 @@ def main(label):
     np.savez_compressed(fitdir/'bootstrap-coefficients.npz',**boots);save(fitdir/'fitted-models.json',states)
     write(dest/'all400-band-energies.csv',[dict(model=label,structure_id=s,partition='train' if s in set(map(str,split['train'])) else 'validation',model_E=energies[s],DFT_E=float(ydft[ix[s]]),energy_unit=UNIT) for s in required])
     assert all(sha(p)==h for p,h in hashes.items())
-    save(fitdir/'completion.json',dict(done=True,model=label,train_count=300,validation_count=100,CPU_only=True,elapsed_seconds=time.time()-start,OLS_and_trimmed_Huber=True,bootstrap_replicates=1000,source_hashes=hashes,source_hashes_unchanged=True))
+    save(fitdir/'completion.json',dict(done=True,model=label,train_count=300,validation_count=100,CPU_only=True,elapsed_seconds=time.time()-start,OLS_and_trimmed_Huber=True,bootstrap_replicates=1000,zero_path_vs_raw_structure_energy_differences=zero_differences,source_hashes=hashes,source_hashes_unchanged=True))
 if __name__=='__main__':main(sys.argv[1])

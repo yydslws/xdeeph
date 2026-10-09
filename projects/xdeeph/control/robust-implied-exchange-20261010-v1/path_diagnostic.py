@@ -35,7 +35,7 @@ def main():
     with np.load(PRIOR/'circle-magnetic-inputs.npz') as z:momentmap={str(c):moments for c,moments in zip(z['circle'],z['moments'])}
     sourcepaths=[ROOT/'results/NiBr2/heisenberg-reference-20261009-v1/all-curve-values.csv',PRIOR/'jobs/G96-long/multicircle/energy-curves.csv']
     sourcecurves=[r for path in sourcepaths for r in rows(path)]
-    summaries=[];states=[];angle_summary=[];curverows=[]
+    summaries=[];states=[];angle_summary=[];curverows=[];regions=[]
     font=FontProperties(fname=str(ROOT/'control/energy-validation-20261009-v1/fonts/NotoSansCJKsc-Regular.otf'))
     fig,axes=plt.subplots(3,2,figsize=(14,12),sharex=True)
     for column,circle in enumerate(['256-Ni0','265-Ni0']):
@@ -56,6 +56,9 @@ def main():
             axes[0,column].plot(theta,own,color=color,ls=style,lw=1.8,label='Own '+method)
             for i in range(73):curverows.append(dict(circle=circle,theta_deg=i*5,method=method,actual_centered_E=float(actual[i]),own_fit_centered_E=float(own[i]),energy_unit=UNIT))
             summaries.append(dict(circle=circle,method=method,actual_k1=float(2*abs(ac)),own_fit_k1=float(2*abs(fc)),actual_over_own=float(abs(ac)/abs(fc)),phase_difference_deg=float(np.angle(ac*np.conj(fc),deg=True)),centered_curve_RMSE=float(np.sqrt(np.mean((actual[:72]-own[:72])**2))),energy_unit=UNIT))
+            if method=='trimmed_Huber':
+                error=actual[:72]-own[:72];sparse=coverage['sorted_local']['nn'][:72]>coverage['sorted_local']['p95'];worst=int(np.argmax(abs(error)));actfft=np.fft.fft(actual[:72])/72;ownfft=np.fft.fft(own[:72])/72
+                regions.append(dict(circle=circle,worst_discrepancy_theta_deg=float(theta[worst]),worst_abs_centered_curve_error=float(abs(error[worst])),worst_point_sorted_local_sparse=bool(sparse[worst]),fraction_squared_error_in_sorted_local_sparse_angles=float(np.sum(error[sparse]**2)/np.sum(error**2)),actual_k2=float(2*abs(actfft[2])),own_Huber_k2=float(2*abs(ownfft[2])),energy_unit=UNIT))
         axes[0,column].set_title(circle+' / G96-long / train cos_full')
         axes[0,column].set_ylabel('去均值能量（'+UNIT+'）',fontproperties=font);axes[0,column].legend(fontsize=9)
         axes[1,column].axhspan(q[0],q[-1],color='#999999',alpha=.15,label='Train pooled bond P1–P99')
@@ -75,6 +78,7 @@ def main():
     for ax in axes.ravel():ax.set_xticks(np.arange(0,361,60));ax.grid(alpha=.2)
     fig.tight_layout();fig.savefig(dest/'G96-long-two-paths-curve-and-coverage.png',dpi=180,bbox_inches='tight');fig.savefig(dest/'G96-long-two-paths-curve-and-coverage.pdf',bbox_inches='tight');plt.close(fig)
     write(dest/'actual-and-own-fit-curves.csv',curverows);write(dest/'curve-comparison.csv',summaries);write(dest/'nearest-training-coverage-by-angle.csv',states);write(dest/'nearest-neighbour-angle-ranges.csv',angle_summary)
+    write(dest/'sparsity-versus-curve-discrepancy.csv',regions)
     counts=[]
     for circle in ['256-Ni0','265-Ni0']:
         rr=[r for r in states if r['circle']==circle and r['theta_deg']<360]
