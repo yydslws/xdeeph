@@ -37,7 +37,7 @@ def main():
         assert abs(baseline-float(reference['DFT_MAE_complex_modulus']))<1e-15
     (OUT/'baseline-reference.json').write_text(json.dumps({'read_only_retained_reference':reference,'recomputed_MAE':baseline},indent=2))
     lines=['训练和 validation 的 `sampler_type` 均为 `by_structure`；各自 batch_size 见表。历史模型为 CrI3 backbone sweep `batch-4`、epoch 293；正式模型为 `capacity-scan-gaussian-n160-long`、epoch 338。', '',
-           'MAE 为全部有效复数 Hamiltonian 元素误差模长的均值，保留原始 H 数值单位。历史模型固定输入 `[84_4,32_6,84_4,32_6]`，副本使用不同 `structure_id`，表内每个结构取两份 MAE 均值；正式模型输入两份相同的 `84_4`。', '',
+           'MAE 为全部有效复数 Hamiltonian 元素误差模长的均值，保留原始 H 数值单位。历史模型固定输入 `[84_4,32_6,84_4,32_6]`，副本使用不同 `structure_id`，表内每个结构取两份 MAE 均值；采样器实际重排为 batch=1 逐份处理、batch=2 两份 32_6 后两份 84_4、batch=4 四份一起处理，因此 batch=2/4 的组成也不同。正式模型输入两份相同的 `84_4`。', '',
            '| 模型 | 训练 / validation batch | 精度 | 推理 batch | 84_4 DFT MAE | 32_6 DFT MAE | 同 batch 双份输出 ΔMAE |',
            '|---|---:|---|---:|---:|---:|---:|']
     fmt=lambda x:'—' if x is None else f'{x:.6e}'
