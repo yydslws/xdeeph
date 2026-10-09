@@ -33,12 +33,17 @@ def main():
         steady = [(e,t) for e,t in epochs if e > 1][-5:]
         median = statistics.median(t for e,t in steady) if steady else None
         current = max((e for e,t in epochs),default=0)
-        eta = now+datetime.timedelta(seconds=(job['expected_final_epoch']-current)*median) if median else None
+        stamped = [(int(e),datetime.datetime(now.astimezone(TZ).year,int(month),int(day),int(hour),int(minute),int(second),tzinfo=TZ)) for month,day,hour,minute,second,e in re.findall(r'\[\s*(\d+)\.(\d+)-(\d+):(\d+):(\d+)\s*\]\s*\[train\]\s*Epoch\s+(\d+)\s*\|',text)]
+        wall_intervals = [(later-earlier).total_seconds() for (e0,earlier),(e1,later) in zip(stamped,stamped[1:]) if e1==e0+1][-5:]
+        wall_median = statistics.median(wall_intervals) if wall_intervals else None
+        eta = stamped[-1][1]+datetime.timedelta(seconds=(job['expected_final_epoch']-current)*wall_median) if wall_median else None
         split = list((dest/'outputs').glob('*/dataset_split.json'))
         split_ok = len(split)==1 and json.loads(split[0].read_text())==json.loads((dest/'dataset_split.json').read_text())
         assert split_ok
         row = {'name':job['name'],'job_id':job['job_id'],'state':state.group(1) if state else 'UNKNOWN','node':records[-1]['node'],'gpu_uuid':samples[-1]['gpu_uuid'] if samples else None,'GPU':samples[-1]['name'] if samples else None,'sampling_window_seconds':300,'sample_count':len(samples),'utilization_mean_percent':statistics.mean(r['utilization_percent'] for r in samples) if samples else None,'utilization_range_percent':[min(r['utilization_percent'] for r in samples),max(r['utilization_percent'] for r in samples)] if samples else None,'memory_mean_GiB':statistics.mean(r['memory_used_MiB'] for r in samples)/1024 if samples else None,'memory_latest_GiB':samples[-1]['memory_used_MiB']/1024 if samples else None,'memory_total_GiB':samples[-1]['memory_total_MiB']/1024 if samples else None,'latest_completed_epoch':current,'expected_final_epoch':job['expected_final_epoch'],'first_epoch_seconds':epochs[0][1] if epochs else None,'steady_completed_epochs':steady,'median_epoch_seconds':median,'reference_epoch_seconds':job['reference_epoch_seconds'],'estimated_completion_Asia_Shanghai':eta.astimezone(TZ).isoformat() if eta else None,'estimate_note':'Uses last up to five completed epochs excluding epoch 1, plus historical stopping epoch. ETA uncertainty includes current partial epoch, checkpoints and seed-dependent stopping. JAX reserves 90% GPU memory; nvidia-smi shows reservation, not peak live tensors.','runtime_split_verified':split_ok,'log':str(logs[0])}
         rows.append(row)
+        row['median_wall_seconds_between_epochs'] = wall_median
+        row['estimate_note'] = 'ETA uses the latest completed epoch timestamp plus median wall time between the last five epochs, including validation/checkpoint overhead, and historical stopping epoch. Remaining uncertainty includes seed-dependent stopping and throughput changes. JAX reserves 90% GPU memory; nvidia-smi shows reservation, not peak live tensors.'
     report = {'reported_at':now.astimezone(TZ).isoformat(),'jobs':rows,'second_batch_submitted':False}
     (OUT/'first-batch-performance.json').write_text(json.dumps(report,indent=2)+'\n')
     lines = ['# First-batch performance snapshot','','Reported at '+report['reported_at']+'. GPU statistics cover the previous five minutes at 15-second intervals. Each job uses one distinct GPU; no dependency.','','| Job | Name | State | GPU mean (range) | Memory GiB | Completed epoch | Median s/epoch | Estimated finish, Asia/Shanghai |','|---|---|---|---|---|---|---|---|']
