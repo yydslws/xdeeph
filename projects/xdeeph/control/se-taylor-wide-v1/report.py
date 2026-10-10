@@ -17,6 +17,12 @@ def main():
     for stage in ['short','long']:
         group=[p for p in pp if p['stage']==stage and p['formal_seed42']=='True'];sig=[p for p in group if p['significant_over_1p5']=='True']
         lines.append(f'| {stage}：seed42 basis 两两比较 | {len(sig)}/15 对满足差别>1.5×且区间不跨1 | 全部倍数与95%区间见[配对明细]({OUT}/paired-comparisons.csv) | 结构配对 bootstrap 2000次 | 个别95%区间，未做多重比较校正 |')
+    for a,b in itertools.combinations(['G96','G128','G160','B12','B16','B20'],2):
+        comparisons=[]
+        for stage in ['short','long']:
+            p=next(p for p in pp if p['model_a']==f'CrI3-{a}-{stage}-seed42' and p['model_b']==f'CrI3-{b}-{stage}-seed42')
+            comparisons.append(interval(p)+(' ★' if p['significant_over_1p5']=='True' else ''))
+        lines.append(f'| 配对 {a}/{b}（seed42） | {comparisons[0]} | {comparisons[1]} | 倍数 [95%区间]；<1为左侧更光滑 | ★：差别>1.5×且区间不跨1 |')
     for f in ff:
         lines.append(f'| {f["stage"]}：Gaussian/Bessel 家族几何均值 | {interval(f,"ratio")} | G更光滑 {f["G_smoother_pairs"]}/9 对 | G显著>1.5×更光滑 {f["G_significantly_over_1p5_smoother_pairs"]}/9 对 | B显著>1.5×更光滑 {f["B_significantly_over_1p5_smoother_pairs"]}/9 对 |')
     def pfind(a,b):
