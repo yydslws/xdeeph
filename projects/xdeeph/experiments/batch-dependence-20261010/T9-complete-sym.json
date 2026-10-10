@@ -1,0 +1,52 @@
+{
+  "status": "baseline_complete_fixed_statistic_skipped",
+  "reason": "Model and TRLayerNorm are Flax NNX modules. Linen nn.intercept_methods registers successfully but receives zero calls over all seven actual model forwards. A Linen positive control receives a callback. No fixed-statistic predictions were made; requested before/after changes cannot be measured.",
+  "linen_actual_callback_count": 0,
+  "linen_control": {
+    "linen_positive_control_hits": [
+      "Probe"
+    ],
+    "TRLayerNorm_model_api": "flax.nnx",
+    "source_inspection": false
+  },
+  "path": "20_7 tangent_1, existing six perturbations + center, formal G160-long A",
+  "batch_size": 1,
+  "fp64": true,
+  "baseline": {
+    "remote_canonical_edges": 496,
+    "remote_response_rms": 0.013140455115247073,
+    "remote_six_sample_response_norm": 0.03218741002030045,
+    "DTR": 4.581828326171938e-05,
+    "taylor_residual_norm": 3.716043205998882e-06,
+    "full_response_norm": 0.08110393802243945,
+    "max_relative_denominator_change": 2.95242411163521e-06,
+    "per_sample_remote_response": [
+      {
+        "state_id": "20_7__tangent_1-s0p10-plus",
+        "remote_response_norm": 0.004007745776333722
+      },
+      {
+        "state_id": "20_7__tangent_1-s0p10-minus",
+        "remote_response_norm": 0.004007765491178061
+      },
+      {
+        "state_id": "20_7__tangent_1-s0p25-plus",
+        "remote_response_norm": 0.01001970479995074
+      },
+      {
+        "state_id": "20_7__tangent_1-s0p25-minus",
+        "remote_response_norm": 0.010019297902395231
+      },
+      {
+        "state_id": "20_7__tangent_1-s0p50-plus",
+        "remote_response_norm": 0.020040257738957144
+      },
+      {
+        "state_id": "20_7__tangent_1-s0p50-minus",
+        "remote_response_norm": 0.02003777453701396
+      }
+    ]
+  },
+  "fixed": null,
+  "source_decrypted_or_decompiled": false
+}
