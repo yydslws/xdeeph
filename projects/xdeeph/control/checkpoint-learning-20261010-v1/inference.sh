@@ -6,7 +6,7 @@
 #SBATCH --error=/share/lws/projects/xdeeph/control/checkpoint-learning-20261010-v1/inference-%A_%a.err
 #SBATCH --array=0-65%24
 #SBATCH --partition=gpu
-#SBATCH --nodelist=qdd10nb24a01g1
+#SBATCH --nodelist=qdd10nb24a04g1
 #SBATCH --chdir=/share/lws/projects/xdeeph
 #SBATCH --time=04:00:00
 set -euo pipefail

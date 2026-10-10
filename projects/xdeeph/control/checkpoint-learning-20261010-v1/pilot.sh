@@ -5,7 +5,7 @@
 #SBATCH --output=/share/lws/projects/xdeeph/control/checkpoint-learning-20261010-v1/pilot-%A_%a.out
 #SBATCH --error=/share/lws/projects/xdeeph/control/checkpoint-learning-20261010-v1/pilot-%A_%a.err
 #SBATCH --partition=gpu
-#SBATCH --nodelist=qdd10nb24a01g1
+#SBATCH --nodelist=qdd10nb24a04g1
 #SBATCH --chdir=/share/lws/projects/xdeeph
 #SBATCH --time=04:00:00
 set -euo pipefail

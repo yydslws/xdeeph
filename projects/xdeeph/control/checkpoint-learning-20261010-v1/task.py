@@ -122,9 +122,14 @@ def point(index):
         mae=[]
         with zipfile.ZipFile(p['graph']) as z:
             ids=list(map(str,read_npy(z,'__info__:all_structure_id.npy')));ix={s:i for i,s in enumerate(ids)}
+            mapping=np.load(io.BytesIO(z.read('__info__:elements_orbital_map.npy')),allow_pickle=True).item();common=int(read_npy(z,'__info__:common_orbital_num.npy'))
             for sid in plan['Cr_validation']:
                 i=ix[sid];shape=read_npy(z,f'{i}:shape_mask.npy');mask=read_npy(z,f'{i}:mask.npy');keys=read_npy(z,f'{i}:edge_key.npy')
-                pred=score.unpack(idx[sid],shape,keys);label=read_npy(z,f'{i}:label.npy');delta=(pred-label)[shape&mask]
+                counts=np.array([sum(2*int(l)+1 for l in mapping[int(atom)]) for atom in read_npy(z,f'{i}:x.npy')])
+                pred=np.concatenate([b.ravel() for b in pc.read_hdf5_blocks(idx[sid],keys,counts)])
+                label=np.concatenate([b.ravel() for b in pc.decode_graph_labels(read_npy(z,f'{i}:label.npy'),shape,keys,counts,common)])
+                valid=np.concatenate([b.ravel().real.astype(bool) for b in pc.decode_graph_labels((shape&mask).astype(np.complex128),shape,keys,counts,common)])
+                delta=(pred-label)[valid]
                 mae.append(dict(structure_id=sid,MAE=float(np.mean(abs(delta))),MAE_real_imag=float(np.mean(abs(delta.real)+abs(delta.imag))/2),n=len(delta)))
         result['validation_mae']=float(np.mean([r['MAE'] for r in mae]));write(dest/'validation-MAE.csv',mae)
     assert all(sha(k)==h for k,h in protected.items())
@@ -156,12 +161,15 @@ def spectrum_one(i):
     for field,ref in [('edge_key',g['g'][0]),('shape_mask',g['g'][6]),('lattice',g['g'][2]),('overlap',read_npy(g['z'],'0:overlap.npy'))]:assert np.array_equal(read_npy(g['z'],f'{i}:{field}.npy'),ref)
     dft=label.ravel()[g['perm']].astype(np.complex128);valid=(shape&mask).ravel()[g['perm']]
     hb=pc.decode_graph_labels(label,shape,g['g'][0],g['g'][1],g['g'][5]);hk,_,_=pc.assemble_bloch(hb,*g['g'][:3],g['ae'].POINTS)
-    sens=np.zeros((2,len(dft)),np.complex128);dftev=[];quality=[]
+    sens=np.zeros((2,len(dft)),np.complex128);dftev=[];quality=[];direct=np.zeros(2)
+    if i==0:
+        phb=pc.read_hdf5_blocks(g['indices'][0][sid],g['g'][0],g['g'][1]);dh,_,_=pc.assemble_bloch([pp-dd for pp,dd in zip(phb,hb)],*g['g'][:3],g['ae'].POINTS)
     for k,(h,s) in enumerate(zip(hk,g['g'][3])):
         ev,c=linalg.eigh((h+h.conj().T)/2,(s+s.conj().T)/2,subset_by_index=[0,287],driver='gvx',check_finite=False);dftev.append(ev)
         if k==0:
             orth=float(abs(c.conj().T@s@c-np.eye(288)).max());assert orth<1e-8;quality.append(orth)
         for segment,cc in enumerate([c,c[:,108:288]]):
+            if i==0:direct[segment]+=float(np.trace(cc.conj().T@dh[k]@cc).real)/16
             density=cc@cc.conj().T
             for e,(rr,cols) in enumerate(g['slices']):sens[segment,g['bounds'][e]:g['bounds'][e+1]]+=g['phases'][k,e]*density[cols,rr].T.ravel()/16
     spectra=[];components=[];maes=[];hashes=[]
@@ -173,6 +181,7 @@ def spectrum_one(i):
         v,q=g['ae'].eigens(pc.read_hdf5_blocks(path,g['g'][0],g['g'][1]),g['g'],verify=i==0);spectra.append(v)
         product=sens*delta;assert abs(product.sum(1).imag).max()<1e-8
         parts=np.array([np.bincount(g['tags'],weights=pp.real,minlength=3) for pp in product]);assert np.allclose(parts.sum(1),product.sum(1).real,rtol=0,atol=1e-9)
+        if i==0 and len(spectra)==1:assert np.allclose(parts.sum(1),direct,rtol=0,atol=1e-8),(parts.sum(1),direct)
         components.append(parts);hashes.append(sha(path))
     np.savez_compressed(dest,structure_id=sid,prediction=np.array(spectra),dft_occupied=np.array(dftev),first_order=np.array(components),MAE=np.array(maes),source_hashes=np.array(hashes),S_orthogonality=quality,k_fractional=g['ae'].POINTS)
     print('SPECTRUM',i,sid,flush=True);return sid
