@@ -6,7 +6,7 @@ os.environ.update(OPENBLAS_NUM_THREADS='1',MPLCONFIGDIR=str(O/'mpl'))
 import sys
 sys.path.insert(0,str(O/'deps'))
 import numpy as np,pandas as pd,json
-read=lambda f:pd.read_csv(O/f,dtype={'structure_id':str})
+read=lambda f:pd.read_csv(O/f,dtype={'structure_id':str},low_memory=False)
 t=read('training-distribution.csv');c=read('correlation-summary.csv');g=read('groups.csv');pairs=read('correlation.csv');cent=read('validation-centers.csv');d=read('coverage-directions.csv');noise=read('NiBr2-input-floor.csv');floor=read('NiBr2-floor-fractions.csv');sib=read('validation-siblings.csv');resp=read('response-pair-check.csv')
 def fmt(v):return '未定义' if pd.isna(v) else f'{v:.3f}'
 def ci(row):return f'{fmt(row.median_rho)} [{fmt(row.CI95_low)}, {fmt(row.CI95_high)}]'
@@ -14,14 +14,11 @@ def table(headers,rows):return '| '+' | '.join(headers)+' |\n| '+' | '.join(['--
 def get(mat,metric,scope):return c[(c.material==mat)&(c.protocol=='wide')&(c.metric==metric)&(c.target=='R_ratio')&(c.scope==scope)].iloc[0]
 # Preserve all numeric evidence. Interpretation is deliberately not selected by p-value.
 lines=[]
-lines.append('训练集磁矩方向铺满球面：CrI3 和 NiBr2 在 288 个等面积格子中的占用率都是 100%，并没有基本只围绕 ±z。')
-for mat in ['CrI3','NiBr2']:
- row=get(mat,'absolute_path_max','all');within=get(mat,'absolute_path_max','within');lines.append(f'{mat} 的局部绝对构型路径距离与 long/short R 比值的跨模型中位相关为 {ci(row)}，结构内为 {ci(within)}。')
-lines.append('这些是描述性证据。是否支持假设 B，要一起看结构内关系、方向覆盖及 seed 一致性；不能用单个正相关认定机制。\n')
+lines.append('训练集磁矩方向铺满球面：两材料的288个等面积格子均有样本，验证中心大多在训练分布的常见范围。CrI3有跨seed一致但很弱的局部覆盖关联，NiBr2没有同向关联；单原子与方向覆盖也不支持统一解释，因此假设B目前不能作为long后DTR上升的共同主要机制。结论仅是描述性证据：两材料wide各20个结构，basis主体只有单seed，少数basis有三个seed；原NiBr2八点结果只能看趋势。\n')
 lines.append('## 训练集和验证中心\n')
 lines.append(table(['材料','训练结构 / 磁性原子','模长中位数 [5%,95%] μB','球面格占用','±z 10° / 30° 内比例'],[[r.material,f'{r.train_structures} / {r.magnetic_atoms}',f'{r.magnitude_median:.5f} [{r.magnitude_q05:.5f}, {r.magnitude_q95:.5f}]',f'{r.occupied_fraction:.1%}',f'{r.fraction_within_10deg_pmz:.2%} / {r.fraction_within_30deg_pmz:.2%}'] for r in t.itertuples()]))
 lines.append('球面格是 12 段均匀 cos(theta) × 24 段均匀 phi，每格面积相同。均匀球面的 ±z 10°、30° 理论比例为 1.52%、13.40%。占满格子只说明单原子绝对方向广泛覆盖，不代表所有多原子组合都覆盖。')
-for mat in ['CrI3','NiBr2']:lines.append(f'![{mat} 训练方向]({mat}-training-directions.png)')
+for mat in ['CrI3','NiBr2']:lines.append(f'![{mat} 训练方向]({O}/{mat}-training-directions.png)')
 rows=[]
 for (mat,kind),h in cent[cent.protocol=='wide'].groupby(['material','kind']):rows.append([mat,kind,f'{h.training_loo_percentile.min():.1f} / {h.training_loo_percentile.median():.1f} / {h.training_loo_percentile.max():.1f}',f'{int((h.training_loo_percentile>95).sum())} / {len(h)}'])
 lines.append(table(['材料','距离口径','验证中心所在训练 LOO 百分位：最小 / 中位 / 最大','高于95百分位的结构'],rows))
@@ -71,7 +68,7 @@ lines.append((O/'decision-rule.md').read_text())
 lines.append('主口径用局部绝对磁矩方向。绝对版保留实验中的晶格坐标轴；若 DFT 包含 SOC，绝对自旋方向有物理意义。本任务没有重新追溯原始 DFT 的 SOC 开关，因此不把 SOC 当作已经核实的新结论。相对版消去整体自旋转动，用来检查结论是否只来自绝对朝向。单原子版本单独报告，不能替代多原子磁构型覆盖。')
 lines.append('每个训练结构的所有同元素活跃磁性原子都进入参照库。活跃条件是 flag=1 且模长>1e-12。球坐标按项目 to_cartesian 转换后归一化。描述符不包含模长；这检验的是固定模长的方向覆盖假设。')
 lines.append('最近邻壳层按周期实空间距离定义。枚举 [-2,2]^3 晶格平移，排除零距离；取距离≤1.20×第一最近距离的磁性邻居。CrI3 有3邻居，NiBr2 有6邻居。原子坐标按全局 xy 方位角排序；枚举保持邻居位移单位向量 Gram 矩阵的几何对称排列，容差0.15。CrI3有6种，NiBr2有12种。逐结构确认几何 Gram 偏差小于该阈值。绝对版在这些排列上取最小距离，不旋转自旋坐标轴。相对版也对相同排列取最小值。距离和下一壳层范围见 *-local-bank-method.json。')
-lines.append('single 距离是单位向量间夹角，单位度。局部 absolute 距离是中心+邻居单位磁矩的 RMS 欧氏弦长。relative 描述符包含所有两两 cos，包括中心–邻居及邻居–邻居；距离是 cos 差的 RMS。不同口径的数值尺度不能直接比较。每个训练中心的全部等价排列只算一个近邻样本。')
+lines.append('路径和k近邻表中的 single 距离是单位向量间夹角，单位度。validation-centers.csv 与训练LOO文件中的 single 中心距离采用欧氏弦长；中心与训练LOO始终使用同一弦长口径计算百分位。局部 absolute 距离是中心+邻居单位磁矩的 RMS 欧氏弦长。relative 描述符包含所有两两 cos，包括中心–邻居及邻居–邻居；距离是 cos 差的 RMS。不同口径的数值尺度不能直接比较。每个训练中心的全部等价排列只算一个近邻样本。')
 lines.append('路径包含未扰动中心及六个正负端点，报告最近训练距离的最大值和平均值。k近邻平均距离也报告，k=10/30/100。每个扰动方向的切向量来自项目 tangent_basis 和 manifest 的方位角，曲线端点从保留输入图读取或按原 Rodrigues 构造逐位复算。CrI3 wide 和原8点图均核对 magmom_sha256；NiBr2 wide 的图没有实体文件，直接复算全部状态并与 manifest 的逐状态 SHA256 核对。未创建新推理输入，未推理。')
 lines.append('方向覆盖以中心的 k 个最近训练局部样本为邻域，先按最小描述符距离对齐排列。设训练位移 Δ=x_train−x_center，切向单位向量 t 是沿评估磁转动的描述符导数归一化（中央差分±1e-5 rad）。projection=sqrt(mean((Δ·t)^2))；fraction=mean(|Δ·t|/||Δ||)。零位移贡献0；导数退化时方向量为0。两者越大表示该方向的训练变化越多；另保存 scarcity=−fraction。single 的 projection 是单位向量欧氏弦长投影，不是角度。使用绝对投影同时保留正负两侧，不要求训练点只在扰动的正向。')
 lines.append('方向覆盖衡量近邻位移的幅度与比例。它不是密度的唯一估计：近邻本身越远，projection 也可能变大。所以同时报告距离、fraction、projection 和三个k值，不事后挑选最有利结果。相对描述符上的切线是相对夹角变化方向，不是原始三维自旋的投影。')
