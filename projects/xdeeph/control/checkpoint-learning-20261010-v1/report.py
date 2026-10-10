@@ -16,7 +16,7 @@ def main():
         rr=sorted([r for r in rows if r['label']==m['label']],key=lambda r:int(r['epoch']))
         for r in rr:
             for key in list(r):
-                if key not in ['label','material','mode'] and r[key]!='':r[key]=float(r[key])
+                if key not in ['label','material','mode','metric_version'] and r[key]!='':r[key]=float(r[key])
             r['epoch']=int(r['epoch'])
         history={int(k):v for k,v in m['history'].items()};early=history[min(history)];last=history[max(history)]
         mae80=min(e for e,v in history.items() if v<=last+.2*(early-last))
