@@ -158,10 +158,10 @@ def init_spectra():
         perm.append((e*4*common**2+np.arange(4*common**2).reshape(2,2,common,common)[:,:,:na,:nb].transpose(0,2,1,3)).ravel())
         onsite=np.all(k[:3]==0) and aa==bb;tag=0 if onsite and atoms[aa]==28 else 1 if onsite else 2
         tags.extend([tag]*(4*na*nb));bounds.append(bounds[-1]+4*na*nb);slices.append((slice(off[aa],off[aa+1]),slice(off[bb],off[bb+1])))
-    indices=[]
+    indices=[];all_indices=read(C/'Ni-prediction-index.json') if (C/'Ni-prediction-index.json').exists() else None
     for p in points:
         assert read(Path(p['directory'])/'source-integrity.json')['unchanged']
-        indices.append(a.output_index(Path(p['directory']),ids))
+        indices.append({s:Path(path) for s,path in all_indices[p['directory']].items()} if all_indices and p['directory'] in all_indices else a.output_index(Path(p['directory']),ids))
     G=dict(plan=plan,points=points,z=z,g=g,ids=ids,ae=ae,perm=np.concatenate(perm),tags=np.array(tags),bounds=np.array(bounds),slices=slices,phases=np.exp(2j*np.pi*ae.POINTS@keys[:,:3].T),indices=indices)
 
 def spectrum_one(i):
@@ -200,8 +200,19 @@ def spectra(chunk):
     (OUT/'structures').mkdir(exist_ok=True)
     with ProcessPoolExecutor(max_workers=8,initializer=init_spectra) as pool:list(pool.map(spectrum_one,range(chunk*8,min((chunk+1)*8,400))))
 
+def index_ni():
+    plan=read(C/'plan.json')
+    with zipfile.ZipFile(plan['Ni_graph']) as z:ids=list(map(str,read_npy(z,'__info__:all_structure_id.npy')))
+    indices={}
+    for p in plan['points']:
+        if p['material']=='NiBr2':
+            assert read(Path(p['directory'])/'source-integrity.json')['unchanged']
+            indices[p['directory']]={s:str(path) for s,path in a.output_index(Path(p['directory']),ids).items()}
+    save(C/'Ni-prediction-index.json',indices);print('Prediction paths bound',sum(len(v) for v in indices.values()),flush=True)
+
 if __name__=='__main__':
     if sys.argv[1]=='prepare':prepare()
     elif sys.argv[1]=='point':point(int(sys.argv[2]))
     elif sys.argv[1]=='spectra':spectra(int(sys.argv[2]))
     elif sys.argv[1]=='fix-pilot-mae':fix_pilot_mae()
+    elif sys.argv[1]=='index-ni':index_ni()
