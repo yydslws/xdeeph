@@ -10,7 +10,7 @@ if len(done)==3 and (OUT/'user-scope-update.json').exists():
  conclusion=f'这 3 个能直接测的 bs=4 训练模型，改用 bs=1 推理后 test MAE 是 bs=4 推理的 {min(ratios):.3f}–{max(ratios):.3f} 倍；13 个历史模型因配置不兼容，按用户要求跳过。'
 elif len(done)==16:
  conclusion=f'推理 bs 确实影响结果：这 16 个模型改用 bs=1 后，test MAE 是训练 bs 推理的 {min(ratios):.3f}–{max(ratios):.3f} 倍；逐模型结果如下。'
-else:conclusion=f'尚未全部完成：16 个模型中 {len(done)} 个已完成，{len(failed)} 个失败或未完成，不能给出覆盖全部模型的结论。'
+else:conclusion=f'已完成的 {len(done)} 个 bs=4 训练模型，改用 bs=1 后 test MAE 是 bs=4 的 {min(ratios):.3f}–{max(ratios):.3f} 倍；其余直接可测模型尚未完成，13 个历史模型按用户要求跳过。'
 text=conclusion+'\n\n主表采用 pooled（所有有效复数 Hamiltonian 元素误差模长的均值），原始单位，不作单位换算。\n\n'
 fields=[('model','模型'),('material','材料'),('train_bs','训练 bs'),('test_structures','test 结构数'),('deepx_test_mae','日志 test MAE'),('train_bs_inference_mae','训练 bs 推理 MAE'),('bs1_inference_mae','bs=1 推理 MAE'),('bs1_over_train_bs','bs=1 / 训练 bs'),('bs1_over_deepx','bs=1 / 日志')]
 text+='| '+' | '.join(label for _,label in fields)+' |\n| '+' | '.join(['---']*len(fields))+' |\n'
@@ -31,9 +31,9 @@ text+='- 图通过现有 merge_graph 生成，配置使用现有 config_text；�
 text+='- by_structure 默认打乱顺序，复用 batch-dependence 的 get_indices 入口固定 test 顺序，每 N 个结构一批。实际 _predict 入口使用 global_batch 的非负结构 ID 排除 padding，同时核对每批索引、节点数、真实结构数、输入精度；失败检查直接拒绝作业。最后不足一批按实际数量运行并记录。\n'
 text+='- MAE 复用 decode_graph_labels、read_hdf5_blocks，只算 shape_mask 与 mask 都有效的复数元素。HDF5 为 complex64；target_symmetrize=true，和参考实验一致。全部原始 Hamiltonian 输出保留。原始未写盘前预测的诊断值未作为本次 MAE。\n'
 text+='\n失败和跳过：\n\n'
- if (OUT/'user-scope-update.json').exists():text+='用户后续明确要求不做历史兼容，只测能直接运行的模型。已停止兼容准备，没有提交兼容重跑作业；新目录内尚未完成的私有副本保留，不删除。\n\n'
+if (OUT/'user-scope-update.json').exists():text+='用户后续明确要求不做历史兼容，只测能直接运行的模型。已停止兼容准备，没有提交兼容重跑作业；新目录内尚未完成的私有副本保留，不删除。\n\n'
 a=json.loads((OUT/'attempt-failures.json').read_text())
-for x in a:text+=f"- 作业 {x['job_id']}：{x['reason']}。该尝试未用于 MAE；已重跑。\n"
+for x in a:text+=f"- 作业 {x['job_id']}：{x['reason']}。该尝试未用于 MAE。\n"
 text+='- 两个校验的初版包装脚本遇到正常 SystemExit(0)，误记 success=false；原记录保留。通过完整前向返回记录、全部顺序批次、完整 HDF5 和 CLI 成功结束日志确认成功，另写 runtime-confirmed.json；后续脚本已修正。Slurm accounting 数据库不可用，完成证据采用上述实际运行记录。\n'
 for r in failed:text+=f"- {r['material']}/{r['model']}：{r['status']}。\n"
 if not failed:text+='- 最终 16/16 个目标模型均完成，没有最终失败或跳过的模型。\n'
