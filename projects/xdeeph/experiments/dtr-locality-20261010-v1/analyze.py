@@ -31,10 +31,15 @@ def index(directory,expected=None):
 # Only change strict all-output existence gate; graph record ordering, load and fit stay original.
 old.output_index=index
 plan=read(ROOT/'control/a3-fp64-20261009/a3-plan.json')['models']
-sources=[];protected={}
+sources=[];protected=read(OUT/'preservation-check.json')['before'] if (OUT/'preservation-check.json').exists() else {}
+journal=OUT/'starting-hashes.jsonl'
+if journal.exists():
+ for line in journal.read_text().splitlines():protected.update(json.loads(line))
 def protect(p):
  p=Path(p)
- if p.is_file() and str(p) not in protected:protected[str(p)]=sha(p)
+ if p.is_file() and str(p) not in protected:
+  protected[str(p)]=sha(p)
+  with journal.open('a') as h:h.write(json.dumps({str(p):protected[str(p)]})+'\n')
 def add(dataset,item,mp,m):
  m['material']=item['material'];m.setdefault('job_dir',str(Path(item.get('out',item.get('folder','')))/'jobs'/item['run_id']/'combined'))
  idx=index(m['job_dir']);sources.append(dict(dataset=dataset,item=item,m=m,index=idx,manifest=str(mp)))
@@ -56,8 +61,10 @@ for item in read(ROOT/'experiments/fp64-noise-validation/manifest.json')['models
  m={**base,'combined_graph':j['profile']['graph_path'],'combined_records':rr,'job_dir':str(Path(j['config']).parent),'formal_row':{'run_id':item['run_id']}}
  add('noise4',item,ROOT/'experiments/fp64-noise-validation/manifest.json',m);protect(item['formal_manifest'])
 for src in sources:
- item=src['item'];cp=ROOT/'checkpoints'/item['material']/item['run_id']/'model/train.toml';protect(cp)
- cfg=tomllib.loads(cp.read_text());adv=cfg['model']['advanced'];src['cfg']={'num_blocks':adv['num_blocks'],'receptive_hops':adv['num_blocks'],'basis_rmax':adv.get('basis_rmax'),'gaussian_basis_rmax':adv.get('gaussian_basis_rmax'),'latent_edge_cutoff':adv.get('latent_edge_cutoff'),'third_center_rcut':cfg['data']['dataloader'].get('third_center_rcut')}
+ item=src['item'];cp=ROOT/'checkpoints'/item['material']/item['run_id']/'model/train.toml'
+ if not cp.is_file():cp=Path(src['m']['runtime_model'])/'train.toml'
+ protect(cp);protect(Path(src['m']['runtime_model'])/'train.toml')
+ cfg=tomllib.loads(cp.read_text());adv=cfg['model']['advanced'];src['cfg']={'config_path':str(cp),'num_blocks':adv['num_blocks'],'receptive_hops':adv['num_blocks'],'basis_rmax':adv.get('basis_rmax'),'gaussian_basis_rmax':adv.get('gaussian_basis_rmax'),'latent_edge_cutoff':adv.get('latent_edge_cutoff'),'third_center_rcut':cfg['data']['dataloader'].get('third_center_rcut')}
 save('preservation-check.json',{'status':'before','before':protected})
 inventory=[]
 for src in sources:
@@ -112,8 +119,17 @@ def geometry(m,sid):
   for v in adj[u]:
    if np.isinf(dist[v]):dist[v]=dist[u]+1;q.append(v)
  hops=np.minimum(dist[ei[0]],dist[ei[1]])
- # Exact minimum image via ASE (handles skewed cells). Each endpoint including edge translation is reduced independently.
- from ase.geometry import find_mic
+ # Exact MIC: finite integer search bounded by smallest lattice singular value.
+ # Nearest rounded fractional image gives an upper bound for distance; every
+ # improving image has fractional norm <= upper_bound/sigma_min(lattice).
+ def find_mic(delta,cell,pbc=True):
+  from itertools import product
+  frac=delta@np.linalg.inv(cell);nearest=np.rint(frac);centered=(frac-nearest)@cell
+  bound=max(np.linalg.norm(centered,axis=1))/np.linalg.svd(cell,compute_uv=False)[-1]
+  extent=int(np.ceil(bound+.5));offset=np.array(list(product(range(-extent,extent+1),repeat=3)))
+  candidates=(frac[:,None,:]-nearest[:,None,:]-offset[None,:,:])@cell
+  sq=np.sum(candidates*candidates,axis=2);which=np.argmin(sq,axis=1)
+  return candidates[np.arange(len(delta)),which],np.sqrt(sq[np.arange(len(delta)),which])
  lat=lat.reshape(3,3);p1=pos[ei[0]];p2=pos[ei[1]]+ek[:,:3]@lat
  _,d1=find_mic(p1-pos[target],lat,pbc=True);_,d2=find_mic(p2-pos[target],lat,pbc=True);real=np.minimum(d1,d2)
  # Packed entries per edge exactly follow shape_mask in original load.
