@@ -56,6 +56,17 @@ def basis():
  lines=['Gaussian/Bessel比值<1代表Gaussian DTR更小、更光滑；>1代表Bessel更光滑。']
  for f in families:lines.append(f"{f['stage']}: Gaussian/Bessel={f['Gaussian_over_Bessel']:.5g}, 95% CI [{f['CI95_low']:.5g}, {f['CI95_high']:.5g}].")
  for stage in ['short','long']:lines.append(f"{stage}: DTR B12<B16<B20 在三个seed均成立: {all(r['DTR_B12_lt_B16_lt_B20'] for r in monotonic if r['stage']==stage)}。这表示随basis数增加DTR上升；更光滑对应DTR更小。")
+ fig,axes=plt.subplots(1,2,figsize=(12,4.5))
+ for ax,stage in zip(axes,['short','long']):
+  group=[r for r in summaries if r['stage']==stage]
+  for i,b in enumerate(bs):
+   q=next(v for v in group if v['basis']==b);color='tab:blue' if b.startswith('G') else 'tab:orange'
+   values=[v['DTR'] for v in rr if v['basis']==b and v['stage']==stage]
+   ax.scatter([i-.12,i,i+.12],values,color=color,s=20)
+   ax.errorbar(i,q['geometric_mean'],yerr=[[q['geometric_mean']-q['CI95_low']],[q['CI95_high']-q['geometric_mean']]],fmt='k_',capsize=4)
+  ax.set_xticks(range(6),bs);ax.set_yscale('log');ax.set_title('CrI3 '+stage);ax.set_ylabel('geometric DTR (lower=smoother)');ax.grid(axis='y',alpha=.2)
+ fig.suptitle('Three seeds per basis; black: mean and hierarchical 95% CI');fig.tight_layout();fig.savefig(dest/'basis-seed-comparison.png',dpi=180);plt.close(fig)
+ lines+=['逐basis几何平均、seed范围与区间见basis-summary.csv；逐seed点和配对层级区间见all-models.csv、basis-paired-hierarchical-CI.csv。区间为给定三个seed及当前basis面板的个别区间，未做多重比较校正。',f'![basis seed comparison]({dest}/basis-seed-comparison.png)']
  (dest/'results.md').write_text('\n\n'.join(lines)+'\n');print('\n'.join(lines),flush=True)
 
 def trajectories():
@@ -88,6 +99,21 @@ def trajectories():
  save(dest/'selection-definition.json',dict(objectives=['validation MAE lower','DTR lower','absolute valence J_model/J_DFT -1 lower'],composite='equal average within-trajectory ranks; ties retained; Pareto flags also supplied',correlations='per seed raw signed metrics, all ten pairs; overlapping late best/latest checkpoints retained; descriptive epochs autocorrelated, p-values not independent-replicate evidence'))
  assert all(sha(p)==h for p,h in read(O/'protected-sources.json').items())
  save(dest/'completion.json',dict(done=True,NiBr2_wide_models=len(wide),checkpoint_mechanism_points=len(points),old_results_and_HANDOFF_unchanged=True))
+ lines=['NiBr2 wide模型/seed/checkpoint共36个；两个long seed各11个checkpoint。全部新推理为N3 fp64、bs1、float64磁矩，旧结果与HANDOFF保持不变。','综合选择为MAE、DTR、|价带交换比值−1|等权平均组内排名；并列及Pareto点保留。Br/Ni onsite gap为共享一阶Huber权重下的J13误差贡献，原始单位（推断为eV）。Spearman按每条轨迹分别计算，epoch之间相关，p值仅作描述。']
+ for group in dict.fromkeys(r['trajectory'] for r in points):
+  chosen=[r for r in best if r['trajectory']==group];epochs=', '.join(str(r['epoch']) for r in chosen)
+  lines+=['### '+group,'三指标综合最好epoch：'+epochs,'![epoch metrics]('+str(dest)+'/'+group+'.png)','| epoch | MAE | DTR | valence ratio | Br onsite gap | Ni onsite gap | best |','|---:|---:|---:|---:|---:|---:|---|']
+  for r in sorted([r for r in points if r['trajectory']==group],key=lambda r:r['epoch']):lines.append('| '+str(r['epoch'])+' | '+' | '.join(f'{r[k]:.6g}' for k in ['validation_mae','DTR','valence_exchange_ratio','Br_onsite_gap','Ni_onsite_gap'])+' | '+('yes' if r['joint_best'] else '')+' |')
+  lines+=['','| metric A | metric B | Spearman rho | n |','|---|---|---:|---:|']
+  for q in corr:
+   if q['trajectory']==group:lines.append('| '+q['a']+' | '+q['b']+' | '+(f'{q["rho"]:.5g}' if q['rho'] is not None else 'undefined')+' | '+str(q['n'])+' |')
+  lines+=['']
+ lines+=['已有CrI3轨迹没有overlap S，无法提供价带交换比值及三指标最优。其他已有seed轨迹的未测checkpoint保持缺失标记，见existing-trajectory-inventory目录。']
+ rendered=''
+ for i,line in enumerate(lines):
+  separator='\n' if i and line.startswith('|') and lines[i-1].startswith('|') else '\n\n'
+  rendered+=(separator if i else '')+line
+ (dest/'results.md').write_text(rendered+'\n')
  print('REPORT READY',dest,flush=True)
 
 if __name__=='__main__':{'existing':existing,'basis':basis,'trajectories':trajectories}[sys.argv[1]]()
