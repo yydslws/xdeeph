@@ -119,22 +119,32 @@ def point(index):
         for s in m['structures']:details+=score.score_structure(dest,m,p['label'],s['structure_id'],zero,perturb)['details']
         selected=[r for r in details if r['partition']=='full_canonical' and r['direction'] in ['tangent_1','tangent_2']];assert len(selected)==8
         result['DTR']=float(np.mean([float(r['se']) for r in selected]));write(dest/'DTR-details.csv',details)
-        mae=[]
-        with zipfile.ZipFile(p['graph']) as z:
-            ids=list(map(str,read_npy(z,'__info__:all_structure_id.npy')));ix={s:i for i,s in enumerate(ids)}
-            mapping=np.load(io.BytesIO(z.read('__info__:elements_orbital_map.npy')),allow_pickle=True).item();common=int(read_npy(z,'__info__:common_orbital_num.npy'))
-            for sid in plan['Cr_validation']:
-                i=ix[sid];shape=read_npy(z,f'{i}:shape_mask.npy');mask=read_npy(z,f'{i}:mask.npy');keys=read_npy(z,f'{i}:edge_key.npy')
-                counts=np.array([sum(2*int(l)+1 for l in mapping[int(atom)]) for atom in read_npy(z,f'{i}:x.npy')])
-                pred=np.concatenate([b.ravel() for b in pc.read_hdf5_blocks(idx[sid],keys,counts)])
-                label=np.concatenate([b.ravel() for b in pc.decode_graph_labels(read_npy(z,f'{i}:label.npy'),shape,keys,counts,common)])
-                valid=np.concatenate([b.ravel().real.astype(bool) for b in pc.decode_graph_labels((shape&mask).astype(np.complex128),shape,keys,counts,common)])
-                delta=(pred-label)[valid]
-                mae.append(dict(structure_id=sid,MAE=float(np.mean(abs(delta))),MAE_real_imag=float(np.mean(abs(delta.real)+abs(delta.imag))/2),n=len(delta)))
+        mae=cr_mae(p,plan,idx)
         result['validation_mae']=float(np.mean([r['MAE'] for r in mae]));write(dest/'validation-MAE.csv',mae)
     assert all(sha(k)==h for k,h in protected.items())
     save(dest/'source-integrity.json',dict(CPU_only=True,source_hashes=protected,unchanged=True))
     save(dest/'summary.json',result);print('DONE',result,flush=True)
+
+def cr_mae(p,plan,idx):
+    mae=[]
+    with zipfile.ZipFile(p['graph']) as z:
+        ids=list(map(str,read_npy(z,'__info__:all_structure_id.npy')));ix={s:i for i,s in enumerate(ids)}
+        mapping=np.load(io.BytesIO(z.read('__info__:elements_orbital_map.npy')),allow_pickle=True).item();common=int(read_npy(z,'__info__:common_orbital_num.npy'))
+        for sid in plan['Cr_validation']:
+            i=ix[sid];shape=read_npy(z,f'{i}:shape_mask.npy');mask=read_npy(z,f'{i}:mask.npy');keys=read_npy(z,f'{i}:edge_key.npy')
+            counts=np.array([sum(2*int(l)+1 for l in mapping[int(atom)]) for atom in read_npy(z,f'{i}:x.npy')])
+            pred=np.concatenate([b.ravel() for b in pc.read_hdf5_blocks(idx[sid],keys,counts)])
+            label=np.concatenate([b.ravel() for b in pc.decode_graph_labels(read_npy(z,f'{i}:label.npy'),shape,keys,counts,common)])
+            valid=np.concatenate([b.ravel().real.astype(bool) for b in pc.decode_graph_labels((shape&mask).astype(np.complex128),shape,keys,counts,common)])
+            delta=(pred-label)[valid]
+            mae.append(dict(structure_id=sid,MAE=float(np.mean(abs(delta))),MAE_real_imag=float(np.mean(abs(delta.real)+abs(delta.imag))/2),n=len(delta)))
+    return mae
+
+def fix_pilot_mae():
+    plan=read(C/'plan.json');p=plan['points'][22];dest=Path(p['directory']);summary=read(dest/'summary.json')
+    m=read(p['manifest']);idx=a.output_index(dest,[r['state_id'] for r in m['combined_records']]+plan['Cr_validation'])
+    mae=cr_mae(p,plan,idx);summary['validation_mae']=float(np.mean([r['MAE'] for r in mae]));write(dest/'validation-MAE.csv',mae);save(dest/'summary.json',summary)
+    print('Correct physical orbital ordering checked for Cr pilot MAE',summary,flush=True)
 
 G=None
 def init_spectra():
@@ -194,3 +204,4 @@ if __name__=='__main__':
     if sys.argv[1]=='prepare':prepare()
     elif sys.argv[1]=='point':point(int(sys.argv[2]))
     elif sys.argv[1]=='spectra':spectra(int(sys.argv[2]))
+    elif sys.argv[1]=='fix-pilot-mae':fix_pilot_mae()
