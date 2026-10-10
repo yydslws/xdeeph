@@ -69,8 +69,8 @@ def basis():
  lines+=['逐basis几何平均、seed范围与区间见basis-summary.csv；逐seed点和配对层级区间见all-models.csv、basis-paired-hierarchical-CI.csv。区间为给定三个seed及当前basis面板的个别区间，未做多重比较校正。',f'![basis seed comparison]({dest}/basis-seed-comparison.png)']
  (dest/'results.md').write_text('\n\n'.join(lines)+'\n');print('\n'.join(lines),flush=True)
 
-def trajectories():
- dest=O/'NiBr2/trajectory-report';dest.mkdir(exist_ok=False);wide,_=summary_rows('NiBr2');write(dest/'all-wide-models.csv',wide);mech=[]
+def trajectories(dest_name='trajectory-report'):
+ dest=O/'NiBr2'/dest_name;dest.mkdir(exist_ok=False);wide,_=summary_rows('NiBr2');write(dest/'all-wide-models.csv',wide);mech=[]
  for m in read(O/'mechanism/models.json'):mech.append(read(O/'mechanism/models'/m['id']/'completion.json'))
  points=[]
  for r in mech:
@@ -99,7 +99,7 @@ def trajectories():
  save(dest/'selection-definition.json',dict(objectives=['validation MAE lower','DTR lower','absolute valence J_model/J_DFT -1 lower'],composite='equal average within-trajectory ranks; ties retained; Pareto flags also supplied',correlations='per seed raw signed metrics, all ten pairs; overlapping late best/latest checkpoints retained; descriptive epochs autocorrelated, p-values not independent-replicate evidence'))
  assert all(sha(p)==h for p,h in read(O/'protected-sources.json').items())
  save(dest/'completion.json',dict(done=True,NiBr2_wide_models=len(wide),checkpoint_mechanism_points=len(points),old_results_and_HANDOFF_unchanged=True))
- lines=['NiBr2 wide模型/seed/checkpoint共36个；两个long seed各11个checkpoint。全部新推理为N3 fp64、bs1、float64磁矩，旧结果与HANDOFF保持不变。','综合选择为MAE、DTR、|价带交换比值−1|等权平均组内排名；并列及Pareto点保留。Br/Ni onsite gap为共享一阶Huber权重下的J13误差贡献，原始单位（推断为eV）。Spearman按每条轨迹分别计算，epoch之间相关，p值仅作描述。']
+ lines=[f'NiBr2 wide模型/seed/checkpoint共{len(wide)}个；交换/onsite测量共{len(points)}个checkpoint。全部新推理为N3 fp64、bs1、float64磁矩，旧结果与HANDOFF保持不变。','综合选择为MAE、DTR、|价带交换比值−1|等权平均组内排名；并列及Pareto点保留。Br/Ni onsite gap为共享一阶Huber权重下的J13误差贡献，原始单位（推断为eV）。Spearman按每条轨迹分别计算，epoch之间相关，p值仅作描述。']
  for group in dict.fromkeys(r['trajectory'] for r in points):
   chosen=[r for r in best if r['trajectory']==group];epochs=', '.join(str(r['epoch']) for r in chosen)
   lines+=['### '+group,'三指标综合最好epoch：'+epochs,'![epoch metrics]('+str(dest)+'/'+group+'.png)','| epoch | MAE | DTR | valence ratio | Br onsite gap | Ni onsite gap | best |','|---:|---:|---:|---:|---:|---:|---|']

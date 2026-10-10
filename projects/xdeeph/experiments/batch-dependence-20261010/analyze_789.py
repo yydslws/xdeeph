@@ -22,4 +22,61 @@ def t8():
  save('T8-complete.json',{'status':'complete','model':'A G160-long epoch338','fp64':True,'batch_size':1,'rows':rows});csvwrite('T8-edges.csv',edges)
  # Make rectangular summary CSV.
  fields=list(dict.fromkeys(k for r in rows for k in r));csvwrite('T8.csv',[{k:r.get(k) for k in fields} for r in rows]);print(json.dumps(rows,indent=2))
+
+def sectors(spec):
+ import re
+ groups={p:[] for p in 'EO'};offset=0
+ for mul,l,par in re.findall(r'(\d+)x(\d+)[eo]([EO])',spec):
+  mul=int(mul);l=int(l);dim=mul*(2*l+1);groups[par].append((slice(offset,offset+dim),2*l+1));offset+=dim
+ return groups
+
+def q_per_edge(x,chunks):
+ return sum(np.sum(x[:,sl]**2,axis=1)/dim for sl,dim in chunks)/len(chunks)
+
+def candidate_output(x,spec,mode,groups,edge_budget=8192):
+ y=np.empty_like(x)
+ for chunks in sectors(spec).values():
+  q=q_per_edge(x,chunks)
+  if mode=='a':den=np.sqrt(q)
+  elif mode=='b':den=np.full(len(x),np.sqrt(q.sum()))
+  elif mode=='c':den=np.full(len(x),np.sqrt(q.sum()/edge_budget))
+  elif mode=='d':den=np.array([np.sqrt(q[groups==g].sum()) for g in groups])
+  den=np.maximum(den,1e-300)
+  for sl,dim in chunks:y[:,sl]=x[:,sl]/den[:,None]
+ return y
+
+def t7():
+ rows=[];validation=[]
+ for n in [1,2,4,8]:
+  d=O/f'T7/n{n}';c=json.loads((d/'capture-00.json').read_text());b=np.load(d/'batch-00.npz');N=len(b['x']);groups=b['global_edges_batch'][b['edge_sort_index']][:-N];assert c['x64']
+  for i,meta in enumerate(c['metadata']):
+   x=np.load(d/f'norm-00-{i}-0.npy');y=np.load(d/f'norm-00-{i}-1.npy');assert len(x)==len(groups)
+   for mode in 'abcd':
+    pred=candidate_output(x,meta['attributes']['irreps'],mode,groups);delta=abs(pred-y);scale=max(float(np.max(abs(y))),1e-300);elementwise=delta/np.maximum(abs(y),1e-300)
+    rows.append({'batch_size':n,'layer':i,'formula':mode,'max_pointwise_relative_error':float(elementwise.max()),'max_abs_over_output_max':float(delta.max()/scale),'relative_L2_error':float(np.linalg.norm(pred-y)/np.linalg.norm(y)),'captured_edge_rows':len(x),'real_edges_in_norm':int((groups>=0).sum()),'padding_edge_rows':int((groups<0).sum())})
+  raw=np.load(d/'output-00.npy');standard=np.load(O/f'jobs/A-n{n}/raw-predict-00.npz')['value'];validation.append({'bs':n,'capture_vs_existing_raw_relative':float(np.linalg.norm(raw-standard)/np.linalg.norm(standard))});assert validation[-1]['capture_vs_existing_raw_relative']<1e-10
+ maxima={mode:max(r['max_pointwise_relative_error'] for r in rows if r['formula']==mode) for mode in 'abcd'};assert maxima['b']<1e-10 and all(maxima[k]>1e-10 for k in 'acd')
+ result={'status':'complete','winner':'b','max_relative_errors':maxima,'formula':'For time-reversal p=E,O: q_e,p = (1/K_p) sum_(mul,l in p) sum_channel sum_component x[e,channel,component]^2/(2*l+1); Y_p=X_p/sqrt(sum_e q_e,p). No division by number of edges; include the padded rows actually entering TRLayerNorm.','c_edge_budget':8192,'a':'same TR/irrep factors, independent per-edge RMS','d':'same factors, sum only rows assigned to each structure; padding is a separate group','epsilon':'No epsilon is needed to reproduce these captured nonzero-amplitude outputs to <1e-10; behavior at zero is not tested.','rows':rows,'capture_validation':validation,'source_decrypted_or_decompiled':False}
+ csvwrite('T7.csv',rows);save('T7-complete.json',result);print(json.dumps(maxima,indent=2))
+
+def t9():
+ d=O/'T9/path';manifest=json.loads((O/'T9-path.json').read_text());records=manifest['records'];z=np.load(manifest['graph'],allow_pickle=True);stats=[];intercepts=[];bijection=[]
+ for number in range(7):
+  b=np.load(d/f'batch-{number:02d}.npz');dist=[np.max(abs(b['magmom'][:32]-z[f'{i}:magmom'])) for i in range(7)];idx=int(np.argmin(dist));assert dist[idx]<1e-12;bijection.append(idx);c=json.loads((d/f'capture-{number:02d}.json').read_text());intercepts.extend(c['linen_intercept_calls']);r=records[idx]
+  for layer,meta in enumerate(c['metadata']):
+   x=np.load(d/f'norm-{number:02d}-{layer}-0.npy');y=np.load(d/f'norm-{number:02d}-{layer}-1.npy');test=candidate_output(x,meta['attributes']['irreps'],'b',None);assert np.linalg.norm(test-y)/np.linalg.norm(y)<1e-10
+   for p,chunks in sectors(meta['attributes']['irreps']).items():
+    Q=float(q_per_edge(x,chunks).sum());stats.append({'state_id':r['state_id'],'record_index':idx,'signed_step':r['absolute_step']*r['sign'],'layer':layer,'sector':p,'global_squared_statistic':Q,'denominator':float(np.sqrt(Q)),'center_relative_change':None})
+ assert sorted(bijection)==list(range(7));assert not intercepts
+ for r in stats:
+  center=next(c for c in stats if c['record_index']==0 and c['layer']==r['layer'] and c['sector']==r['sector']);r['center_relative_change']=r['denominator']/center['denominator']-1
+ # Decode and symmetrize exactly as the formal Hamiltonian scoring protocol.
+ values=[];valids=[];keys=z['0:edge_key'];mapping=z['__info__:elements_orbital_map'].item();counts=np.array([sum(2*int(l)+1 for l in mapping[int(x)]) for x in z['0:x']]);common=int(z['__info__:common_orbital_num']);sm=z['0:shape_mask'];valid=[v.real.astype(bool) for v in decode_graph_labels((sm&z['0:mask']).astype(np.complex128),sm,keys,counts,common)];canonical=canonical_mask(keys);remote=canonical&(keys[:,3]!=0)&(keys[:,4]!=0);allsel=canonical;hfiles={h.parent.name:h for h in (d/'outputs').rglob('hamiltonian_pred.h5')}
+ for r in records:
+  blocks=read_hdf5_blocks(hfiles[r['state_id']],keys,counts);values.append(blocks)
+ def flat(blocks,sel):return np.concatenate([a[b] for a,b,use in zip(blocks,valid,sel) if use])
+ steps=np.array([r['absolute_step']*r['sign'] for r in records[1:]]);full=[flat(v,allsel) for v in values];far=[flat(v,remote) for v in values];dtr,res,response=taylor_residual(full[0],np.stack(full[1:]),steps);far_response=float(np.linalg.norm(np.stack(far[1:])-far[0]));rms=far_response/np.sqrt(6);sample_rows=[{'state_id':r['state_id'],'remote_response_norm':float(np.linalg.norm(v-far[0]))} for r,v in zip(records[1:],far[1:])]
+ result={'status':'baseline_complete_fixed_statistic_skipped','reason':'Model and TRLayerNorm are Flax NNX modules. Linen nn.intercept_methods registers successfully but receives zero calls over all seven actual model forwards. A Linen positive control receives a callback. No fixed-statistic predictions were made; requested before/after changes cannot be measured.','linen_actual_callback_count':len(intercepts),'linen_control':json.loads((O/'T9-linen-control.json').read_text()),'path':'20_7 tangent_1, existing six perturbations + center, formal G160-long A','batch_size':1,'fp64':True,'baseline':{'remote_canonical_edges':int(remote.sum()),'remote_response_rms':rms,'remote_six_sample_response_norm':far_response,'DTR':dtr,'taylor_residual_norm':res,'full_response_norm':response,'max_relative_denominator_change':max(abs(r['center_relative_change']) for r in stats),'per_sample_remote_response':sample_rows},'fixed':None,'source_decrypted_or_decompiled':False}
+ csvwrite('T9-statistics.csv',stats);save('T9-complete.json',result);print(json.dumps(result,indent=2))
+
 if __name__=='__main__':globals()[sys.argv[1]]()
