@@ -15,4 +15,4 @@ for j in m['jobs']:
   except json.JSONDecodeError:continue
   started.append({'name':j['name'],'batches':len(b),'expected':len(j['expected_batches']),'actual_bs':sorted({x['actual_structure_count'] for x in b})})
  else:states['not_at_forward']+=1
-print('inference_states',dict(states));print('forward_progress',json.dumps(started));print('failures',json.dumps(fail,ensure_ascii=False));(OUT/'latest-status.json').write_text(json.dumps({'queue':lines,'states':dict(states),'started':started,'failures':fail},ensure_ascii=False,indent=2)+'\n')
+print('inference_states',dict(states));print('forward_progress',json.dumps(started));print('failed_attempts',len(fail));(OUT/'latest-status.json').write_text(json.dumps({'queue':lines,'states':dict(states),'started':started,'failures':fail},ensure_ascii=False,indent=2)+'\n')

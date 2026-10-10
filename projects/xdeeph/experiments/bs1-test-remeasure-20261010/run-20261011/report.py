@@ -19,7 +19,7 @@ for r in rows:
  for k,_ in fields:
   v=r[k]
   if v and k not in ['model','material','train_bs','test_structures']:v=f'{float(v):.8g}'
-  vals.append(v or '未完成')
+  vals.append(v or ('推理失败' if r['status'].startswith('failed') else '未完成'))
  text+='| '+' | '.join(vals)+' |\n'
 text+='\n逐结构均值（先算每个结构的 MAE 再作算术平均）也保留在 summary.csv 中，完整逐结构结果为 per-structure.csv。两个材料内所有 test 结构的有效元素数相同，因此 pooled 和逐结构均值相同（仅浮点汇总末位差异）；本次校验不能从数值上区分两种汇总，后续以 pooled 为主。\n\n校验：\n\n| 模型 | 实测 pooled | 逐结构均值 | 日志 test MAE | 相对差异 |\n| --- | --- | --- | --- | --- |\n'
 for c in cal['models']:
@@ -39,6 +39,7 @@ if failed:text+='- 所有历史模型的两种 bs 均实际尝试。配置字段
 if not failed:text+='- 最终 16/16 个目标模型均完成，没有最终失败或跳过的模型。\n'
 verification=json.loads((OUT/'sha256-verification.json').read_text());assert verification['all_unchanged']
 text+=f"\n数据保护：开始前与结束后对 {verification['checked_files']} 个源 checkpoint 文件（含 params/states）、train.toml、dataset_split.json、deepx.log 作 SHA256，全部一致。明细为 sha256-before.json、sha256-after.json、sha256-verification.json。未提交训练、未修改 HANDOFF、未删除文件。\n"
+text+='\n历史失败作业的实际提交 ID、错误、0 次前向调用和 0 个 Hamiltonian 输出详见 failed-inference-jobs.json。需与历史磁性模块匹配的推理实现才能补齐，当前 deeph-xlafix 不能直接加载这 13 个 checkpoint。\n'
 text+='\n本次所有新文件保存于 run-20261011 子目录；已有父目录文件不改。开始前与结束后 SHA256 还覆盖 HANDOFF、AGENTS 和模型注册表。\n'
 (OUT/'results.md').write_text(text)
 print(conclusion)
