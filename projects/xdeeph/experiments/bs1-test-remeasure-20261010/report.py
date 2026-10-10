@@ -6,7 +6,9 @@ m=json.loads((OUT/'manifest.json').read_text());cal=json.loads((OUT/'calibration
 rows=list(csv.DictReader((OUT/'summary.csv').open()));targets=[r for r in rows if int(r['train_bs'])!=1];done=[r for r in targets if r['status']=='done'];failed=[r for r in targets if r['status']!='done']
 assert len(targets)==16
 ratios=[float(r['bs1_over_train_bs']) for r in done]
-if len(done)==16:
+if len(done)==3 and (OUT/'user-scope-update.json').exists():
+ conclusion=f'这 3 个能直接测的 bs=4 训练模型，改用 bs=1 推理后 test MAE 是 bs=4 推理的 {min(ratios):.3f}–{max(ratios):.3f} 倍；13 个历史模型因配置不兼容，按用户要求跳过。'
+elif len(done)==16:
  conclusion=f'推理 bs 确实影响结果：这 16 个模型改用 bs=1 后，test MAE 是训练 bs 推理的 {min(ratios):.3f}–{max(ratios):.3f} 倍；逐模型结果如下。'
 else:conclusion=f'尚未全部完成：16 个模型中 {len(done)} 个已完成，{len(failed)} 个失败或未完成，不能给出覆盖全部模型的结论。'
 text=conclusion+'\n\n主表采用 pooled（所有有效复数 Hamiltonian 元素误差模长的均值），原始单位，不作单位换算。\n\n'
@@ -25,10 +27,11 @@ for c in cal['models']:
 text+='\n方法与核对：\n\n'
 text+='- models.json 的非 bs=1 条目实际为 16 个，另加 2 个 bs=1 训练的校验 backbone。注册表与所有 checkpoint 的 train.toml 的 bs 一致。3 个正式非 bs=1 模型及两个校验有 control/runs JSON，bs 一致；13 个历史模型缺对应 control/runs JSON，无法完成三方核对，明确记在 inventory.json，未拿其他同名正式模型冒充。训练 bs 以各自 train.toml 为准。\n'
 text+='- 每个模型使用 checkpoint 目录下 dataset_split.json 的原始 test 列表。CrI3 为 196 个，NiBr2 为 100 个；所有 ID 在各自训练图中找到。所有 best epoch 与 checkpoint_binding 和日志测试 epoch 一致。\n'
-text+='- 图通过现有 merge_graph 生成，配置使用现有 config_text；使用 deeph-xlafix、fp32、by_structure、独立 JAX cache 和参考实验 XLA_FLAGS。NiBr2 历史配置缺 vr_focus_size 时，在新目录内私有模型副本加现有兼容参数 256，源 checkpoint 不改。\n'
+text+='- 图通过现有 merge_graph 生成，配置使用现有 config_text；使用 deeph-xlafix、fp32、by_structure、独立 JAX cache 和参考实验 XLA_FLAGS。NiBr2 历史配置缺 vr_focus_size 时，准备阶段在新目录内私有模型副本加现有兼容参数 256，源 checkpoint 不改；这些历史模型最终因 basis_rmax 缺失且用户要求不做兼容而跳过。\n'
 text+='- by_structure 默认打乱顺序，复用 batch-dependence 的 get_indices 入口固定 test 顺序，每 N 个结构一批。实际 _predict 入口使用 global_batch 的非负结构 ID 排除 padding，同时核对每批索引、节点数、真实结构数、输入精度；失败检查直接拒绝作业。最后不足一批按实际数量运行并记录。\n'
 text+='- MAE 复用 decode_graph_labels、read_hdf5_blocks，只算 shape_mask 与 mask 都有效的复数元素。HDF5 为 complex64；target_symmetrize=true，和参考实验一致。全部原始 Hamiltonian 输出保留。原始未写盘前预测的诊断值未作为本次 MAE。\n'
 text+='\n失败和跳过：\n\n'
+ if (OUT/'user-scope-update.json').exists():text+='用户后续明确要求不做历史兼容，只测能直接运行的模型。已停止兼容准备，没有提交兼容重跑作业；新目录内尚未完成的私有副本保留，不删除。\n\n'
 a=json.loads((OUT/'attempt-failures.json').read_text())
 for x in a:text+=f"- 作业 {x['job_id']}：{x['reason']}。该尝试未用于 MAE；已重跑。\n"
 text+='- 两个校验的初版包装脚本遇到正常 SystemExit(0)，误记 success=false；原记录保留。通过完整前向返回记录、全部顺序批次、完整 HDF5 和 CLI 成功结束日志确认成功，另写 runtime-confirmed.json；后续脚本已修正。Slurm accounting 数据库不可用，完成证据采用上述实际运行记录。\n'

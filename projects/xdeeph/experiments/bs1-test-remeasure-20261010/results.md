@@ -1,10 +1,10 @@
-两个 bs=1 方法校验通过，其他模型尚未全部完成。
+已完成的推理结果已汇总，其余作业状态见下表。
 
 | model | material | train_bs | test_structures | deepx_test_mae | train_bs_inference_mae | bs1_inference_mae | bs1_over_train_bs | bs1_over_deepx | bs1_pooled | bs1_structure_mean | train_bs_pooled | train_bs_structure_mean | status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| batch-4 | CrI3 | 4 | 196 | 8.921753e-05 |  |  |  |  |  |  |  |  | not_run |
-| wide-batch-4 | CrI3 | 4 | 196 | 7.982262e-05 |  |  |  |  |  |  |  |  | not_run |
-| wide-batch-4-long | CrI3 | 4 | 196 | 4.371546e-05 |  |  |  |  |  |  |  |  | not_run |
+| batch-4 | CrI3 | 4 | 196 | 8.921753e-05 | 8.9219142e-05 | 0.0076120433 | 85.3185 | 85.320041 | 0.0076120433 | 0.0076120433 | 8.9219142e-05 | 8.9219142e-05 | done |
+| wide-batch-4 | CrI3 | 4 | 196 | 7.982262e-05 | 7.9870021e-05 | 0.0095630946 | 119.73322 | 119.80432 | 0.0095630946 | 0.0095630946 | 7.9870021e-05 | 7.9870021e-05 | done |
+| wide-batch-4-long | CrI3 | 4 | 196 | 4.371546e-05 |  | 0.0084771208 |  | 193.91585 | 0.0084771208 | 0.0084771208 |  |  | not_run |
 | wide-blocks-5-long | CrI3 | 1 | 196 | 4.63177e-05 | 4.6317653e-05 | 4.6317653e-05 | 1 | 0.99999899 | 4.6317653e-05 | 4.6317653e-05 | 4.6317653e-05 | 4.6317653e-05 | done |
 | wide-lr-2p5e-4-long | NiBr2 | 1 | 100 | 3.217437e-05 | 3.2174248e-05 | 3.2174248e-05 | 1 | 0.99999622 | 3.2174248e-05 | 3.2174248e-05 | 3.2174248e-05 | 3.2174248e-05 | done |
 | historical-batch-16-2026-09-21_08-09-05 | CrI3 | 16 | 196 | 0.0002583767 |  |  |  |  |  |  |  |  | not_run |
@@ -66,6 +66,6 @@
 ]
 ```
 
-失败作业：[]
+失败作业：[{"job": "CrI3--historical-batch-16-2026-09-21_08-09-05--bs1", "error": "AssertionError()"}, {"job": "CrI3--historical-batch-16-2026-09-21_08-09-05--bs16", "error": "AssertionError()"}, {"job": "CrI3--historical-batch-2-2026-09-20_12-42-07--bs1", "error": "AssertionError()"}, {"job": "CrI3--historical-batch-2-2026-09-20_12-42-07--bs2", "error": "AssertionError()"}, {"job": "CrI3--historical-batch-4-2026-09-20_12-42-07--bs1", "error": "AssertionError()"}, {"job": "CrI3--historical-batch-4-2026-09-20_12-42-07--bs4", "error": "AssertionError()"}, {"job": "CrI3--historical-batch-4-long-2026-09-21_15-11-10--bs1", "error": "AssertionError()"}, {"job": "CrI3--historical-batch-4-long-2026-09-21_15-11-10--bs4", "error": "AssertionError()"}, {"job": "CrI3--historical-batch-8-2026-09-21_08-08-37--bs1", "error": "AssertionError()"}, {"job": "CrI3--historical-batch-8-2026-09-21_08-08-37--bs8", "error": "AssertionError()"}, {"job": "CrI3--historical-blocks-5-batch-4-long-resume-2026-09-22_19-44-40--bs1", "error": "AssertionError()"}, {"job": "CrI3--historical-blocks-5-batch-4-long-resume-2026-09-22_19-44-40--bs4", "error": "AssertionError()"}, {"job": "CrI3--historical-irreps-wide-add-l6-blocks-5-batch-4-long-2026-09-23_14-22-17--bs1", "error": "AssertionError()"}, {"job": "CrI3--historical-irreps-wide-add-l6-blocks-5-batch-4-long-2026-09-23_14-22-17--bs4", "error": "AssertionError()"}, {"job": "CrI3--historical-irreps-wide-batch-4-long-2026-09-23_14-12-23--bs1", "error": "AssertionError()"}, {"job": "CrI3--historical-irreps-wide-batch-4-long-2026-09-23_14-12-23--bs4", "error": "AssertionError()"}, {"job": "NiBr2--historical-batch-2-2026-09-20_20-55-25--bs1", "error": "AssertionError()"}, {"job": "NiBr2--historical-batch-2-2026-09-20_20-55-25--bs2", "error": "AssertionError()"}, {"job": "NiBr2--historical-batch-2-long-2026-09-21_19-23-33--bs1", "error": "AssertionError()"}, {"job": "NiBr2--historical-batch-2-long-2026-09-21_19-23-33--bs2", "error": "AssertionError()"}, {"job": "NiBr2--historical-batch-4-2026-09-20_22-16-06--bs1", "error": "AssertionError()"}, {"job": "NiBr2--historical-batch-4-2026-09-20_22-16-06--bs4", "error": "AssertionError()"}, {"job": "NiBr2--historical-blocks-2-batch-2-lr-2p5e-4-long-2026-09-22_05-03-17--bs1", "error": "AssertionError()"}, {"job": "NiBr2--historical-blocks-2-batch-2-lr-2p5e-4-long-2026-09-22_05-03-17--bs2", "error": "AssertionError()"}, {"job": "NiBr2--historical-irreps-wide-add-l6-blocks-2-batch-2-lr-2p5e-4-long-2026-09-23_14-22-17--bs1", "error": "AssertionError()"}, {"job": "NiBr2--historical-irreps-wide-add-l6-blocks-2-batch-2-lr-2p5e-4-long-2026-09-23_14-22-17--bs2", "error": "AssertionError()"}]
 
 控制记录：历史模型没有 control/runs 对应 JSON，不能作三方核对，注册表与 train.toml 的核对见 inventory.json；不使用其他同名正式模型的 JSON 冒充历史记录。
