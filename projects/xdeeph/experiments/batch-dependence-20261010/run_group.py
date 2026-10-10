@@ -6,6 +6,7 @@ for name in groups[sys.argv[1]]:
     if name=='T6':
         for c in m['T6']:
             d=Path(c['directory'])
+            if (d/'effective.json').exists() and (d/'exit.json').exists() and json.loads((d/'exit.json').read_text())['returncode']==0:continue
             with (d/'initialization.log').open('w') as f:
                 r=subprocess.run([sys.executable,str(OUT/'resume_probe.py'),str(d)],stdout=f,stderr=subprocess.STDOUT)
             (d/'exit.json').write_text(json.dumps({'returncode':r.returncode}))

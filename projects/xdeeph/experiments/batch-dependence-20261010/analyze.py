@@ -14,7 +14,7 @@ def csvwrite(name,rows):
     with (OUT/name).open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 def load(name):
-    if name=='A-pair-32':name='A-pair-32-ordered'
+    if name in ['A-pair-32','B-pair-32']:name+='-ordered'
     j=next(j for j in m['jobs'] if j['name']==name);p=m['profiles'][j['profile']];d=Path(j['directory'])
     assert json.loads((d/'exit.json').read_text())['returncode']==0
     assert json.loads((d/'runtime.json').read_text())['jax_enable_x64']

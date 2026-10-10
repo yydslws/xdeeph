@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys,json,inspect,runpy
+import sys,json,inspect,runpy,os,multiprocessing
 import numpy as np
 OUT=Path(__file__).resolve().parent;directory=Path(sys.argv[1])
 import deepx.XuSgpnNlJomLoCLIz.X5EdO6STxtfIrHenm.X77IQXEZRXV05ECwB as pipeline
@@ -33,7 +33,8 @@ def get(*a,**kw):
             if 'loader' in k and hasattr(v,'__iter__'):
                 try:
                     batch=next(iter(v));evidence[k+'_first_batch']=describe(batch)
-                    np.savez(directory/(k+'-first-batch.npz'),**{x:np.asarray(y) for x,y in batch.items() if hasattr(y,'shape')})
+                    data=batch.get('data',batch)
+                    np.savez(directory/(k+'-first-batch.npz'),**{x:np.asarray(y) for x,y in data.items() if hasattr(y,'shape')})
                 except Exception as e:evidence[k+'_batch_error']=repr(e)
         (directory/'effective.json').write_text(json.dumps(evidence,indent=2,default=str))
         raise NoTraining()
@@ -42,4 +43,10 @@ def get(*a,**kw):
 pipeline.get_continue_trainer=get
 sys.argv=['deeph','train',str(directory/'config.toml')]
 try:runpy.run_path('/share/lws/environments/deeph-xlafix/bin/deeph',run_name='__main__')
-except NoTraining:print('PROBE STOP: initialization complete; zero training steps')
+except NoTraining:
+    print('PROBE STOP: initialization complete; zero training steps',flush=True)
+    children=multiprocessing.active_children()
+    (directory/'shutdown.json').write_text(json.dumps({'owned_worker_pids':[p.pid for p in children],'reason':'stop initialized asynchronous loaders after zero-step probe'}))
+    for p in children:p.terminate()
+    for p in children:p.join(timeout=1)
+    os._exit(0)
