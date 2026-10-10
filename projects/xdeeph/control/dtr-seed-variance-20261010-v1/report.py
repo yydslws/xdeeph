@@ -4,7 +4,7 @@ os.environ['OPENBLAS_NUM_THREADS']='1'
 from pathlib import Path
 import numpy as np
 sys.path.insert(0,str(Path(__file__).parent))
-from bootstrap import seed_count
+from bootstrap import seed_count, digest
 
 ROOT=Path('/share/lws/projects/xdeeph')
 OUT=ROOT/'results/CrI3/dtr-seed-variance-20261010-v1'
@@ -17,6 +17,10 @@ def main():
     paired=rows(OUT/'paired-seed-comparisons.csv')
     wide=rows(OUT/'wide-pilot/seed-summary.csv')
     done=json.loads((OUT/'wide-pilot/completion.json').read_text());assert done['done']
+    definition=json.loads((OUT/'analysis-definition.json').read_text())
+    assert all(digest(p)==h for p,h in definition['source_hashes'].items())
+    assert len(model)==12 and len(wide)==3
+    assert all(int(r['direction_scores'])==640 for r in wide)
     lines=['| 配置 | 95%区间：seed42／43／44（DTR×10⁻⁶；在对数尺度取分位数后还原） | 区间宽度（倍；同序） | 区间重叠／配对可辨（各3对） | 多seed几何均值 [最小, 最大]（×10⁻⁶） | seed最大/最小 | 区分2倍所需seed/组（粗估） |',
            '|---|---|---|---|---|---:|---:|']
     for c in configs:
