@@ -77,6 +77,12 @@ SVD 用六行响应矩阵；把复数元素的实部、虚部并列以限制 α(
 
 ## 感受野之外与噪声
 
+严格复数 6×N SVD 的远端方向平均（首模式响应能量 / 残差 R² 解释比例）：
+- CrI3 short：99.9991% / 26.1016%。
+- CrI3 long：99.9984% / 0.2088%。
+- NiBr2 short：97.5336% / 0.1321%。
+- NiBr2 long：97.5433% / 0.3403%。
+
 各模型配置的 num_blocks：CrI3 [5]，NiBr2 [3]；按一个消息块传播一跳的名义范围记录在 receptive-fields.csv。全部可用结构的边最小端点跳数最大值仅 2，感受野外 hopping 边共 0 条。这项直接非局域泄漏检验做不了：跳数 ≥1 仅表示不直接连接目标，仍可能有正常局域传播。
 截断相关配置分别保留 basis_rmax=7.5 Å、gaussian_basis_rmax=7.2 Å、latent_edge_cutoff=100（原配置值）、third_center_rcut=6.0 Å；这些字段用途不同，不能把基函数 rmax 直接当作总感受野半径。已有 T5 捕获显示 CrI3 G160-long 的磁性尾部 joint blocks 是 0–2（3 块），不等同于 backbone num_blocks=5；即使用 3 跳仍覆盖这些小图，故感受野外为空的结论不依赖选 3 还是 5。加密实现未做反编译，精确内部传播路径未由本次 CPU 分析证明。
 fp64-noise-validation 的逐元素中心重复 σ 约 1.3e-13–6.8e-13；这是不同模型/结构的参考而非当前层直接实测噪声。六步响应层范数条件参考 RMS 约 sqrt(12×元素数)×6.8e-13（独立噪声假设，中心共享），这不是置信上界，也不能用逐元素 σ 直接和整个层 S 比。
@@ -126,7 +132,7 @@ noise4 是另外五个 long 的四结构输出，不能构造缺失的四结构 
 周期像视为同一原子的无向图 BFS，边跳数取两个端点的较小值。实空间对两端点（第二端加 edge_key 晶格平移）各用受晶格最小奇异值距离上界约束的整数像枚举，求相对目标的精确最小镜像距离，再取较小值；这一定义会把目标原子的周期像也归为 0 距离。材料内所有模型共用四个边界，按全部唯一可用结构的有效 hopping 元素加权五等分位设置；分界处采用右壳层，元素离散导致每结构比例不一定恰好 20%。NiBr2 的 2.571550–2.571694 Å 层很窄，但每结构有约 12.8 万元素，这是为平衡元素数切开的近简并距离组，不当作独立物理配位壳。每结构实空间壳层最少 27888 元素，跳数 2 最少 2352 元素。
 互斥 hopping 层加 onsite 才覆盖 full：逐方向 q=R层²/(Sfull+1e-12)²，贡献=(qlong−qshort)/(DTRfull,long+DTRfull,short)，然后对共同方向算术平均。闭合最大绝对误差 9.793e-17。hopping 各层贡献之和本身只等于 hopping 对 full DTR 的贡献；加 onsite 后严格等于 full DTR 变化，不能漏掉 onsite。
 模型级 R、R²、S、DTR 分别取方向算术平均，平均 R² 不等于平均 R 再平方。主表 S 比值是平均 S 的比，CSV 同时保留逐方向比值的平均。每层元素数、绝对 R 与 R² 见 layers-directions.csv / layers-models.csv；远端小响应的 DTR 仅作参考。
-训练预算仅已有 short/long 配对，无新训练或新推理，无提交作业。本次只写当前实验目录，未更新 HANDOFF。preservation-check.json 对原始输出、输入图、manifest、旧 CSV 和相关配置做始末 SHA256；需以其最终 all_unchanged 为准。
+训练预算仅已有 short/long 配对，无新训练或新推理，无提交作业。本次只写当前实验目录，未更新 HANDOFF。preservation-check.json 对原始输出、输入图、manifest、旧 CSV 和相关配置做始末 SHA256；最终 all_unchanged=true，3017 个主要保护文件始末 hash 相同；另两份诊断清单/旧 CSV 的补充 hash 也相同，合计 3019 文件。
 正式目录的 24 模型只有单结构，四结构成对检查仅 CrI3 G160、NiBr2 G96；其余五个 long 四结构只能查 long 分布，不能恢复配对增量。结构太小导致无法检验感受野外响应；即使远端变化像公共标量，也不能排除局域传播、非线性或其它共模机制。要证明归一化因果需要固定统计量或修复后的对照，本次按要求不运行。
 
-可复现执行顺序：CPU 环境下运行 analyze.py、check_scaling.py、complex_modes.py、check_results.py、report.py；所有新结果保存在本目录。
+可复现执行顺序：CPU 环境下运行 analyze.py、check_scaling.py、complex_modes.py、check_results.py、report.py、finalize.py；所有新结果保存在本目录。
