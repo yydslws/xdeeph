@@ -5,8 +5,8 @@
 #SBATCH --ntasks=1
 #SBATCH --exclude=qdd10nb24a[01,05-08,10]g1
 #SBATCH --array=0-339%128
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=48G
+#SBATCH --cpus-per-task=5
+#SBATCH --mem=16G
 #SBATCH --time=02:00:00
 #SBATCH --chdir=/share/lws/projects/xdeeph
 #SBATCH --output=/share/lws/projects/xdeeph/control/se-taylor-wide-v1/%A_%a.out

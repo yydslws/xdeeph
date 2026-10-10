@@ -77,7 +77,7 @@ def task(index):
     cfg=tomllib.loads(template)
     assert cfg['system']['float_type']=='fp64' and cfg['data']['dataloader']['batch_size']==1
     env=os.environ.copy();env.update(JAX_COMPILATION_CACHE_DIR=str(OUT/'new-jax-cache'),PYTHONPATH=str(ROOT/'control/energy-validation-20261009-v1/runtime-deps')+':'+str(ROOT/'code'),TMPDIR=str(scratch),TMP=str(scratch),TEMP=str(scratch),PYTHONPYCACHEPREFIX=str(scratch/'pycache'),XDG_CACHE_HOME=str(scratch/'cache'))
-    cmd=['/share/lws/environments/deeph-xlafix/bin/python',str(ROOT/'control/energy-validation-20261009-v1/infer_local_cache.py'),'infer','--config',str(config),'--receipt',str(job/'runtime.json')]
+    cmd=['/share/lws/environments/deeph-xlafix/bin/python',str(C/'infer_compressed.py'),'infer','--config',str(config),'--receipt',str(job/'runtime.json')]
     with (job/'inference.log').open('x') as f:subprocess.run(cmd,env=env,stdout=f,stderr=subprocess.STDOUT,check=True)
     runtime=read(job/'runtime.json');assert runtime['jax_enable_x64'] and all('cpu' in d.lower() for d in runtime['devices'])
     preds={p.parent.name:p for p in (scratch/'outputs').rglob('hamiltonian_pred.h5')};assert len(preds)==195
@@ -96,6 +96,7 @@ def task(index):
         snr=w.signal_to_noise(response,noise,6);assert se>0 and np.isfinite(se)
         rr.append(dict(model=entry['model'],seed=entry['seed'],structure_id=entry['structure_id'],atom=atom,azimuth_deg=az,residual=se,residual_norm=res,response_norm=response,zero_noise_norm=noise,SNR=snr,reliable=bool(snr>=10)))
     write(job/'direction-residuals.csv',rr)
+    for p in (scratch/'outputs').glob('*/deepx.log'):shutil.copy2(p,job/'deepx.log')
     save(job/'completion.json',dict(done=True,directions=len(rr),model=entry['model'],structure=entry['structure_id'],input_manifest_sha256=sha(entry['manifest']),runtime=runtime,raw_outputs_reproducible=True,temporary_raw_outputs=str(scratch/'outputs'),raw_output_policy='node-local newly generated inference only; removed after successful scoring'))
     # No retained result, model, split or source graph is inside scratch.
     shutil.rmtree(scratch)
@@ -128,6 +129,13 @@ def aggregate():
     for stage in ['short','long']:
         group=[m for m in models if m['stage']==stage]
         for a,b in itertools.combinations(group,2):pairs.append(dict(stage=stage,formal_seed42=a['seed']==b['seed']==42,**pair(a['id'],b['id'])))
+    contrasts=[]
+    for stage in ['short','long']:
+        groups={family:[m['id'] for m in models if m['seed']==42 and m['stage']==stage and m['basis'].startswith(family)] for family in ['G','B']}
+        delta=np.stack([logs[mid] for mid in groups['G']]).mean(0)-np.stack([logs[mid] for mid in groups['B']]).mean(0)
+        lo,hi=np.exp(np.quantile(delta[idx].mean(1),[.025,.975]))
+        cross=[pair(a,b) for a,b in itertools.product(groups['G'],groups['B'])]
+        contrasts.append(dict(stage=stage,contrast='geometric mean of three Gaussian / geometric mean of three Bessel; seed42',ratio=float(np.exp(delta.mean())),CI95_low=lo,CI95_high=hi,G_smoother_pairs=sum(p['ratio_a_over_b']<1 for p in cross),G_significantly_over_1p5_smoother_pairs=sum(p['ratio_a_over_b']<1 and p['significant_over_1p5'] for p in cross),B_significantly_over_1p5_smoother_pairs=sum(p['ratio_a_over_b']>1 and p['significant_over_1p5'] for p in cross),cross_family_pairs=9))
     ratios=[]
     for short in [m for m in models if m['stage']=='short']:
         long=next(m for m in models if m['basis']==short['basis'] and m['seed']==short['seed'] and m['stage']=='long')
@@ -146,7 +154,7 @@ def aggregate():
     perm=splits[0]
     for m in models:halfrows.append(dict(model=m['id'],half_A_DTR=float(np.exp(logs[m['id']][perm[:10]].mean())),half_B_DTR=float(np.exp(logs[m['id']][perm[10:]].mean()))))
     protected=read(OUT/'protected-sources.json');assert all(sha(p)==h for p,h in protected.items())
-    write(OUT/'models.csv',summaries);write(OUT/'directions.csv',allrows);write(OUT/'paired-comparisons.csv',pairs);write(OUT/'long-short.csv',ratios);write(OUT/'split-half.csv',reliability);write(OUT/'half-models.csv',halfrows)
+    write(OUT/'models.csv',summaries);write(OUT/'directions.csv',allrows);write(OUT/'paired-comparisons.csv',pairs);write(OUT/'family-contrasts.csv',contrasts);write(OUT/'long-short.csv',ratios);write(OUT/'split-half.csv',reliability);write(OUT/'half-models.csv',halfrows)
     save(OUT/'split-structures.json',dict(half_A=[sids[i] for i in perm[:10]],half_B=[sids[i] for i in perm[10:]]))
     save(OUT/'completion.json',dict(done=True,models=len(models),scores=len(allrows),paired_within_budget_comparisons=len(pairs),bootstrap=2000,unreliable=sum(r['unreliable'] for r in summaries),protected_hashes_verified=len(protected),old_results_and_HANDOFF_unchanged=True))
     print('AGGREGATED',len(models),len(allrows),flush=True)
