@@ -10,7 +10,7 @@ if len(done)==3 and (OUT/'user-scope-update.json').exists():
  conclusion=f'这 3 个能直接测的 bs=4 训练模型，改用 bs=1 推理后 test MAE 是 bs=4 推理的 {min(ratios):.3f}–{max(ratios):.3f} 倍；13 个历史模型因配置不兼容，按用户要求跳过。'
 elif len(done)==16:
  conclusion=f'推理 bs 确实影响结果：这 16 个模型改用 bs=1 后，test MAE 是训练 bs 推理的 {min(ratios):.3f}–{max(ratios):.3f} 倍；逐模型结果如下。'
-else:conclusion=f'已完成的 {len(done)} 个 bs=4 训练模型，改用 bs=1 后 test MAE 是 bs=4 的 {min(ratios):.3f}–{max(ratios):.3f} 倍；其余直接可测模型尚未完成，13 个历史模型按用户要求跳过。'
+else:conclusion=f'已完成 {len(done)}/16 个目标模型；bs=1 的 test MAE 是训练 bs 的 {min(ratios):.3f}–{max(ratios):.3f} 倍，尚未完成的模型见失败列表。'
 text=conclusion+'\n\n主表采用 pooled（所有有效复数 Hamiltonian 元素误差模长的均值），原始单位，不作单位换算。\n\n'
 fields=[('model','模型'),('material','材料'),('train_bs','训练 bs'),('test_structures','test 结构数'),('deepx_test_mae','日志 test MAE'),('train_bs_inference_mae','训练 bs 推理 MAE'),('bs1_inference_mae','bs=1 推理 MAE'),('bs1_over_train_bs','bs=1 / 训练 bs'),('bs1_over_deepx','bs=1 / 日志')]
 text+='| '+' | '.join(label for _,label in fields)+' |\n| '+' | '.join(['---']*len(fields))+' |\n'
