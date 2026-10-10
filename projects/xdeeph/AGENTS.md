@@ -44,6 +44,12 @@
 
 checkpoint、params、states、训练配置、dataset split、训练日志和科研原始数据都必须保留。
 
+2026-10-10 用户明确授权本次 A 类紧急清理：未被活动作业使用的 JAX 编译缓存、`/share/lws/cache/uv`、本项目 `tmp/` 内确认可删除且不被活动作业依赖的临时文件；已逐个核实分析结果完整且非空的实验原始推理 Hamiltonian 输出（每实验每模型保留一个结构的完整原始输出）。此授权仅适用于本次清理。
+
+运行或排队作业目录及依赖将读取的输出保留，不暂停、取消或修改作业；无法确认分析完整的目录跳过并报告。任何 checkpoint（params/states）、dataset split、训练配置、训练日志、输入图、结果 CSV/汇总、`/data` 原始数据集、`methods/` 和 `experiments/` 文档绝对不删。上述保护同样适用于 `tmp/`。
+
+删除前清单保存至 `control/cleanup/a-class-deletion-20261010.csv`，记录路径、大小、实验及分析结果文件；先缓存后逐实验清理并记录释放空间，结束检查 `/share` 剩余空间。
+
 正式模型：
 
 `checkpoints/<material>/<run_id>/model`

@@ -89,11 +89,13 @@ def task(material,index):
  # Reuse validated inference/scoring implementation, adapted to material and atom count.
  source=(R/'control/se-taylor-wide-v1/run.py').read_text();start=source.index('def task(index):');end=source.index('\ndef aggregate():');source=source[start:end]
  template=R/f'results/{material}/se-taylor-v1-fp64-x64in/{"capacity-scan-gaussian-n160" if material=="CrI3" else "capacity-scan-gaussian-n96"}/job/config.toml'
+ if material=='NiBr2':template=R/'results/NiBr2/energy-population-20261009-v1/models/capacity-scan-gaussian-n96/config.toml'
  source=source.replace("base=ROOT/'results/CrI3/se-taylor-v1-fp64-x64in/capacity-scan-gaussian-n160/job/config.toml'",f"base=Path('{template}')").replace("('dataset_name = \"CrI3-x64in\"','dataset_name = \"CrI3-wide\"')",f"('dataset_name = \"{material}-x64in\"','dataset_name = \"{material}-wide\"')").replace('len(preds)==195',"len(preds)==len(info['records'])")
  if material=='NiBr2':
   needle="    inputs=scratch/'inputs';inputs.mkdir();"
   insertion="    generator=module('node_inputs',C_NEW/'nibr2_full_inputs.py');generator.OUT=scratch/'generated'\n    stored=read(entry['manifest']);built=generator.build_graph((entry['structure_id'],stored['source_graph_index'],1.,Path(stored['source_graph']),[]))\n    assert built['source_array_hashes']==stored['source_array_hashes'], ('source arrays',built['source_array_hashes'],stored['source_array_hashes'])\n    differences=[(a,b) for a,b in zip(built['records'],stored['records']) if a!=b]\n    if differences:print('INPUT_RECORD_DIFFERENCE',differences[0],flush=True)\n    assert not differences\n    info=built\n"
   source=source.replace(needle,insertion+needle)
+ if material=='NiBr2':source=source.replace('dataset_name = \"NiBr2-x64in\"','dataset_name = \"NiBr2-population-x64\"')
  active=[dict(m,model=info['model'],epoch=info['epoch'])]
  # Existing task reads its model plan; bind a reader to the concrete private checkpoint.
  def bound_read(p):return active if Path(p).name=='models-plan.json' else read(p)
