@@ -21,7 +21,9 @@ def main():
    failures.append({'job':job['name'],'error':'skipped_incompatible: missing basis_rmax; user requested no compatibility changes'});continue
   if partial and not (d/'runtime.json').exists():continue
   try:
-   rt=json.loads((d/('runtime-confirmed.json' if (d/'runtime-confirmed.json').exists() else 'runtime.json')).read_text());assert rt['success'] and rt['actual_batches_valid'] and not rt['jax_enable_x64']
+   rt=json.loads((d/('runtime-confirmed.json' if (d/'runtime-confirmed.json').exists() else 'runtime.json')).read_text());
+   if not rt['success']:raise RuntimeError((d/'inference.log').read_text().splitlines()[-1])
+   assert rt['actual_batches_valid'] and not rt['jax_enable_x64']
    batches=json.loads((d/'actual-batches.json').read_text());assert len(batches)==len(job['expected_batches'])
    actual={}
    for b,expected in zip(batches,job['expected_batches']):
@@ -65,7 +67,7 @@ def main():
  for model in m['models']:
   jobs=[j for j in m['jobs'] if j['model_key']==model['key']];a={j['bs']:aggregates.get(j['name'],{}) for j in jobs}
   v1=a.get(1,{}).get(primary,'') if primary else '';vt=a.get(model['train_bs'],{}).get(primary,'') if primary else ''
-  summary.append({'model':model['name'],'material':model['material'],'train_bs':model['train_bs'],'test_structures':len(m['profiles'][model['profile']]['records']),'deepx_test_mae':model['log_test_mae'],'train_bs_inference_mae':vt,'bs1_inference_mae':v1,'bs1_over_train_bs':v1/vt if v1 and vt else '', 'bs1_over_deepx':v1/model['log_test_mae'] if v1 else '', 'bs1_pooled':a.get(1,{}).get('pooled',''),'bs1_structure_mean':a.get(1,{}).get('structure_mean',''),'train_bs_pooled':a.get(model['train_bs'],{}).get('pooled',''),'train_bs_structure_mean':a.get(model['train_bs'],{}).get('structure_mean',''),'status':'skipped_incompatible' if (OUT/'user-scope-update.json').exists() and model['identity'].startswith('historical-') else ('calibration_failed' if not gate else ('done' if v1 and vt else 'not_run'))})
+  summary.append({'model':model['name'],'material':model['material'],'train_bs':model['train_bs'],'test_structures':len(m['profiles'][model['profile']]['records']),'deepx_test_mae':model['log_test_mae'],'train_bs_inference_mae':vt,'bs1_inference_mae':v1,'bs1_over_train_bs':v1/vt if v1 and vt else '', 'bs1_over_deepx':v1/model['log_test_mae'] if v1 else '', 'bs1_pooled':a.get(1,{}).get('pooled',''),'bs1_structure_mean':a.get(1,{}).get('structure_mean',''),'train_bs_pooled':a.get(model['train_bs'],{}).get('pooled',''),'train_bs_structure_mean':a.get(model['train_bs'],{}).get('structure_mean',''),'status':'skipped_incompatible' if (OUT/'user-scope-update.json').exists() and model['identity'].startswith('historical-') else ('calibration_failed' if not gate else ('done' if v1 and vt else ('failed_incompatible' if any(Path(j['directory'],'runtime.json').exists() and not json.loads(Path(j['directory'],'runtime.json').read_text())['success'] for j in jobs) else 'not_run')))})
  csvwrite('summary.csv',summary)
  text=('校验未通过，已按要求停止；尚不能判断推理 bs 对其他模型的影响。' if not gate else ('两个 bs=1 方法校验通过，其他模型尚未全部完成。' if calibration else '已完成的推理结果已汇总，其余作业状态见下表。'))+'\n\n'
  fields=list(summary[0]);text+='| '+' | '.join(fields)+' |\n| '+' | '.join(['---']*len(fields))+' |\n'

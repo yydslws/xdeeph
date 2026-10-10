@@ -10,7 +10,7 @@ if len(done)==3 and (OUT/'user-scope-update.json').exists():
  conclusion=f'这 3 个能直接测的 bs=4 训练模型，改用 bs=1 推理后 test MAE 是 bs=4 推理的 {min(ratios):.3f}–{max(ratios):.3f} 倍；13 个历史模型因配置不兼容，按用户要求跳过。'
 elif len(done)==16:
  conclusion=f'推理 bs 确实影响结果：这 16 个模型改用 bs=1 后，test MAE 是训练 bs 推理的 {min(ratios):.3f}–{max(ratios):.3f} 倍；逐模型结果如下。'
-else:conclusion=f'已完成 {len(done)}/16 个目标模型；bs=1 的 test MAE 是训练 bs 的 {min(ratios):.3f}–{max(ratios):.3f} 倍，尚未完成的模型见失败列表。'
+else:conclusion=f'测得有效结果的 {len(done)} 个目标模型，bs=1 的 test MAE 是训练 bs 的 {min(ratios):.3f}–{max(ratios):.3f} 倍；其余 {len(failed)} 个历史模型因新版推理架构与 checkpoint 不兼容而实际运行失败，不能判断它们的 bs 效应。'
 text=conclusion+'\n\n主表采用 pooled（所有有效复数 Hamiltonian 元素误差模长的均值），原始单位，不作单位换算。\n\n'
 fields=[('model','模型'),('material','材料'),('train_bs','训练 bs'),('test_structures','test 结构数'),('deepx_test_mae','日志 test MAE'),('train_bs_inference_mae','训练 bs 推理 MAE'),('bs1_inference_mae','bs=1 推理 MAE'),('bs1_over_train_bs','bs=1 / 训练 bs'),('bs1_over_deepx','bs=1 / 日志')]
 text+='| '+' | '.join(label for _,label in fields)+' |\n| '+' | '.join(['---']*len(fields))+' |\n'
@@ -35,6 +35,7 @@ if (OUT/'user-scope-update.json').exists():text+='用户后续明确要求不做
 a=json.loads((OUT/'attempt-failures.json').read_text())
 for x in a:text+=f"- 作业 {x['job_id']}：{x['reason']}。该尝试未用于 MAE。\n"
 for r in failed:text+=f"- {r['material']}/{r['model']}：{r['status']}。\n"
+if failed:text+='- 所有历史模型的两种 bs 均实际尝试。配置字段补齐后，恢复检查发现旧磁性模块参数树与新版 nn_joint_blocks 不一致（例如 7811083 对 7811305）。仅改配置不能恢复原模型，未绕过检查、未改参数。详见 historical-architecture-audit.json 和各作业 inference.log；这些失败没有任何 MAE，也没有混入正式结果。\n'
 if not failed:text+='- 最终 16/16 个目标模型均完成，没有最终失败或跳过的模型。\n'
 verification=json.loads((OUT/'sha256-verification.json').read_text());assert verification['all_unchanged']
 text+=f"\n数据保护：开始前与结束后对 {verification['checked_files']} 个源 checkpoint 文件（含 params/states）、train.toml、dataset_split.json、deepx.log 作 SHA256，全部一致。明细为 sha256-before.json、sha256-after.json、sha256-verification.json。未提交训练、未修改 HANDOFF、未删除文件。\n"

@@ -8,7 +8,7 @@ for j in m['jobs']:
  d=Path(j['directory']);rp=d/'runtime.json';bp=d/'actual-batches.json'
  if rp.exists():
   v=json.loads(rp.read_text());states['done' if v['success'] else 'failed']+=1
-  if not v['success']:fail.append({'job':j['name'],'log_tail':(d/'inference.log').read_text()[-1800:]})
+  if not v['success']:fail.append({'job':j['name'],'log_tail':(d/'inference.log').read_text().splitlines()[-1]})
  elif bp.exists():
   states['forward_started']+=1
   try:b=json.loads(bp.read_text())

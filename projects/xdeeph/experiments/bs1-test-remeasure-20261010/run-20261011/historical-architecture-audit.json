@@ -1,0 +1,43 @@
+{
+  "parameter_groups": {
+    "historical-batch-4-2026-09-20_12-42-07": {
+      "nn_main_net/nn_edge_so3_layernorm/affine_bias": 64,
+      "nn_main_net/nn_edge_so3_layernorm/affine_weight": 148,
+      "nn_main_net/nn_mag_tail/lin_edge": 50033,
+      "nn_main_net/nn_mag_tail/lin_edge_prev": 8912,
+      "nn_main_net/nn_mag_tail/nn_exchange_tp": 46,
+      "nn_main_net/nn_mag_tail/nn_loc_mag_blocks": 2189277,
+      "nn_main_net/nn_mag_tail/nn_nbr_weight": 16513,
+      "nn_main_net/nn_mag_tail/nn_node_mp_blocks": 831,
+      "nn_main_net/nn_mag_tail/nn_onsite_mag": 547581,
+      "nn_main_net/nn_node_so3_layernorm/affine_bias": 64,
+      "nn_main_net/nn_node_so3_layernorm/affine_weight": 148,
+      "nn_main_net/nn_so3_blocks/0": 1639718,
+      "nn_main_net/nn_so3_blocks/1": 1639718,
+      "nn_main_net/nn_so3_blocks/2": 1639718,
+      "nn_main_net/nn_so3_embed/nn_scalar_species_embedding": 192,
+      "nn_main_net/nn_so3_embed/nn_so3_edge_embedding": 39060,
+      "nn_main_net/nn_so3_embed/nn_so3_node_embedding": 39060
+    },
+    "batch-4": {
+      "nn_main_net/nn_edge_so3_layernorm/affine_bias": 64,
+      "nn_main_net/nn_edge_so3_layernorm/affine_weight": 148,
+      "nn_main_net/nn_mag_tail/lin_edge": 50033,
+      "nn_main_net/nn_mag_tail/lin_edge_prev": 8912,
+      "nn_main_net/nn_mag_tail/nn_exchange_tp_frozen": 46,
+      "nn_main_net/nn_mag_tail/nn_joint_blocks": 2190330,
+      "nn_main_net/nn_mag_tail/nn_nbr_weight": 16513,
+      "nn_main_net/nn_mag_tail/nn_onsite_mag": 547581,
+      "nn_main_net/nn_node_so3_layernorm/affine_bias": 64,
+      "nn_main_net/nn_node_so3_layernorm/affine_weight": 148,
+      "nn_main_net/nn_so3_blocks/0": 1639718,
+      "nn_main_net/nn_so3_blocks/1": 1639718,
+      "nn_main_net/nn_so3_blocks/2": 1639718,
+      "nn_main_net/nn_so3_embed/nn_scalar_species_embedding": 192,
+      "nn_main_net/nn_so3_embed/nn_so3_edge_embedding": 39060,
+      "nn_main_net/nn_so3_embed/nn_so3_node_embedding": 39060
+    }
+  },
+  "differing_keys": 631,
+  "conclusion": "历史 checkpoint 的磁性网络是 nn_loc_mag_blocks / nn_node_mp_blocks，新版使用 nn_joint_blocks；不仅是配置字段更名，参数树与数量不匹配。未绕过恢复检查，未转换参数。"
+}
