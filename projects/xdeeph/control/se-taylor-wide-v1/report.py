@@ -23,6 +23,12 @@ def main():
             p=next(p for p in pp if p['model_a']==f'CrI3-{a}-{stage}-seed42' and p['model_b']==f'CrI3-{b}-{stage}-seed42')
             comparisons.append(interval(p)+(' ★' if p['significant_over_1p5']=='True' else ''))
         lines.append(f'| 配对 {a}/{b}（seed42） | {comparisons[0]} | {comparisons[1]} | 倍数 [95%区间]；<1为左侧更光滑 | ★：差别>1.5×且区间不跨1 |')
+    for seed in [43,44]:
+        comparisons=[]
+        for stage in ['short','long']:
+            p=next(p for p in pp if p['model_a']==f'CrI3-G128-{stage}-seed{seed}' and p['model_b']==f'CrI3-G160-{stage}-seed{seed}')
+            comparisons.append(interval(p)+(' ★' if p['significant_over_1p5']=='True' else ''))
+        lines.append(f'| 配对 G128/G160（seed{seed}） | {comparisons[0]} | {comparisons[1]} | 同seed、同预算，结构配对 | 条件于现有checkpoint |')
     for f in ff:
         lines.append(f'| {f["stage"]}：Gaussian/Bessel 家族几何均值 | {interval(f,"ratio")} | G更光滑 {f["G_smoother_pairs"]}/9 对 | G显著>1.5×更光滑 {f["G_significantly_over_1p5_smoother_pairs"]}/9 对 | B显著>1.5×更光滑 {f["B_significantly_over_1p5_smoother_pairs"]}/9 对 |')
     def pfind(a,b):
