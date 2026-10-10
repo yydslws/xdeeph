@@ -30,6 +30,8 @@ far=[r for r in gm if r['dataset']=='audit' and r['region']=='remote_hop_ge1'];e
 lines=['；'.join(lead)+'。',f'远端响应第一公共实标量模式的能量占比范围为 {100*min(ene):.1f}%–{100*max(ene):.1f}%，但它解释的残差比例为 {100*min(ex):.1f}%–{100*max(ex):.1f}%；这只能提供与全局归一化相容或不相容的迹象，不能作因果证明。','正式 24 模型原目录都只剩一个审计结构、两个方向（48/192 方向）；另有 scaling 四模型和噪声验证五个 long 模型的完整四结构。单结构可靠性必须看下面的对照，不能外推其余配对。','','## 数据还剩多少','', '| 数据组 | 模型数 | 完整结构数 | 可用方向数 | zero+切向完整文件数 |','|---|---:|---:|---:|---:|']
 for dataset in ('audit','scaling4','noise4'):
  rr=[r for r in inventory if r['dataset']==dataset];ok=[r for r in rr if r['available_directions']=='tangent_1;tangent_2'];n=len(set((r['material'],r['run_id']) for r in rr));lines.append(f'| {dataset} | {n} | {len(ok)} | {len(ok)*2} | {sum(int(r["readable_complex128_files"]) for r in rr)} |')
+unique_structures=set((r['material'],r['run_id'],r['structure_id']) for r in inventory if r['available_directions']=='tangent_1;tangent_2')
+lines.append(f'\n按模型和结构去重后总计 {len(unique_structures)} 个结构、{2*len(unique_structures)}/192 个正式方向；7 个模型恢复四结构，17 个模型仍只有审计结构。两个完整 short/long 配对之外，仍缺 102 个正式方向的可分析原始输出。')
 lines+=['','audit 每模型总计仍有 21 份原始输出（包含径向和重复零态），本分析只需要第一零态与 12 个切向扰动；三个非审计结构的输出已删除，缺口详见 data-inventory.csv。scaling 的 5 个 λ 共 420 个输出/模型仍在，本次只读取 λ=1 六步作分层；inventory 中的读取校验覆盖 λ=1，scaling-completeness.csv 另逐文件核实全部 5 档共 1680 份输出可读且为 complex128。','noise4 来自明确 manifest 的 N3/fp64/batch1 job，五个 long 都有四结构。其他完整保留目录只按清理清单与命名协议核对；未遍历整个项目，没有发现额外完整 short/long 正式配对。','','## 主表：R² 增量和响应变化','', '每格写“该层占 hopping R² 增量的百分比 / 该层 S_long÷S_short”。每配对先对两个方向算术平均 R² 与 S；允许负占比和超过 100%。† 表示审计结构上的 full DTR 变差；所有六配对都展示，避免只选变差模型。onsite 占比也以 hopping 增量为参照，但不计入 hopping 100% 总和。距离数字是壳层编号，不是 Å。']
 for mat in ('CrI3','NiBr2'):
  lines+=['',f'### {mat}','']

@@ -45,21 +45,23 @@ def resolve_graph(p,material,profile=None):
   for f in found:
    if 'capacity-scan-20260929' in str(f):return f
  raise FileNotFoundError(str(p))
+def profile_archive(m,profile,mat):
+ p=Path(m['profiles'][profile]['graph_path'])
+ if not p.exists() and m.get('combined_graph'):p=Path(m['combined_graph'])
+ p=resolve_graph(p,mat,profile);z=zipfile.ZipFile(protect(p));ids=arr(z,'__info__','all_structure_id').astype(str);return z,{sid:i for i,sid in enumerate(ids)}
 def runbasis(run):
  if 'default128' in run:return 'G128'
  import re
  m=__import__('re').search(r'(gaussian|bessel)-n(\d+)',run)
  return ('G' if m[1]=='gaussian' else 'B')+m[2]
 
-state=read(OUT/'preservation-check.json')
-protected=state['before'];checks=state['checks']
-models=json.loads((OUT/'model-splits.json').read_text())
-data=pd.read_csv(OUT/'coverage-directions.csv',dtype={'structure_id':str})
+import pickle
+with (OUT/'coverage-stage.pkl').open('rb') as f:globals().update(pickle.load(f))
 # Structure-cluster bootstrap, exact weighted Spearman ranks (ties are reranked for
 # every resample, including duplicated clusters). RNG is fixed independently per pair.
 def rho(x,y):
  if np.ptp(x)<1e-14 or np.ptp(y)<1e-14:return np.nan
- return float(spearmanr(x,y).statistic)
+ a=rankdata(x);b=rankdata(y);a-=a.mean();b-=b.mean();return float(a@b/np.sqrt((a@a)*(b@b)))
 def wranks(values,weights):
  order=np.argsort(values,kind='stable');s=values[order];starts=np.r_[0,np.flatnonzero(np.diff(s)!=0)+1];counts=np.add.reduceat(weights[:,order],starts,axis=1);ranks=np.cumsum(counts,axis=1)-.5*counts+.5
  inv=np.repeat(np.arange(len(starts)),np.diff(np.r_[starts,len(s)]));result=np.empty_like(weights,dtype=float);result[:,order]=ranks[:,inv];return result
@@ -81,6 +83,17 @@ for (mat,proto,basis,seed),g in data[data.stage=='long'].groupby(['material','pr
  rystruct={t:wranks(np.array([yv[t][codes==j].mean() for j in range(ns)]),counts) for t in targets} if ns>4 else {}
  # Reserve source hashes before potentially long statistical pass.
  print('CORRELATE',mat,proto,basis,seed,len(g),flush=True)
+ partial_cache={}
+ if ns>4:
+  for kk in ['single','absolute','relative']:
+   zz=g[['train_siblings',kk+'_structure_center']].to_numpy(float)
+   rz=np.stack([wranks(zz[:,j],weights) for j in range(zz.shape[1])],axis=-1)
+   design=np.concatenate([np.ones((*weights.shape,1)),rz],axis=-1)
+   gram=np.einsum('bni,bn,bnj->bij',design,weights,design);pinv=np.linalg.pinv(gram,rcond=1e-12)
+   eycache={}
+   for tt in targets:
+    ry=ryboot[tt];by=np.einsum('bij,bj->bi',pinv,np.einsum('bni,bn,bn->bi',design,weights,ry));eycache[tt]=ry-np.einsum('bni,bi->bn',design,by)
+   partial_cache[kk]=(design,pinv,eycache)
  for metric in metrics:
   xv=g[metric].to_numpy(float);kind=metric.split('_')[0];z=g[['train_siblings',kind+'_structure_center']].to_numpy(float)
   within={t:np.array([rho(xv[codes==j],yv[t][codes==j]) for j in range(ns)]) for t in targets}
@@ -88,6 +101,7 @@ for (mat,proto,basis,seed),g in data[data.stage=='long'].groupby(['material','pr
   # Eight-point sets are descriptive only: no confidence intervals/significance.
   if ns>4:
    rx=wranks(xv,weights);rxs=wranks(xx,counts)
+   design,pinv,eycache=partial_cache[kind];bx=np.einsum('bij,bj->bi',pinv,np.einsum('bni,bn,bn->bi',design,weights,rx));ex=rx-np.einsum('bni,bi->bn',design,bx)
   for t in targets:
    for scope in ['all','within','structure','partial']:
     if scope=='all':point=rho(xv,yv[t])
@@ -103,10 +117,7 @@ for (mat,proto,basis,seed),g in data[data.stage=='long'].groupby(['material','pr
       draw=np.array([np.repeat(within[t],c) for c in counts]);boots=np.nanmedian(draw,axis=1)
      else:
       # Rank partial correlation: project out sibling count and center distance in each weighted resample.
-      rz=np.stack([wranks(z[:,j],weights) for j in range(z.shape[1])],axis=-1);design=np.concatenate([np.ones((*weights.shape,1)),rz],axis=-1);ry=ryboot[t]
-      gram=np.einsum('bni,bn,bnj->bij',design,weights,design);pinv=np.linalg.pinv(gram,rcond=1e-12)
-      bx=np.einsum('bij,bjn->bin',pinv,np.einsum('bni,bn,bnk->bik',design,weights,rx[:,:,None])) if False else np.einsum('bij,bj->bi',pinv,np.einsum('bni,bn,bn->bi',design,weights,rx))
-      by=np.einsum('bij,bj->bi',pinv,np.einsum('bni,bn,bn->bi',design,weights,ry));ex=rx-np.einsum('bni,bi->bn',design,bx);ey=ry-np.einsum('bni,bi->bn',design,by);boots=wcorr(ex,ey,weights)
+      boots=wcorr(ex,eycache[t],weights)
     finite=boots[np.isfinite(boots)];lo,hi=np.quantile(finite,[.025,.975]) if len(finite) else [np.nan,np.nan]
     row=dict(material=mat,protocol=proto,basis=basis,seed=int(seed),metric=metric,target=t,scope=scope,rho=point,CI95_low=lo,CI95_high=hi,n_directions=len(g),n_structures=ns,n_bootstrap_valid=len(finite),note='只能看趋势；不做显著性/区间' if ns==4 else '2000 structure cluster bootstrap; RNG20261012')
     correlations.append(row);boot_store[mat,proto,basis,int(seed),metric,t,scope]=boots
@@ -135,10 +146,10 @@ for mat,proto in [('CrI3','x64in'),('NiBr2','fp64')]:
   mp=next(p for p in candidates if runbasis(p.parent.name)==basis and ('long' if p.parent.name.endswith('-long') else 'short')==stage)
   m=read(mp)
   for profile in ['zero','perturbations']:
-   gp=resolve_graph(m['profiles'][profile]['graph_path'],mat,profile);protect(gp)
-   with zipfile.ZipFile(gp) as z:
+   z,stateidx=profile_archive(m,profile,mat)
+   with z:
     for i,r in enumerate(m['profiles'][profile]['records']):
-     if profile=='zero' or r['direction'] in ['tangent_1','tangent_2']:assert digest(arr(z,i,'magmom'))==r['magmom_sha256']
+     if profile=='zero' or r['direction'] in ['tangent_1','tangent_2']:assert digest(arr(z,stateidx[r['state_id']],'magmom'))==r['magmom_sha256']
 checkpoint()
 after={p:sha(p) for p in protected};unchanged=all(after[p]==h for p,h in protected.items());save('preservation-check.json',dict(status='complete',all_unchanged=unchanged,before=protected,after=after,checks=checks,protected_files=len(protected)));assert unchanged
 print('DONE all sources unchanged',len(protected),flush=True)

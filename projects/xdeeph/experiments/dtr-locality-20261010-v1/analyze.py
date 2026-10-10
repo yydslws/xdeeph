@@ -58,7 +58,7 @@ for item in read(ROOT/'experiments/fp64-mechanism-20261009/scaling-submission.js
 for item in read(ROOT/'experiments/fp64-noise-validation/manifest.json')['models']:
  j=next(j for j in item['jobs'] if j['name']=='fp64');base=read(item['formal_manifest'])
  rr=[dict(r,profile='zero' if r.get('kind')=='zero' else r.get('profile','excluded'),source_id=r.get('source_id',r.get('structure_id','excluded'))) for r in j['profile']['records']]
- m={**base,'combined_graph':j['profile']['graph_path'],'combined_records':rr,'job_dir':str(Path(j['config']).parent),'formal_row':{'run_id':item['run_id']}}
+ m={**base,'runtime_model':item['runtime_model'],'combined_graph':j['profile']['graph_path'],'combined_records':rr,'job_dir':str(Path(j['config']).parent),'formal_row':{'run_id':item['run_id']}}
  add('noise4',item,ROOT/'experiments/fp64-noise-validation/manifest.json',m);protect(item['formal_manifest'])
 for src in sources:
  item=src['item'];cp=ROOT/'checkpoints'/item['material']/item['run_id']/'model/train.toml'
