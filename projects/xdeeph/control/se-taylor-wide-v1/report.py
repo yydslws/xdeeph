@@ -10,7 +10,7 @@ def interval(r,point='ratio_a_over_b'):
 def main():
     done=json.loads((OUT/'completion.json').read_text());assert done['done'] and done['models']==20
     mm={r['model']:r for r in rows('models.csv')};ll=rows('long-short.csv');pp=rows('paired-comparisons.csv');ff=rows('family-contrasts.csv');rr={r['panel']:r for r in rows('split-half.csv')}
-    lines=['| 项目（CrI3；DTR 越低越光滑） | short DTR ×10⁻⁶ | long DTR ×10⁻⁶ | 宽协议 long/short [95% 配对区间] | 原协议 long/short（算术；八方向几何） |', '|---|---:|---:|---|---|']
+    lines=['| 项目（CrI3；模型 DTR 单位10⁻⁶，配对行为倍数） | short | long | 宽协议 long/short [95% 配对区间]／说明 | 原协议 long/short（算术；八方向几何）／说明 |', '|---|---:|---:|---|---|']
     for basis,seed in [(b,42) for b in ['G96','G128','G160','B12','B16','B20']]+list(itertools.product(['G128','G160'],[43,44])):
         s=mm[f'CrI3-{basis}-short-seed{seed}'];l=mm[f'CrI3-{basis}-long-seed{seed}'];q=next(r for r in ll if r['basis']==basis and int(r['seed'])==seed)
         lines.append(f'| {basis} seed{seed} | {float(s["DTR"])*1e6:.3f} | {float(l["DTR"])*1e6:.3f} | {interval(q)} | {float(q["old_arithmetic_long_over_short"]):.2f}；{float(q["old_geometric_long_over_short"]):.2f} |')
