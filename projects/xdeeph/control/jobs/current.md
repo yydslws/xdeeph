@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-10T06:50:29+00:00
+Last checked: 2026-10-10T06:57:04+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -37,11 +37,13 @@ No jobs.
 | 15411 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 15413 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 16601 | analysis |  |  | UNKNOWN |  |
+| 17490 | analysis |  |  | UNKNOWN |  |
 
 ## Recently submitted
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
+| 17490 | analysis |  |  | UNKNOWN |  |
 | 16601 | analysis |  |  | UNKNOWN |  |
 | 15413 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 15411 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
@@ -49,4 +51,3 @@ No jobs.
 | 15407 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 15405 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 15403 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
-| 15399 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |

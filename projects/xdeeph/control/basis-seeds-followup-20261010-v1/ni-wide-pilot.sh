@@ -6,7 +6,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=20G
-#SBATCH --time=7-00:00:00
+#SBATCH --time=02:00:00
 #SBATCH --chdir=/share/lws/projects/xdeeph
 #SBATCH --output=/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/%x-%A_%a.out
 #SBATCH --error=/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/%x-%A_%a.err

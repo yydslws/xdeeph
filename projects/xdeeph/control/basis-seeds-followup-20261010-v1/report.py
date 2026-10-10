@@ -1,0 +1,93 @@
+import os
+os.environ.update(OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',MPLCONFIGDIR='/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/mpl')
+from wide_followup import *
+from scipy.stats import spearmanr,rankdata
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+def existing():
+ dest=O/'existing-trajectory-inventory';dest.mkdir(exist_ok=False);records=[];hashes={str(R/'HANDOFF.md'):sha(R/'HANDOFF.md')}
+ p=R/'results/summaries/basis-size-comparison/training-trajectories/checkpoint-summary.csv';hashes[str(p)]=sha(p)
+ for r in csv.DictReader(p.open()):
+  records.append(dict(trajectory=r['configuration'],epoch=int(r['epoch']),validation_mae=float(r['validation_mae']),DTR=float(r['DTR']),DTR_protocol='retained se-taylor-v1, 4 structures x2 directions, arithmetic mean',valence_exchange_ratio=None,status='CrI3 has no overlap S; band exchange unavailable' if r['configuration'].startswith('CrI3') else 'checkpoint exchange inference scheduled',joint_best=False))
+ write(dest/'available-epochs.csv',records)
+ best=[]
+ for group in dict.fromkeys(r['trajectory'] for r in records):
+  rr=[r for r in records if r['trajectory']==group];ranks=rankdata([r['validation_mae'] for r in rr])+rankdata([r['DTR'] for r in rr]);i=int(np.argmin(ranks));best.append(dict(trajectory=group,two_objective_provisional_epoch=rr[i]['epoch'],three_objective_best=None,reason=rr[i]['status']))
+ write(dest/'provisional-checkpoints.csv',best)
+ fig,axs=plt.subplots(2,3,figsize=(12,6))
+ for ax,(group,rr) in zip(axs.ravel(),[(g,[r for r in records if r['trajectory']==g]) for g in dict.fromkeys(r['trajectory'] for r in records)]):
+  rr=sorted(rr,key=lambda r:r['epoch']);ax.plot([r['epoch'] for r in rr],[r['validation_mae'] for r in rr],'-o',label='MAE');other=ax.twinx();other.plot([r['epoch'] for r in rr],[r['DTR'] for r in rr],'-s',color='tab:orange',label='DTR');ax.set_title(group);ax.set_xlabel('epoch');ax.set_ylabel('MAE');other.set_ylabel('retained DTR')
+ fig.tight_layout();fig.savefig(dest/'available-trajectories.png',dpi=180);plt.close(fig)
+ save(dest/'source-integrity.json',dict(hashes=hashes,unchanged=all(sha(p)==h for p,h in hashes.items())))
+ (dest/'results.md').write_text('已有6条训练轨迹的 MAE/DTR 已逐 epoch 盘点。旧 DTR 为 se-taylor-v1，不与 wide DTR 混合。\n\nCrI3 没有 overlap S，当前数据无法计算价带交换比值，因此不能给出三指标综合最佳。NiBr2 G96/G128 的10个已有 checkpoint 已纳入新 CPU 交换/onsite 测量，完成后补充三指标排名。当前仅提供 MAE/DTR 等权平均排名的暂定点，未宣称三指标最优。\n')
+ print(json.dumps(best,ensure_ascii=False,indent=2),flush=True)
+
+def summary_rows(material):
+ models=[m for m in read(O/'models-plan.json') if m['material']==material];sids=read(O/'NiBr2/protocol.json')['structures'] if material=='NiBr2' else read(R/'results/summaries/se-taylor-wide-v1/protocol.json')['structures'];out=[];logs={}
+ for m in models:
+  scores=[]
+  for sid in sids:
+   job=O/material/'jobs'/m['id']/sid;assert read(job/'completion.json')['done'];rr=list(csv.DictReader((job/'direction-residuals.csv').open()));scores.append(np.log([float(r['residual']) for r in rr]).mean())
+  logs[m['id']]=np.array(scores);runtime=read(O/material/'models'/m['id']/'provenance.json')
+  out.append(dict(model=m['id'],basis=m['basis'],stage=m['stage'],seed=m['seed'],epoch=runtime['epoch'],trajectory=m['trajectory'],DTR=float(np.exp(np.mean(scores)))))
+ return out,logs
+
+def basis():
+ dest=O/'CrI3/comparison';dest.mkdir(exist_ok=False);rr,logs=summary_rows('CrI3')
+ old=list(csv.DictReader((R/'results/summaries/se-taylor-wide-v1/models.csv').open()));directions=list(csv.DictReader((R/'results/summaries/se-taylor-wide-v1/directions.csv').open()));sids=read(R/'results/summaries/se-taylor-wide-v1/protocol.json')['structures']
+ for r in old:
+  mid=r['model'];logs[mid]=np.array([np.log([float(v['residual']) for v in directions if v['model']==mid and v['structure_id']==sid]).mean() for sid in sids]);rr.append(dict(model=mid,basis=r['basis'],stage=r['stage'],seed=int(r['seed']),epoch=None,trajectory=None,DTR=float(np.exp(logs[mid].mean()))))
+ assert len(rr)==36 and len(logs)==36;write(dest/'all-models.csv',rr)
+ summaries=[];pairs=[];families=[];monotonic=[];rng=np.random.default_rng(20261010);seed_draw=rng.integers(0,3,(2000,3));structure_draw=rng.integers(0,20,(2000,3,20));bs=['G96','G128','G160','B12','B16','B20']
+ for stage in ['short','long']:
+  means={};boots={}
+  for b in bs:
+   x=np.stack([logs[f'CrI3-{b}-{stage}-seed{s}'] for s in [42,43,44]]);means[b]=x.mean()
+   boot=np.array([x[seed_draw[k,:,None],structure_draw[k]].mean() for k in range(2000)]);boots[b]=boot;v=np.exp(x.mean(1));lo,hi=np.exp(np.quantile(boot,[.025,.975]));summaries.append(dict(stage=stage,basis=b,geometric_mean=float(np.exp(x.mean())),seed_min=float(v.min()),seed_max=float(v.max()),CI95_low=float(lo),CI95_high=float(hi)))
+  for a,b in itertools.combinations(bs,2):
+   lo,hi=np.exp(np.quantile(boots[a]-boots[b],[.025,.975]));pairs.append(dict(stage=stage,basis_a=a,basis_b=b,ratio=float(np.exp(means[a]-means[b])),CI95_low=float(lo),CI95_high=float(hi)))
+  delta=np.mean([boots[b] for b in bs[:3]],axis=0)-np.mean([boots[b] for b in bs[3:]],axis=0);lo,hi=np.exp(np.quantile(delta,[.025,.975]));families.append(dict(stage=stage,Gaussian_over_Bessel=float(np.exp(np.mean([means[b] for b in bs[:3]])-np.mean([means[b] for b in bs[3:]]))),CI95_low=float(lo),CI95_high=float(hi)))
+  for seed in [42,43,44]:
+   v=[float(np.exp(logs[f'CrI3-{b}-{stage}-seed{seed}'].mean())) for b in bs[3:]];monotonic.append(dict(stage=stage,seed=seed,B12=v[0],B16=v[1],B20=v[2],DTR_B12_lt_B16_lt_B20=bool(v[0]<v[1]<v[2]),DTR_B12_gt_B16_gt_B20=bool(v[0]>v[1]>v[2])))
+ write(dest/'basis-summary.csv',summaries);write(dest/'basis-paired-hierarchical-CI.csv',pairs);write(dest/'family-CI.csv',families);write(dest/'bessel-monotonic-by-seed.csv',monotonic)
+ save(dest/'bootstrap-definition.json',dict(replicates=2000,seed=20261010,outer='resample three seed IDs with replacement, paired between basis',inner='resample20 structures independently per drawn seed slot, paired between basis; retain all atoms/azimuths',estimand='equal seed, structure, atom and tangent weight in log residual',interval='individual unadjusted percentile95%, conditional on three seeds'))
+ lines=['Gaussian/Bessel比值<1代表Gaussian DTR更小、更光滑；>1代表Bessel更光滑。']
+ for f in families:lines.append(f"{f['stage']}: Gaussian/Bessel={f['Gaussian_over_Bessel']:.5g}, 95% CI [{f['CI95_low']:.5g}, {f['CI95_high']:.5g}].")
+ for stage in ['short','long']:lines.append(f"{stage}: DTR B12<B16<B20 在三个seed均成立: {all(r['DTR_B12_lt_B16_lt_B20'] for r in monotonic if r['stage']==stage)}。这表示随basis数增加DTR上升；更光滑对应DTR更小。")
+ (dest/'results.md').write_text('\n\n'.join(lines)+'\n');print('\n'.join(lines),flush=True)
+
+def trajectories():
+ dest=O/'NiBr2/trajectory-report';dest.mkdir(exist_ok=False);wide,_=summary_rows('NiBr2');write(dest/'all-wide-models.csv',wide);mech=[]
+ for m in read(O/'mechanism/models.json'):mech.append(read(O/'mechanism/models'/m['id']/'completion.json'))
+ points=[]
+ for r in mech:
+  d=next((v for v in wide if v['model']==r['model']),None)
+  if d is None:
+   basis=r['model'].split('-')[2];p=R/'results/summaries/basis-size-comparison/training-trajectories'/('NiBr2-gaussian-'+basis[1:])/'checkpoint-summary.csv';old=next(v for v in csv.DictReader(p.open()) if int(v['epoch'])==r['epoch']);DTR=float(old['DTR']);protocol='retained se-taylor-v1'
+  else:DTR=d['DTR'];protocol='se-taylor-wide-v1'
+  points.append({k:r[k] for k in ['model','trajectory','epoch','validation_mae','valence_exchange_ratio','Br_onsite_gap','Ni_onsite_gap','Ni_semicore_onsite_gap','Ni_valence_onsite_gap']}|dict(DTR=DTR,DTR_protocol=protocol))
+ keys=['DTR','validation_mae','valence_exchange_ratio','Br_onsite_gap','Ni_onsite_gap'];corr=[];best=[]
+ for trajectory in dict.fromkeys(r['trajectory'] for r in points):
+  rr=sorted([r for r in points if r['trajectory']==trajectory],key=lambda r:r['epoch']);assert len({r['epoch'] for r in rr})==len(rr)
+  for a,b in itertools.combinations(keys,2):
+   s=spearmanr([r[a] for r in rr],[r[b] for r in rr]);corr.append(dict(trajectory=trajectory,a=a,b=b,n=len(rr),rho=float(s.statistic) if np.isfinite(s.statistic) else None,p_value=float(s.pvalue) if np.isfinite(s.pvalue) else None))
+  ranks=np.column_stack([rankdata([r['validation_mae'] for r in rr]),rankdata([r['DTR'] for r in rr]),rankdata([abs(r['valence_exchange_ratio']-1) for r in rr])]).mean(1)
+  for r,v in zip(rr,ranks):r['three_objective_mean_rank']=float(v);r['joint_best']=bool(v==ranks.min());r['Pareto']=not any(all(t[k]<=r[k] for k in ['validation_mae','DTR']) and abs(t['valence_exchange_ratio']-1)<=abs(r['valence_exchange_ratio']-1) and (any(t[k]<r[k] for k in ['validation_mae','DTR']) or abs(t['valence_exchange_ratio']-1)<abs(r['valence_exchange_ratio']-1)) for t in rr)
+  for r in rr:
+   if r['joint_best']:best.append(r.copy())
+  fig,axes=plt.subplots(5,1,figsize=(9,11),sharex=True)
+  for ax,k in zip(axes,keys):
+   ax.plot([r['epoch'] for r in rr],[r[k] for r in rr],'-o');ax.set_ylabel(k);ax.grid(alpha=.2)
+   if k=='valence_exchange_ratio':ax.axhline(1,color='gray',ls='--')
+   for r in rr:
+    if r['joint_best']:ax.axvline(r['epoch'],color='green',ls=':')
+  axes[0].set_title(trajectory+'; green: equal-rank three-objective choice');axes[-1].set_xlabel('epoch');fig.tight_layout();fig.savefig(dest/(trajectory+'.png'),dpi=180);plt.close(fig)
+ write(dest/'checkpoint-metrics.csv',points);write(dest/'spearman-by-trajectory.csv',corr);write(dest/'best-checkpoints.csv',best)
+ save(dest/'selection-definition.json',dict(objectives=['validation MAE lower','DTR lower','absolute valence J_model/J_DFT -1 lower'],composite='equal average within-trajectory ranks; ties retained; Pareto flags also supplied',correlations='per seed raw signed metrics, all ten pairs; overlapping late best/latest checkpoints retained; descriptive epochs autocorrelated, p-values not independent-replicate evidence'))
+ assert all(sha(p)==h for p,h in read(O/'protected-sources.json').items())
+ save(dest/'completion.json',dict(done=True,NiBr2_wide_models=len(wide),checkpoint_mechanism_points=len(points),old_results_and_HANDOFF_unchanged=True))
+ print('REPORT READY',dest,flush=True)
+
+if __name__=='__main__':{'existing':existing,'basis':basis,'trajectories':trajectories}[sys.argv[1]]()

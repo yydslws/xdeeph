@@ -73,6 +73,12 @@ def build_graph(item):
     assert len(records)==219 and max_magnitude_error<1e-12 and max_chord_error<1e-12
     # Labels/geometry come from retained validation data. Only state IDs and
     # the selected magnetic direction differ; compression changes no values.
+    stored=read(Path('/share/lws/projects/xdeeph/results/summaries/basis-seeds-followup-20261010-v1/NiBr2/inputs')/sid/'manifest.json')
+    moments=np.load(Path('/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/float64-moments')/f'{sid}.npy')
+    for i,r in enumerate(records):
+        assert np.max(abs(r['magmom']-moments[i]))<1e-12
+        r.update({k:v for k,v in stored['records'][i].items() if k!='magmom_sha256'})
+        r['magmom']=moments[i]
     byte_arrays={f:npy_bytes(v) for f,v in arrays.items() if f not in ['structure_id','magmom']}
     with zipfile.ZipFile(graph,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:
         for name,payload in metadata.items():z.writestr(name,payload)
