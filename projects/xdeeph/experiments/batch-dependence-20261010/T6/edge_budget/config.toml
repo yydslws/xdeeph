@@ -1,0 +1,136 @@
+[system]
+note = "DeepH-pack v2 CrI3 baseline"
+device = "gpu*1"
+float_type = "fp32"
+random_seed = 42
+log_level = "info"
+jax_memory_preallocate_percent = 90
+show_train_process_bar = false
+
+[data]
+inputs_dir = "/share/lws/projects/xdeeph/experiments/batch-dependence-20261010/inputs/resume"
+outputs_dir = "/share/lws/projects/xdeeph/experiments/batch-dependence-20261010/T6/edge_budget/outputs"
+
+[data.dft]
+data_dir_depth = 0
+validation_check = true
+
+[data.graph]
+dataset_name = "CrI3-mag"
+graph_type = "HwithM"
+storage_type = "memory"
+disk_shards_num = 1
+disk_shards_indices = ""
+disk_mem_buffer_size = 2048
+common_orbital_types = []
+parallel_num = 1
+only_save_graph = false
+
+[data.dataloader]
+sampler_type = "by_structure"
+batch_size = 4
+multi_way_jit_num = 1
+edge_budget = 4096
+budget_structure_num = 1024
+async_loading = false
+num_workers = 0
+buffer_size = 0
+grid_edge_budget = 4096
+triad_budget = 4096
+third_center_rcut = 6.0
+augment_inversion = false
+augment_time_reversal = false
+
+[data.split]
+train_size = 588
+validate_size = 196
+test_size = 196
+dataset_split_json = "/share/lws/projects/xdeeph/checkpoints/CrI3/batch-4"
+
+[model]
+net_type = "xeagle"
+target_type = "H"
+
+[model.advanced]
+gaussian_basis_rmax = 7.2
+net_irreps = "64x0e+48x1e+16x2e+8x3e+8x4e+4x5e"
+latent_irreps = ""
+latent_edge_cutoff = 100.0
+latent_scalar_dim = -1
+num_blocks = 3
+num_heads = 2
+diffusion_iterations = 2
+diffusion_grad_samples = 2
+enable_bs3b_layer = false
+bs3b_orbital_types = []
+consider_parity = false
+standardize_gauge = false
+basis_rmax = 7.5
+basis_type = "gaussian"
+basis_num = 0
+
+[process.train]
+strategy = "standard"
+max_epoch = 0
+ahead_of_time_compile = false
+
+[process.train.drop]
+dropout_rate = 0.0
+
+[process.train.loss]
+type = "mae"
+energy_schedule = [
+    [
+        0,
+        1.0,
+    ],
+]
+force_schedule = [
+    [
+        0,
+        10.0,
+    ],
+]
+stress_schedule = [
+    [
+        0,
+        0.0,
+    ],
+]
+
+[process.train.optimizer]
+type = "muon"
+init_learning_rate = 0.0005
+clip_norm_factor = 1.0
+muon_beta = 0.999
+muon_weight = 0.001
+muon_eps = 1e-08
+muon_ns_steps = 5
+muon_adamw_betas = [
+    0.9,
+    0.999,
+]
+muon_adamw_weight = 0.001
+
+[process.train.scheduler]
+type = "warmup_cosine_decay"
+min_learning_rate_scale = 0.001
+monitor_train_loss_only = false
+wcd_init_scale = 0.01
+wcd_warmup_steps = 1000
+wcd_decay_steps = 44000
+wcd_end_scale = 0.0001
+
+[process.train.checkpoint]
+best = true
+latest = false
+latest_interval = 100
+latest_num = 10
+
+[process.train.continued]
+enable = true
+new_training_data = false
+new_optimizer = false
+previous_output_dir = "/share/lws/projects/xdeeph/checkpoints/CrI3/batch-4"
+load_model_type = "best"
+load_model_epoch = 293
