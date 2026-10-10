@@ -22,9 +22,27 @@ class Tap:
                 order.append({'path':paths.get(id(self),'?'),'method':name,'sequence':len(order)})
                 return original_sow(self,var_type,name,value,*args,**kw)
             nnx.Module.sow=sow
+            originals={}
+            # Auto method capture mishandles a static attention method in this
+            # installed Flax version; capture only normal module __call__s.
+            for _,module in nnx.iter_modules(model):
+                cls=type(module)
+                if cls in originals or '__call__' not in cls.__dict__:continue
+                method=cls.__dict__['__call__']
+                if isinstance(method,(staticmethod,classmethod)):continue
+                originals[cls]=method
+                def wrap(method):
+                    def called(self,*args,**kw):
+                        result=method(self,*args,**kw)
+                        self.sow(nnx.Intermediate,'__call__',result)
+                        return result
+                    return called
+                cls.__call__=wrap(method)
             try:
-                result,intermediates=nnx.capture(model,nnx.Intermediate,method_outputs=nnx.Intermediate)(b)
-            finally:nnx.Module.sow=original_sow
+                result,intermediates=nnx.capture(model,nnx.Intermediate)(b)
+            finally:
+                nnx.Module.sow=original_sow
+                for cls,method in originals.items():cls.__call__=method
             return result,intermediates
         try:
             result,inter=original_jit(forward,**self.kwargs)(graphdef,state,batch)

@@ -1,0 +1,47 @@
+from pathlib import Path
+import sys,json,csv
+import numpy as np
+OUT=Path(__file__).resolve().parent
+def main():
+    caps=[json.loads((OUT/'T5'/f'n{n}'/'capture.json').read_text()) for n in [1,2]]
+    batches=[np.load(OUT/'T5'/f'n{n}'/'batch.npz') for n in [1,2]]
+    selectors=[]
+    for b in batches:
+        N=len(b['x']);E=len(b['global_edges_batch']);sorted_groups=b['global_edges_batch'][b['edge_sort_index']]
+        # Model data is sorted with hopping first and onsite last.
+        edge_keys=b['edge_key'];is_on=(edge_keys[:,:3]==0).all(1)&(edge_keys[:,3]==edge_keys[:,4])
+        assert is_on[-N:].all() and not is_on[:-N].any()
+        selectors.append({N:np.flatnonzero(b['global_batch']==0),E:np.flatnonzero(sorted_groups==0),E-N:np.flatnonzero(sorted_groups[:-N]==0)})
+    maps=[{tuple(r['path']):r for r in c['records']} for c in caps]
+    rows=[];by_module={}
+    for path,a in maps[0].items():
+        if path not in maps[1]:continue
+        b=maps[1][path];u=np.load(a['file'],mmap_mode='r');v=np.load(b['file'],mmap_mode='r');mode='shared'
+        if u.ndim and u.shape[0] in selectors[0] and v.ndim and v.shape[0] in selectors[1] and u.shape[1:]==v.shape[1:]:
+            u=u[selectors[0][u.shape[0]]];v=v[selectors[1][v.shape[0]]];mode='structure_0'
+        elif u.shape!=v.shape:
+            rows.append({'path':'/'.join(path),'comparison':'unmatched_shape','relative_difference':None,'delta_norm':None,'reference_norm':None});continue
+        if u.shape!=v.shape:raise ValueError((path,u.shape,v.shape))
+        if u.dtype.kind not in 'fcui':continue
+        d=float(np.linalg.norm(np.asarray(v)-np.asarray(u)));h=float(np.linalg.norm(u));r=d/h if h else (0 if d==0 else float('inf'))
+        rows.append({'path':'/'.join(path),'comparison':mode,'relative_difference':r,'delta_norm':d,'reference_norm':h})
+        if '__call__' in path:
+            key='/'.join(path[:path.index('__call__')]);old=by_module.get(key,(0.,0.));by_module[key]=(old[0]+d*d,old[1]+h*h)
+    ordered=[]
+    for item in caps[0]['order']:
+        if item['method']!='__call__' or item['path'] not in by_module:continue
+        d,h=by_module[item['path']];ordered.append({**item,'relative_difference':float(np.sqrt(d/h)) if h else (0 if d==0 else float('inf')),'delta_norm':float(np.sqrt(d)),'reference_norm':float(np.sqrt(h))})
+    first=next((r for r in ordered if r['relative_difference']>1e-10),None)
+    validation=[]
+    for n in [1,2]:
+        r=np.load(OUT/'T5'/f'n{n}'/'output.npy');standard=np.load(OUT/'jobs'/f'A-n{n}'/'raw-predict-00.npz')['value']
+        validation.append({'n':n,'capture_vs_standard_relative':float(np.linalg.norm(r-standard)/np.linalg.norm(standard)),'max_abs':float(np.max(abs(r-standard)))})
+        assert validation[-1]['capture_vs_standard_relative']<1e-10
+    for name,data in [('T5-leaves.csv',rows),('T5-forward-order.csv',ordered)]:
+        with (OUT/name).open('w',newline='') as f:
+            w=csv.DictWriter(f,fieldnames=list(data[0]));w.writeheader();w.writerows(data)
+    result={'status':'complete','capture_api':'Flax NNX capture with public __call__ sow wrappers; Linen capture_intermediates=True unsupported; automatic method_outputs has staticmethod incompatibility','threshold':1e-10,'first_difference':first,'forward_modules':ordered,'validation':validation,'source_decrypted_or_decompiled':False}
+    (OUT/'T5-complete.json').write_text(json.dumps(result,indent=2)+'\n')
+    p=json.loads((OUT/'progress.json').read_text());p['T5']='complete';(OUT/'progress.json').write_text(json.dumps(p,indent=2)+'\n')
+    print(json.dumps({'first_difference':first,'validation':validation},indent=2))
+if __name__=='__main__':main()

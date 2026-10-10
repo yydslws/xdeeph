@@ -4,12 +4,20 @@ import numpy as np
 OUT=Path(__file__).resolve().parent;directory=Path(sys.argv[1])
 import deepx.XuSgpnNlJomLoCLIz.X5EdO6STxtfIrHenm.X77IQXEZRXV05ECwB as pipeline
 def describe(v):
+    if isinstance(v,type):return v.__module__+'.'+v.__name__
     if isinstance(v,(str,int,float,bool)) or v is None:return v
     if isinstance(v,dict):return {str(k):describe(x) for k,x in v.items()}
-    if hasattr(v,'shape'):return {'shape':list(v.shape),'dtype':str(v.dtype)}
+    if isinstance(v,(tuple,list)):return [describe(x) for x in v]
+    if hasattr(v,'shape'):return {'shape':list(v.shape),'dtype':str(getattr(v,'dtype',''))}
     if hasattr(v,'__dict__'):return {'class':type(v).__name__,'attributes':{k:describe(x) for k,x in vars(v).items() if isinstance(x,(str,int,float,bool,dict))}}
     return str(type(v))
 orig=pipeline.get_continue_trainer
+original_prev=pipeline.get_prev_model_info
+def prev(conf):
+    result=original_prev(conf)
+    (directory/'config-api.json').write_text(json.dumps({'current':describe(conf),'current_vars':{k:describe(v) for k,v in vars(conf).items()},'previous':describe(result)},indent=2,default=str))
+    return result
+pipeline.get_prev_model_info=prev
 class NoTraining(Exception):pass
 def get(*a,**kw):
     obj=orig(*a,**kw)

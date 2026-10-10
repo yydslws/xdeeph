@@ -11,6 +11,7 @@ for name in groups[sys.argv[1]]:
             (d/'exit.json').write_text(json.dumps({'returncode':r.returncode}))
         continue
     j=next(j for j in m['jobs'] if j['name']==name);d=Path(j['directory'])
+    if (d/'exit.json').exists() and json.loads((d/'exit.json').read_text())['returncode']==0:continue
     with (d/'inference.log').open('w') as f:
         r=subprocess.run([sys.executable,str(OUT/'infer.py'),str(d)],stdout=f,stderr=subprocess.STDOUT)
     (d/'exit.json').write_text(json.dumps({'returncode':r.returncode,'finished':time.time()}))
