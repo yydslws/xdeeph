@@ -65,6 +65,9 @@ def main():
     base['data']['inputs_dir']=str(t6input.parent)
     base['data']['split']['dataset_split_json']=str(ROOT/'checkpoints/CrI3/batch-4')
     base['data']['graph']['parallel_num']=1
+    base['data']['graph']['disk_shards_indices']=[]
+    base['data']['graph']['common_orbital_types']=''
+    base['model']['advanced']['bs3b_orbital_types']=''
     base['data']['dataloader'].update(async_loading=False,num_workers=0,buffer_size=0)
     base['process']['train']['max_epoch']=0
     base['process']['train']['continued'].update(enable=True,new_training_data=False,new_optimizer=False,previous_output_dir=str(ROOT/'checkpoints/CrI3/batch-4'),load_model_type='best',load_model_epoch=293)

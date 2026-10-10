@@ -2,14 +2,14 @@ from pathlib import Path
 import sys,json,inspect,runpy
 import numpy as np
 OUT=Path(__file__).resolve().parent;directory=Path(sys.argv[1])
-import deepx.XuSgpnNlJomLoCLIz.XzE5Acj05r8nDeilB.X5ZSKywwCHX13hEsj as pipeline
+import deepx.XuSgpnNlJomLoCLIz.X5EdO6STxtfIrHenm.X77IQXEZRXV05ECwB as pipeline
 def describe(v):
     if isinstance(v,(str,int,float,bool)) or v is None:return v
     if isinstance(v,dict):return {str(k):describe(x) for k,x in v.items()}
     if hasattr(v,'shape'):return {'shape':list(v.shape),'dtype':str(v.dtype)}
     if hasattr(v,'__dict__'):return {'class':type(v).__name__,'attributes':{k:describe(x) for k,x in vars(v).items() if isinstance(x,(str,int,float,bool,dict))}}
     return str(type(v))
-orig=pipeline.get_trainer
+orig=pipeline.get_continue_trainer
 class NoTraining(Exception):pass
 def get(*a,**kw):
     obj=orig(*a,**kw)
@@ -27,7 +27,7 @@ def get(*a,**kw):
         raise NoTraining()
     obj.train=stop
     return obj
-pipeline.get_trainer=get
+pipeline.get_continue_trainer=get
 sys.argv=['deeph','train',str(directory/'config.toml')]
 try:runpy.run_path('/share/lws/environments/deeph-xlafix/bin/deeph',run_name='__main__')
 except NoTraining:print('PROBE STOP: initialization complete; zero training steps')
