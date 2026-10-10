@@ -1,0 +1,109 @@
+[system]
+note = "DeepH-pack v3 CrI3 capacity-scan-bessel-n16-long"
+device = "gpu*1"
+float_type = "fp32"
+random_seed = 43
+log_level = "info"
+jax_memory_preallocate_percent = 90
+show_train_process_bar = false
+
+[data]
+inputs_dir = "/share/lws/projects/xdeeph/code/CrI3"
+outputs_dir = "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B16-long-seed43/outputs"
+
+[data.dft]
+data_dir_depth = 0
+validation_check = true
+
+[data.graph]
+dataset_name = "CrI3-mag"
+graph_type = "HwithM"
+storage_type = "memory"
+disk_shards_num = 1
+disk_shards_indices = []
+disk_mem_buffer_size = 2048
+common_orbital_types = ""
+parallel_num = -1
+only_save_graph = false
+
+[data.dataloader]
+sampler_type = "by_structure"
+batch_size = 1
+multi_way_jit_num = 1
+edge_budget = 8192
+budget_structure_num = 1024
+async_loading = true
+num_workers = 4
+buffer_size = 16
+
+[data.split]
+dataset_split_json = "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/training/CrI3-B16-long-seed43/dataset_split.json"
+train_size = 588
+validate_size = 196
+test_size = 196
+
+[model]
+net_type = "xeagle"
+target_type = "H"
+
+[model.advanced]
+basis_num = 16
+basis_type = "bessel"
+gaussian_basis_rmax = 7.2
+net_irreps = "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e"
+latent_irreps = ""
+latent_edge_cutoff = 100.0
+latent_scalar_dim = -1
+num_blocks = 5
+num_heads = 2
+diffusion_iterations = 2
+diffusion_grad_samples = 2
+enable_bs3b_layer = false
+bs3b_orbital_types = ""
+consider_parity = false
+standardize_gauge = false
+
+[process.train]
+strategy = "standard"
+max_epoch = 10000
+ahead_of_time_compile = false
+
+[process.train.drop]
+dropout_rate = 0.0
+
+[process.train.loss]
+type = "mae"
+
+[process.train.optimizer]
+type = "muon"
+init_learning_rate = 5e-4
+clip_norm_factor = 1.0
+muon_beta = 0.999
+muon_weight = 0.001
+muon_eps = 1e-8
+muon_ns_steps = 5
+muon_adamw_betas = [0.9, 0.999]
+muon_adamw_weight = 0.001
+
+[process.train.scheduler]
+type = "warmup_cosine_decay"
+min_learning_rate_scale = 1e-3
+monitor_train_loss_only = false
+wcd_init_scale = 0.01
+wcd_warmup_steps = 4000
+wcd_decay_steps = 202000
+wcd_end_scale = 1e-4
+
+[process.train.checkpoint]
+best = true
+latest = true
+latest_interval = 33
+latest_num = 10000
+
+[process.train.continued]
+enable = true
+new_training_data = false
+new_optimizer = false
+previous_output_dir = "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/training/CrI3-B16-long-seed43/outputs/2026-10-10_14-45-12"
+load_model_type = "best"
+load_model_epoch = 27
