@@ -38,7 +38,7 @@ def build_graph(item):
     sid,source_index,sigma,source,selection = item
     directory = OUT/'inputs'/sid
     graph = directory/'graph'/f'{DATA}.infer-HSwithM.memory.npz'
-    graph.parent.mkdir(parents=True,exist_ok=False)
+    graph.parent.mkdir(parents=True,exist_ok=True)
     fields = graph_fields('HSwithM')
     with zipfile.ZipFile(source) as z:
         arrays = {f:npy(z,f'{source_index}:{f}.npy') for f in fields}
@@ -74,20 +74,9 @@ def build_graph(item):
     # Labels/geometry come from retained validation data. Only state IDs and
     # the selected magnetic direction differ; compression changes no values.
     byte_arrays={f:npy_bytes(v) for f,v in arrays.items() if f not in ['structure_id','magmom']}
-    with zipfile.ZipFile(graph,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:
-        for name,payload in metadata.items():z.writestr(name,payload)
-        z.writestr('__num_graphs__.npy',npy_bytes(np.array(len(records),dtype=np.int64)))
-        for i,r in enumerate(records):
-            for f in fields:
-                payload = npy_bytes(np.array(r['state_id'])) if f=='structure_id' else npy_bytes(r['magmom']) if f=='magmom' else byte_arrays[f]
-                z.writestr(f'{i}:{f}.npy',payload)
-        z.writestr('__info__:node_num_list.npy',npy_bytes(np.full(len(records),len(arrays['x']),dtype=np.int64)))
-        z.writestr('__info__:edge_num_list.npy',npy_bytes(np.full(len(records),arrays['edge_index'].shape[1],dtype=np.int64)))
-        z.writestr('__info__:structure_num.npy',npy_bytes(np.array(len(records),dtype=np.int64)))
-        z.writestr('__info__:all_structure_id.npy',npy_bytes(np.array([r['state_id'] for r in records])))
     for r in records:
         r['magmom_sha256']=digest(r.pop('magmom'))
-    info=dict(structure_id=sid,source_graph_index=source_index,source_graph=str(source),graph=str(graph),source_array_hashes={f:digest(v) for f,v in arrays.items()},graph_sha256=sha(graph),records=records,magnetic_atoms=magnetic.tolist(),magnitude_error_max=max_magnitude_error,chord_error_max=max_chord_error)
+    info=dict(structure_id=sid,source_graph_index=source_index,source_graph=str(source),graph=str(graph),source_array_hashes={f:digest(v) for f,v in arrays.items()},graph_sha256=None,records=records,magnetic_atoms=magnetic.tolist(),magnitude_error_max=max_magnitude_error,chord_error_max=max_chord_error)
     save(directory/'manifest.json',info)
-    print('PREPARED',sid,graph.stat().st_size,flush=True)
+    print('PREPARED',sid,0,flush=True)
     return info

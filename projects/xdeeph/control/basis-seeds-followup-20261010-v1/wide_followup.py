@@ -12,18 +12,30 @@ w=module('pilot',R/'control/dtr-seed-variance-20261010-v1/wide.py')
 read,save,write,sha=w.read,w.save,w.write,w.sha
 
 def prepare():
- O.mkdir(parents=True,exist_ok=False)
+ O.mkdir(parents=True,exist_ok=True)
  # Adapt the validated graph builder only for material/graph type and angular steps.
  source=(R/'control/dtr-seed-variance-20261010-v1/wide.py').read_text()
  source=source[:source.index('\ndef prepare():')]
  source=source.replace("OUT = ROOT/'results/CrI3/dtr-seed-variance-20261010-v1/wide-pilot'",f"OUT = Path('{O}/NiBr2')").replace("DATA = 'CrI3-wide'","DATA = 'NiBr2-wide'").replace("STEPS = [.1,.25,.5]","STEPS = [5.,10.,20.]").replace("graph_fields('HwithM')","graph_fields('HSwithM')").replace("infer-HwithM.memory.npz","infer-HSwithM.memory.npz").replace('len(magnetic)==8','len(magnetic)==9').replace('chord = multiplier*sigma','chord = 2*np.linalg.norm(vectors[atom])*np.sin(np.deg2rad(multiplier)/2)').replace('len(records)==195','len(records)==219')
+ (C/'nibr2_full_inputs.py').write_text(source)
+ start=source.index('    with zipfile.ZipFile(graph,');end=source.index('    for r in records:',start)
+ source=source[:start]+source[end:]
+ source=source.replace('exist_ok=False','exist_ok=True').replace('graph_sha256=sha(graph)','graph_sha256=None').replace("graph.stat().st_size",'0')
  (C/'nibr2_inputs.py').write_text(source)
  n=module('ni_inputs',C/'nibr2_inputs.py')
  split=R/'checkpoints/NiBr2/capacity-scan-gaussian-n96/dataset_split.json'
  sids=sorted(np.random.default_rng(20261010).choice(sorted(read(split)['validate']),20,replace=False).tolist())
  graph=R/'datasets/NiBr2-graph/NiBr2-mag.train-HSwithM.memory.npz'
  with zipfile.ZipFile(graph) as z:positions={str(v):i for i,v in enumerate(w.npy(z,'__info__:all_structure_id.npy'))}
- infos=[n.build_graph((sid,positions[sid],1.,graph,sids)) for sid in sids]
+ infos=[]
+ for sid in sids:
+  manifest=O/'NiBr2/inputs'/sid/'manifest.json'
+  if not manifest.exists():n.build_graph((sid,positions[sid],1.,graph,sids))
+  infos.append(read(manifest))
+ # Only remove freshly generated, reproducible inputs belonging to this task.
+ for info in infos:
+  p=Path(info['graph']);assert p.is_relative_to(O/'NiBr2/inputs')
+  if p.exists():p.unlink()
  save(O/'NiBr2/protocol.json',dict(protocol='se-taylor-wide-v1',structures=sids,magnetic_atoms=9,azimuths=[0,45,90,135],angular_steps=[5,10,20],states_per_structure=219,scores_per_model=720,precision='N3 fp64 bs=1 float64 magnetic inputs',source_graph=str(graph),source_graph_sha256=sha(graph),split_sha256=sha(split)))
  oldjobs=read(R/'control/reference-bootstrap-multicurve-20261009-v1/job-plan.json');models=[]
  for m in oldjobs:
@@ -78,10 +90,14 @@ def task(material,index):
  source=(R/'control/se-taylor-wide-v1/run.py').read_text();start=source.index('def task(index):');end=source.index('\ndef aggregate():');source=source[start:end]
  template=R/f'results/{material}/se-taylor-v1-fp64-x64in/{"capacity-scan-gaussian-n160" if material=="CrI3" else "capacity-scan-gaussian-n96"}/job/config.toml'
  source=source.replace("base=ROOT/'results/CrI3/se-taylor-v1-fp64-x64in/capacity-scan-gaussian-n160/job/config.toml'",f"base=Path('{template}')").replace("('dataset_name = \"CrI3-x64in\"','dataset_name = \"CrI3-wide\"')",f"('dataset_name = \"{material}-x64in\"','dataset_name = \"{material}-wide\"')").replace('len(preds)==195',"len(preds)==len(info['records'])")
+ if material=='NiBr2':
+  needle="    inputs=scratch/'inputs';inputs.mkdir();"
+  insertion="    generator=module('node_inputs',C_NEW/'nibr2_full_inputs.py');generator.OUT=scratch/'generated'\n    stored=read(entry['manifest']);built=generator.build_graph((entry['structure_id'],stored['source_graph_index'],1.,Path(stored['source_graph']),[]))\n    assert built['records']==stored['records'] and built['source_array_hashes']==stored['source_array_hashes']\n    info=built\n"
+  source=source.replace(needle,insertion+needle)
  active=[dict(m,model=info['model'],epoch=info['epoch'])]
  # Existing task reads its model plan; bind a reader to the concrete private checkpoint.
  def bound_read(p):return active if Path(p).name=='models-plan.json' else read(p)
- env=dict(ROOT=R,C=R/'control/se-taylor-wide-v1',OUT=O/material,w=w,read=bound_read,save=save,write=write,sha=sha,os=os,Path=Path,itertools=itertools,zipfile=zipfile,np=np,shutil=shutil,tomllib=tomllib,subprocess=__import__('subprocess'),tempfile=__import__('tempfile'))
+ env=dict(module=module,C_NEW=C,ROOT=R,C=R/'control/se-taylor-wide-v1',OUT=O/material,w=w,read=bound_read,save=save,write=write,sha=sha,os=os,Path=Path,itertools=itertools,zipfile=zipfile,np=np,shutil=shutil,tomllib=tomllib,subprocess=__import__('subprocess'),tempfile=__import__('tempfile'))
  (O/material/'new-jax-cache').mkdir(exist_ok=True)
  exec(source,env);env['task'](index)
 
