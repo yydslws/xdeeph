@@ -61,3 +61,6 @@ Sources, old results and HANDOFF are read-only. New submission/state records:
 /share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/.
 New scientific outputs:
 /share/lws/projects/xdeeph/results/summaries/basis-seeds-followup-20261010-v1/.
+
+
+继续执行补充（2026-10-10）：第4项新增 NiBr2 G96 short seed43/44 两条轨迹：20个周期checkpoint ×20结构 wide（17566），22个checkpoint交换/onsite测量（17568），与主任务合并报告（17570）。新增CrI3 G128/G160 short/long seed43/44八条已有轨迹的80个周期checkpoint ×20结构 wide，拆为两个顺序CPU数组（17572、17574），报告17576；best结果只读复用。所有补测固定a10、CPU、N3 fp64、bs1、float64磁矩，依赖第2项完成。CrI3缺少overlap S，不构造三指标最优，仅给出MAE/DTR两指标暂定点。第3项资源门增加15分钟重查及已提交配置去重，直到四份配置均在a10空闲GPU上提交。
