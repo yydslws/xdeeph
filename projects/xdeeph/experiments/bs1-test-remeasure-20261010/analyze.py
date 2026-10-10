@@ -18,7 +18,7 @@ def main():
   if calibration and not job['calibration']:continue
   model=next(x for x in m['models'] if x['key']==job['model_key']);p=m['profiles'][job['profile']];d=Path(job['directory'])
   try:
-   rt=json.loads((d/'runtime.json').read_text());assert rt['success'] and rt['actual_batches_valid'] and not rt['jax_enable_x64']
+   rt=json.loads((d/('runtime-confirmed.json' if (d/'runtime-confirmed.json').exists() else 'runtime.json')).read_text());assert rt['success'] and rt['actual_batches_valid'] and not rt['jax_enable_x64']
    batches=json.loads((d/'actual-batches.json').read_text());assert len(batches)==len(job['expected_batches'])
    actual={}
    for b,expected in zip(batches,job['expected_batches']):

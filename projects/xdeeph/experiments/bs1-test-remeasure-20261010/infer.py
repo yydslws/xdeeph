@@ -43,7 +43,10 @@ pipeline.get_inferencer=ordered_get
 sys.argv=['deeph','infer',str(D/'config.toml')]
 success=False
 try:
- runpy.run_path('/share/lws/environments/deeph-xlafix/bin/deeph',run_name='__main__')
+ try:
+  runpy.run_path('/share/lws/environments/deeph-xlafix/bin/deeph',run_name='__main__')
+ except SystemExit as e:
+  if e.code not in (None,0):raise
  assert len(calls)==len(job['expected_batches']),(len(calls),len(job['expected_batches']))
  assert len(list((D/'outputs').glob('*/dft/*/hamiltonian_pred.h5')))==len(profile['records'])
  success=True
