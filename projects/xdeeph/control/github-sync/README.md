@@ -2,7 +2,7 @@
 
 Upload code, documents, public job records, small per-run scientific results
 and summary tables/figures to the configured repository. The current repository,
-`yydslws/xdeeph`, is public by user authorization. File paths
+`yydslws/xdeeph`, is private. File paths
 match the workspace. Original code, models and research results are never
 edited by this service. Its only automatic project output is
 `control/server-files/index.json`.
