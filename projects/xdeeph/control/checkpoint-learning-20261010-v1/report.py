@@ -20,7 +20,9 @@ def main():
             r['epoch']=int(r['epoch'])
         history={int(k):v for k,v in m['history'].items()};early=history[min(history)];last=history[max(history)]
         mae80=min(e for e,v in history.items() if v<=last+.2*(early-last))
-        first,final=rr[0],rr[-1];summary=dict(label=m['label'],checkpoint_count=len(rr),first_epoch=first['epoch'],final_saved_epoch=final['epoch'],logged_full_training_MAE_80pct_epoch=mae80,CPU_validation_MAE_first=first['validation_mae'],CPU_validation_MAE_last=final['validation_mae'])
+        logcutoff=float(np.exp(np.log(last)+.2*(np.log(early)-np.log(last))))
+        logmae80=min(e for e,v in history.items() if v<=logcutoff)
+        first,final=rr[0],rr[-1];summary=dict(label=m['label'],checkpoint_count=len(rr),first_epoch=first['epoch'],final_saved_epoch=final['epoch'],logged_full_training_MAE_80pct_epoch=mae80,logged_full_training_logMAE_80pct_epoch=logmae80,CPU_saved_checkpoints_MAE_net_reduction_80pct_epoch=cross_epoch(rr,'validation_mae',decrease=True),CPU_validation_MAE_first=first['validation_mae'],CPU_validation_MAE_last=final['validation_mae'])
         if m['material']=='NiBr2':
             summary.update(ratio_first=first['exchange_ratio'],ratio_last=final['exchange_ratio'],observed_exchange_net_gain_80pct_epoch=cross_epoch(rr,'exchange_ratio'),Br_valence_J13_error_first=first['Br_onsite_valence_J13_error'],Br_valence_J13_error_last=final['Br_onsite_valence_J13_error'],Ni_valence_J13_error_first=first['Ni_onsite_valence_J13_error'],Ni_valence_J13_error_last=final['Ni_onsite_valence_J13_error'])
             br=[dict(r,abs_Br_error=abs(r['Br_onsite_valence_J13_error'])) for r in rr]
