@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-10T07:01:43+00:00
+Last checked: 2026-10-10T07:08:21+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -8,12 +8,14 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 17492 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 | 17515 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
+| 17523 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 
 ## Pending
 
-No jobs.
+| Job | Type | Material | Model / Run | State | Node |
+|---|---|---|---|---|---|
+| 17521 | analysis |  |  | PENDING |  |
 
 ## Unknown / needs checking
 
@@ -40,16 +42,17 @@ No jobs.
 | 15411 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 15413 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 16601 | analysis |  |  | UNKNOWN |  |
+| 17492 | analysis |  |  | UNKNOWN |  |
 
 ## Recently submitted
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
+| 17523 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
+| 17521 | analysis |  |  | PENDING |  |
 | 17515 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
-| 17492 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
+| 17492 | analysis |  |  | UNKNOWN |  |
 | 16601 | analysis |  |  | UNKNOWN |  |
 | 15413 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 15411 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 15409 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
-| 15407 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
-| 15405 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |

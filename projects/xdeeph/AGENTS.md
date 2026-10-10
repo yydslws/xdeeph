@@ -50,6 +50,8 @@ checkpoint、params、states、训练配置、dataset split、训练日志和科
 
 删除前清单保存至 `control/cleanup/a-class-deletion-20261010.csv`，记录路径、大小、实验及分析结果文件；先缓存后逐实验清理并记录释放空间，结束检查 `/share` 剩余空间。
 
+本次执行须按模型保留审计结构的全部原始扰动输出；共享缓存、tmp 下运行环境及任何活动作业依赖不能因属于缓存或临时目录而删除。删除清单和逐实验执行日志永久保留。
+
 正式模型：
 
 `checkpoints/<material>/<run_id>/model`
