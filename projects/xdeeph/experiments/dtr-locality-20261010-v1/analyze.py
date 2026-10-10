@@ -36,14 +36,16 @@ def protect(p):
  p=Path(p)
  if p.is_file() and str(p) not in protected:protected[str(p)]=sha(p)
 def add(dataset,item,mp,m):
- m['material']=item['material'];m.setdefault('job_dir',str(Path(item['out'])/'jobs'/item['run_id']/'combined'))
+ m['material']=item['material'];m.setdefault('job_dir',str(Path(item.get('out',item.get('folder','')))/'jobs'/item['run_id']/'combined'))
  idx=index(m['job_dir']);sources.append(dict(dataset=dataset,item=item,m=m,index=idx,manifest=str(mp)))
  protect(mp);protect(m['combined_graph']);protect(Path(m['job_dir'])/'config.toml');protect(Path(m['job_dir'])/'runtime.json')
  for p in idx.values():protect(p)
 for p in [ROOT/'HANDOFF.md',ROOT/'control/a3-fp64-20261009/a3-plan.json',ROOT/'control/cleanup/a-class-audit-samples-20261010.csv',ROOT/'control/cleanup/a-class-skipped-20261010.json',ROOT/'experiments/fp64-mechanism-20261009/partition-directions.csv',ROOT/'experiments/fp64-mechanism-20261009/analyze.py',ROOT/'experiments/fp64-noise-validation/manifest.json',ROOT/'experiments/fp64-noise-validation/results.md']:protect(p)
 for item in plan:
+ print('hash start audit',item['material'],item['run_id'],flush=True)
  mp=Path(item['out'])/'manifest.json';add('audit',item,mp,read(mp))
 for item in read(ROOT/'experiments/fp64-mechanism-20261009/scaling-submission.json'):
+ print('hash start scaling',item['material'],item['run_id'],flush=True)
  mp=Path(item['folder'])/'manifest.json';m=read(mp)
  m['combined_records']=[dict(r,source_id=r['source_id'] if r['lambda_value']==1 else 'excluded-'+r['source_id']) for r in m['combined_records']]
  add('scaling4',item,mp,m)
