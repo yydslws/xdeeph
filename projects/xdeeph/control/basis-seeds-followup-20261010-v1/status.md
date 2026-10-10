@@ -1,11 +1,17 @@
-资源：gpu / deeph / normal；a01,a02,a03,a04,a09,a10通过检查；所有实际作业仅a10。初始5张空闲GPU；他人队列因PrivateData=jobs无法确认。
+更新时间：2026-10-10T15:36:28.237083+08:00
 
-第1项：16训练17470–17485，long先提交；CrI3 wide17499及bootstrap17501依赖训练成功。约148.9 GPU小时（原日志估计，不含排队/编译）。
+资源：gpu / deeph / normal；a01,a02,a03,a04,a09,a10通过单GPU提交检查。所有实际作业固定a10。初始5张空闲GPU；他人排队因PrivateData=jobs无法确认。
 
-第2项：36个NiBr2 wide模型（12正式、4seed best、20定期checkpoint）；17497依赖17515 pilot。300训练结构的一阶敏感度17492；旧方法复现17523；32checkpoint机制推理17503/17505；汇总17507。所有推理N3 fp64、bs1、float64磁矩。
+第1项：16训练17470–17485，long先提交；新seed wide17499，层级bootstrap/组内比较17501依赖训练成功。
 
-第3项：4份配置检查通过；当前无空闲GPU，17521在优先训练结束后检查a10余量并仅提交可容纳数量。时长见extra-training-plan.json。
+第2项：NiBr2 wide已完成17/720个结构任务；机制已完成1/32个checkpoint。pilot和旧方法复现均通过。其余wide17497、机制17505正在运行，汇总17507在成功后生成两条seed轨迹图、各自Spearman及综合checkpoint选择。
 
-第4项：6已有轨迹的MAE/DTR盘点及图已生成到独立目录。NiBr2的交换指标由上述机制批次补充；CrI3缺overlap S，不能确定三指标综合最佳。
+第3项：4份配置检查通过；GPU估计分别32.5/20.8/16.1/16.1小时，计划预留40.0/26.0/20.3/20.3小时。资源门17521在第1项完成后仅按a10空闲GPU数量提交，不迁移。
 
-旧结果和HANDOFF不修改；失败pilot记录保留在pilot-attempts.json。科学汇总由Slurm afterok链自动写入新目录；实际执行状态以status.json及Slurm为准。
+第4项：6条已有完整MAE/DTR轨迹图表、12条seed轨迹的132个checkpoint和3258个validation MAE点已盘点。三指标选择待新NiBr2测量；CrI3无overlap S，不能计算同一定义的价带交换比值。未测指标明确留空。
+
+旧结果与HANDOFF hash检查通过。共享训练缓存的实际路径为code/CrI3/.jax_jit_cache。
+
+[已有轨迹盘点](/share/lws/projects/xdeeph/results/summaries/basis-seeds-followup-20261010-v1/existing-trajectory-inventory/results.md)
+
+[实验及方法定义](/share/lws/projects/xdeeph/experiments/basis-seeds-followup-20261010-v1/PLAN.md)

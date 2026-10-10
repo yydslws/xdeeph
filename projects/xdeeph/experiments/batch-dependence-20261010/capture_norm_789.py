@@ -10,6 +10,18 @@ class Tap:
   number=self.calls;self.calls+=1
   arrays={k:np.asarray(v) for k,v in b.items() if hasattr(v,'shape')};np.savez(D/f'batch-{number:02d}.npz',**arrays)
   metadata=[];intercept=[]
+  preview=nnx.merge(g,s);details=[]
+  for i,(path,module) in enumerate((p,m) for p,m in nnx.iter_modules(preview) if type(m).__name__=='TRLayerNorm'):
+   attrs={}
+   for key,value in vars(module).items():
+    if key.startswith('_'):continue
+    if hasattr(value,'value'):value=value.value
+    if hasattr(value,'shape'):
+     file=D/f'parameter-{i}-{key}.npy';np.save(file,np.asarray(value));attrs[key]={'file':str(file),'shape':list(value.shape)}
+    else:attrs[key]=repr(value)
+   details.append({'path':str(path),'attributes':attrs})
+  (D/'norm-attributes.json').write_text(json.dumps(details,indent=2))
+  del preview
   def forward(g,s,b):
    model=nnx.merge(g,s);norms=[(p,m) for p,m in nnx.iter_modules(model) if type(m).__name__=='TRLayerNorm'];originals={};captures=[]
    paths={id(m):'/'.join(map(str,p)) for p,m in norms}
