@@ -140,9 +140,9 @@ def cr_mae(p,plan,idx):
             mae.append(dict(structure_id=sid,MAE=float(np.mean(abs(delta))),MAE_real_imag=float(np.mean(abs(delta.real)+abs(delta.imag))/2),n=len(delta)))
     return mae
 
-def fix_pilot_mae():
+def fix_pilot_mae(indices=(22,23,24)):
     plan=read(C/'plan.json')
-    for index in [22,23,24]:
+    for index in indices:
         p=plan['points'][index];dest=Path(p['directory']);summary=read(dest/'summary.json')
         m=read(p['manifest']);idx=a.output_index(dest,[r['state_id'] for r in m['combined_records']]+plan['Cr_validation'])
         mae=cr_mae(p,plan,idx);summary['validation_mae']=float(np.mean([r['MAE'] for r in mae]));write(dest/'validation-MAE.csv',mae);save(dest/'summary.json',summary)
@@ -216,5 +216,5 @@ if __name__=='__main__':
     if sys.argv[1]=='prepare':prepare()
     elif sys.argv[1]=='point':point(int(sys.argv[2]))
     elif sys.argv[1]=='spectra':spectra(int(sys.argv[2]))
-    elif sys.argv[1]=='fix-pilot-mae':fix_pilot_mae()
+    elif sys.argv[1]=='fix-pilot-mae':fix_pilot_mae([int(i) for i in sys.argv[2:]] or [22,23,24])
     elif sys.argv[1]=='index-ni':index_ni()
