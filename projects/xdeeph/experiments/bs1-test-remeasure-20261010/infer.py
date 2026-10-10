@@ -31,6 +31,15 @@ def tapped_jit(fn=None,*args,**kwargs):
  compiled=original_jit(fn,*args,**kwargs)
  return PredictTap(compiled) if getattr(fn,'__name__','')=='_predict' else compiled
 jax.jit=tapped_jit
+import deepx.XuSgpnNlJomLoCLIz.XzE5Acj05r8nDeilB.X5ZSKywwCHX13hEsj as pipeline
+original_get=pipeline.get_inferencer
+def ordered_get(*args,**kwargs):
+ obj=original_get(*args,**kwargs)
+ sampler=obj.infer_loader.batch_sampler
+ sampler.get_indices=lambda:iter([np.asarray(x,dtype=np.int64) for x in job['expected_batches']])
+ (D/'sampler-order.json').write_text(json.dumps({'sampler_class':type(sampler).__module__+'.'+type(sampler).__name__,'method':'get_indices override, same existing by_structure sampler','indices':job['expected_batches']},indent=2))
+ return obj
+pipeline.get_inferencer=ordered_get
 sys.argv=['deeph','infer',str(D/'config.toml')]
 success=False
 try:
