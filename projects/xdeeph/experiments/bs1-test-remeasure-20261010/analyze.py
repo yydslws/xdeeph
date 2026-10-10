@@ -61,6 +61,7 @@ def main():
  text=('校验未通过，已按要求停止；尚不能判断推理 bs 对其他模型的影响。' if not gate else ('两个 bs=1 方法校验通过，其他模型尚未全部完成。' if calibration else '所有推理结果已汇总，bs 影响见下表。'))+'\n\n'
  fields=list(summary[0]);text+='| '+' | '.join(fields)+' |\n| '+' | '.join(['---']*len(fields))+' |\n'
  for r in summary:text+='| '+' | '.join(f'{r[k]:.8g}' if isinstance(r[k],float) else str(r[k]) for k in fields)+' |\n'
+ text+='\n历史失败尝试（均未用于 MAE）：'+(OUT/'attempt-failures.json').read_text()+'\n'
  text+='\n方法：原 checkpoint split 的 test 列表，顺序不变；原训练图 DFT 标签；fp32、by_structure、binding 指定 best epoch。MAE 使用所有有效复数 Hamiltonian 元素的误差模长。保留 pooled 和逐结构均值。推理配置、环境复用指定实验，target_symmetrize=true。前向入口排除 global_batch=-1 的 padding，核对每批全局结构索引及节点数。最后不足一批单独标记。校验允许相对误差 1%，主汇总选择两个校验模型均通过且总偏差更小的方式。\n\n校验结果：\n\n```json\n'+json.dumps(cal,indent=2,ensure_ascii=False)+'\n```\n\n失败作业：'+json.dumps(failures,ensure_ascii=False)+'\n\n控制记录：历史模型没有 control/runs 对应 JSON，不能作三方核对，注册表与 train.toml 的核对见 inventory.json；不使用其他同名正式模型的 JSON 冒充历史记录。\n'
  (OUT/'results.md').write_text(text)
  print(json.dumps({'gate_passed':gate,'primary':primary,'calibration':cal,'failures':failures},ensure_ascii=False))

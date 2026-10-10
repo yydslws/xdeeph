@@ -48,4 +48,4 @@ try:
  assert len(list((D/'outputs').glob('*/dft/*/hamiltonian_pred.h5')))==len(profile['records'])
  success=True
 finally:
- (D/'runtime.json').write_text(json.dumps({'success':success,'actual_batches_valid':success,'jax_enable_x64':bool(jax.config.jax_enable_x64),'jax_version':jax.__version__,'devices':[str(d) for d in jax.devices()],'job_id':os.getenv('SLURM_JOB_ID')},indent=2))
+ (D/'runtime.json').write_text(json.dumps({'success':success,'actual_batches_valid':success,'jax_enable_x64':bool(jax.config.jax_enable_x64),'jax_version':jax.__version__,'devices':[str(d) for d in jax.devices()],'job_id':os.getenv('SLURM_JOB_ID'),'compilation_cache_dir':str(jax.config.jax_compilation_cache_dir)},indent=2))
