@@ -31,7 +31,7 @@ def main():
     distinct=sum(float(r['CI95_low'])>1 or float(r['CI95_high'])<1 for r in pp)
     lines.append('| G160 short wide（20结构×8原子×4方向；对数平均） | '+ '／'.join(interval(r) for r in wide)+' | '+ '／'.join(f'{float(r["CI_width_factor"]):.1f}' for r in wide)+f' | {overlap}/3 重叠；{distinct}/3 配对可辨 | {scaled(done["seed_geometric_mean_DTR"])} [{scaled(done["seed_range"][0])}, {scaled(done["seed_range"][1])}] | {done["wide_seed_max_min_factor"]:.2f}× | {n} |')
     verdict='达到' if done['pilot_within_1p5'] else '未达到'
-    conclusion=(f'结论：区间重叠不能证明采样主导，G128 long 有明确模型差异，G160 short 的旧算术平均受单一结构主导；wide 试点将 seed 差距由 8.00×（旧8方向改用对数平均为2.84×）变为 {done["wide_seed_max_min_factor"]:.2f}×，{verdict}1.5×目标；全部bootstrap为2000次、wide按结构成簇重采样，seed数按双侧α=0.05、80%功效及三seed的log标准差粗估，旧结果与HANDOFF未改。')
+    conclusion=(f'结论：区间重叠不能证明采样主导，G128 long 有明确模型差异，G160 short 的旧算术平均受单一结构主导；wide 试点将 seed 差距由 8.00×（旧8方向改用对数平均为2.84×）变为 {done["wide_seed_max_min_factor"]:.2f}×，点估计{verdict}1.5×目标；全部bootstrap为2000次、wide按结构成簇重采样，seed数按双侧α=0.05、80%功效及三seed的log标准差粗估，旧结果与HANDOFF未改。')
     text='\n'.join(lines)+'\n\n'+conclusion+'\n'
     with (OUT/'results.md').open('x') as f:f.write(text)
     with (OUT/'report-verification.json').open('x') as f:json.dump(dict(done=True,models=12,bootstrap_per_model=2000,original_direction_residuals=96,wide_residuals=1920,wide_seeds=3,wide_log_seed_SD=wide_sd,wide_power_seed_count_per_group=n,wide_estimated_power=power,point_estimate_target_met=done['pilot_within_1p5'],source_integrity_verified=done['old_results_and_HANDOFF_unchanged']),f,indent=2)

@@ -141,10 +141,12 @@ def cr_mae(p,plan,idx):
     return mae
 
 def fix_pilot_mae():
-    plan=read(C/'plan.json');p=plan['points'][22];dest=Path(p['directory']);summary=read(dest/'summary.json')
-    m=read(p['manifest']);idx=a.output_index(dest,[r['state_id'] for r in m['combined_records']]+plan['Cr_validation'])
-    mae=cr_mae(p,plan,idx);summary['validation_mae']=float(np.mean([r['MAE'] for r in mae]));write(dest/'validation-MAE.csv',mae);save(dest/'summary.json',summary)
-    print('Correct physical orbital ordering checked for Cr pilot MAE',summary,flush=True)
+    plan=read(C/'plan.json')
+    for index in [22,23,24]:
+        p=plan['points'][index];dest=Path(p['directory']);summary=read(dest/'summary.json')
+        m=read(p['manifest']);idx=a.output_index(dest,[r['state_id'] for r in m['combined_records']]+plan['Cr_validation'])
+        mae=cr_mae(p,plan,idx);summary['validation_mae']=float(np.mean([r['MAE'] for r in mae]));write(dest/'validation-MAE.csv',mae);save(dest/'summary.json',summary)
+        print('Correct physical orbital ordering checked for initial Cr checkpoint MAE',summary,flush=True)
 
 G=None
 def init_spectra():
