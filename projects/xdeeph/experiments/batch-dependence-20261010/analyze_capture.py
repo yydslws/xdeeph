@@ -10,7 +10,7 @@ def main():
         N=len(b['x']);E=len(b['global_edges_batch']);sorted_groups=b['global_edges_batch'][b['edge_sort_index']]
         # Model data is sorted with hopping first and onsite last.
         edge_keys=b['edge_key'];is_on=(edge_keys[:,:3]==0).all(1)&(edge_keys[:,3]==edge_keys[:,4])
-        assert is_on[-N:].all() and not is_on[:-N].any()
+        assert is_on[-N:].all() and not (is_on[:-N]&(sorted_groups[:-N]>=0)).any()
         selectors.append({N:np.flatnonzero(b['global_batch']==0),E:np.flatnonzero(sorted_groups==0),E-N:np.flatnonzero(sorted_groups[:-N]==0)})
     maps=[{tuple(r['path']):r for r in c['records']} for c in caps]
     rows=[];by_module={}
@@ -26,11 +26,15 @@ def main():
         d=float(np.linalg.norm(np.asarray(v)-np.asarray(u)));h=float(np.linalg.norm(u));r=d/h if h else (0 if d==0 else float('inf'))
         rows.append({'path':'/'.join(path),'comparison':mode,'relative_difference':r,'delta_norm':d,'reference_norm':h})
         if '__call__' in path:
-            key='/'.join(path[:path.index('__call__')]);old=by_module.get(key,(0.,0.));by_module[key]=(old[0]+d*d,old[1]+h*h)
+            ci=path.index('__call__');key='/'.join(path[:ci]);occurrence=int(path[ci+2])
+            old=by_module.get((key,occurrence),(0.,0.));by_module[key,occurrence]=(old[0]+d*d,old[1]+h*h)
     ordered=[]
+    occurrences={}
     for item in caps[0]['order']:
-        if item['method']!='__call__' or item['path'] not in by_module:continue
-        d,h=by_module[item['path']];ordered.append({**item,'relative_difference':float(np.sqrt(d/h)) if h else (0 if d==0 else float('inf')),'delta_norm':float(np.sqrt(d)),'reference_norm':float(np.sqrt(h))})
+        if item['method']!='__call__':continue
+        path=item['path'];occurrence=occurrences.get(path,0);occurrences[path]=occurrence+1
+        if (path,occurrence) not in by_module:continue
+        d,h=by_module[path,occurrence];ordered.append({**item,'occurrence':occurrence,'relative_difference':float(np.sqrt(d/h)) if h else (0 if d==0 else float('inf')),'delta_norm':float(np.sqrt(d)),'reference_norm':float(np.sqrt(h))})
     first=next((r for r in ordered if r['relative_difference']>1e-10),None)
     validation=[]
     for n in [1,2]:

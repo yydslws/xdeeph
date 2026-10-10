@@ -51,6 +51,12 @@ def t1():
         r=[r for r in rows if r['model']==model];ax.plot([r['n'] for r in r],[r['DFT_MAE'] for r in r],'o-',label=model)
     ax.set(xlabel='Copies n (batch size n)',ylabel='DFT MAE (native H units)',xticks=[1,2,3,4,5,6,8]);ax.grid(alpha=.25);ax.legend();fig.tight_layout();fig.savefig(OUT/'T1-mae.png',dpi=180);fig.savefig(OUT/'T1-mae.pdf');plt.close(fig)
     record('T1',rows)
+def t1a():
+    base=load('A-n1')[0][0]['value'];rows=[]
+    for n in [1,2,3,4,5,6,8]:
+        values,_=load(f'A-n{n}');v=values[0]['value']
+        rows.append({'model':'A','n':n,'DFT_MAE':float(np.mean([x['MAE'] for x in values])),'relative_difference':rel(v,base),'duplicate_max_relative_difference':max(rel(x['value'],v) for x in values)})
+    csvwrite('T1-A.csv',rows);save('T1-A-complete.json',rows);print(json.dumps(rows,indent=2),flush=True)
 def t2():
     rows=[]
     for model in ['A','B']:

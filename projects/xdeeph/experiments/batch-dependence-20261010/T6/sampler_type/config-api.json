@@ -1,0 +1,831 @@
+{
+  "current": {
+    "class": "TrainConfigParser",
+    "attributes": {
+      "dict": {
+        "system": {
+          "note": "DeepH-pack v2 CrI3 baseline",
+          "device": "gpu*1",
+          "float_type": "fp32",
+          "random_seed": 42,
+          "log_level": "info",
+          "jax_memory_preallocate_percent": 90,
+          "show_train_process_bar": false,
+          "_is_initialized": true,
+          "_filesystem_ready": true,
+          "_has_logger": true,
+          "_devices_type": "gpu",
+          "_devices_used_gpu_idx": [
+            0
+          ],
+          "_devices_gpu_quantity": 1,
+          "_devices_cpu_node_num": 1,
+          "_devices_cpu_quantity": 128,
+          "_sharding": {
+            "data_way": 1,
+            "mesh": {
+              "shape": [
+                "data"
+              ],
+              "dtype": ""
+            },
+            "data_pspec": "<class 'jax.P'>",
+            "data_2nd_pspec": "<class 'jax.P'>",
+            "trivial_pspec": "<class 'jax.P'>",
+            "data_sharding": {
+              "class": "NamedSharding",
+              "attributes": {}
+            },
+            "data_2nd_sharding": {
+              "class": "NamedSharding",
+              "attributes": {}
+            },
+            "trivial_sharding": {
+              "class": "NamedSharding",
+              "attributes": {}
+            }
+          },
+          "_np_float_type": "numpy.float32",
+          "_devices": [
+            "<class 'jaxlib._jax.Device'>"
+          ],
+          "_random_stream": {
+            "shape": [],
+            "dtype": "key<fry>"
+          },
+          "_jnp_float_type": "jax.numpy.float32"
+        },
+        "data": {
+          "inputs_dir": "<class 'pathlib.PosixPath'>",
+          "outputs_dir": "<class 'pathlib.PosixPath'>",
+          "dft": {
+            "data_dir_depth": 0,
+            "validation_check": true,
+            "_path": "<class 'pathlib.PosixPath'>"
+          },
+          "graph": {
+            "dataset_name": "CrI3-mag",
+            "graph_type": "HwithM",
+            "storage_type": "memory",
+            "disk_shards_num": 1,
+            "disk_shards_indices": null,
+            "disk_mem_buffer_size": 2048,
+            "common_orbital_types": [],
+            "parallel_num": 1,
+            "only_save_graph": false,
+            "_path": "<class 'pathlib.PosixPath'>",
+            "_npz_file": "<class 'pathlib.PosixPath'>",
+            "_graph_type": "train-HwithM"
+          },
+          "dataloader": {
+            "sampler_type": "by_edge",
+            "batch_size": 4,
+            "multi_way_jit_num": 1,
+            "edge_budget": 8192,
+            "budget_structure_num": 1024,
+            "async_loading": false,
+            "num_workers": 0,
+            "buffer_size": 0,
+            "grid_edge_budget": 4096,
+            "triad_budget": 4096,
+            "third_center_rcut": 6.0,
+            "augment_inversion": false,
+            "augment_time_reversal": false
+          },
+          "split": {
+            "train_size": 588,
+            "validate_size": 196,
+            "test_size": 196,
+            "dataset_split_json": "<class 'pathlib.PosixPath'>"
+          },
+          "_outputs_dir": "<class 'pathlib.PosixPath'>",
+          "_model_dir": "<class 'pathlib.PosixPath'>",
+          "_log_path": "<class 'pathlib.PosixPath'>",
+          "_dataset_split_json": "<class 'pathlib.PosixPath'>"
+        },
+        "model": {
+          "net_type": "xeagle",
+          "target_type": "H",
+          "advanced": {
+            "gaussian_basis_rmax": 7.2,
+            "net_irreps": "64x0e+48x1e+16x2e+8x3e+8x4e+4x5e",
+            "latent_irreps": "",
+            "latent_edge_cutoff": 100.0,
+            "latent_scalar_dim": -1,
+            "num_blocks": 3,
+            "num_heads": 2,
+            "diffusion_iterations": 2,
+            "diffusion_grad_samples": 2,
+            "enable_bs3b_layer": false,
+            "bs3b_orbital_types": [],
+            "consider_parity": false,
+            "standardize_gauge": false,
+            "basis_rmax": 7.5,
+            "basis_type": "gaussian",
+            "basis_num": 0,
+            "vr_focus_size": 256
+          },
+          "_model_type": "xeagle-H"
+        },
+        "process": {
+          "train": {
+            "strategy": "standard",
+            "max_epoch": 0,
+            "ahead_of_time_compile": false,
+            "drop": {
+              "dropout_rate": 0.0
+            },
+            "loss": {
+              "type": "mae",
+              "energy_schedule": [
+                [
+                  0,
+                  1.0
+                ]
+              ],
+              "force_schedule": [
+                [
+                  0,
+                  10.0
+                ]
+              ],
+              "stress_schedule": [
+                [
+                  0,
+                  0.0
+                ]
+              ]
+            },
+            "optimizer": {
+              "type": "muon",
+              "init_learning_rate": 0.0005,
+              "clip_norm_factor": 1.0,
+              "muon_beta": 0.999,
+              "muon_weight": 0.001,
+              "muon_eps": 1e-08,
+              "muon_ns_steps": 5,
+              "muon_adamw_betas": [
+                0.9,
+                0.999
+              ],
+              "muon_adamw_weight": 0.001
+            },
+            "scheduler": {
+              "type": "warmup_cosine_decay",
+              "min_learning_rate_scale": 0.001,
+              "monitor_train_loss_only": false,
+              "wcd_init_scale": 0.01,
+              "wcd_warmup_steps": 1000,
+              "wcd_decay_steps": 44000,
+              "wcd_end_scale": 0.0001
+            },
+            "checkpoint": {
+              "best": true,
+              "latest": false,
+              "latest_interval": 100,
+              "latest_num": 10
+            },
+            "continued": {
+              "enable": true,
+              "new_training_data": false,
+              "new_optimizer": false,
+              "previous_output_dir": "<class 'pathlib.PosixPath'>",
+              "load_model_type": "best",
+              "load_model_epoch": 293
+            }
+          }
+        }
+      }
+    }
+  },
+  "current_vars": {
+    "config_file": "<class 'pathlib.PosixPath'>",
+    "work_dir": "<class 'pathlib.PosixPath'>",
+    "dict": {
+      "system": {
+        "note": "DeepH-pack v2 CrI3 baseline",
+        "device": "gpu*1",
+        "float_type": "fp32",
+        "random_seed": 42,
+        "log_level": "info",
+        "jax_memory_preallocate_percent": 90,
+        "show_train_process_bar": false,
+        "_is_initialized": true,
+        "_filesystem_ready": true,
+        "_has_logger": true,
+        "_devices_type": "gpu",
+        "_devices_used_gpu_idx": [
+          0
+        ],
+        "_devices_gpu_quantity": 1,
+        "_devices_cpu_node_num": 1,
+        "_devices_cpu_quantity": 128,
+        "_sharding": {
+          "data_way": 1,
+          "mesh": {
+            "shape": [
+              "data"
+            ],
+            "dtype": ""
+          },
+          "data_pspec": "<class 'jax.P'>",
+          "data_2nd_pspec": "<class 'jax.P'>",
+          "trivial_pspec": "<class 'jax.P'>",
+          "data_sharding": {
+            "class": "NamedSharding",
+            "attributes": {}
+          },
+          "data_2nd_sharding": {
+            "class": "NamedSharding",
+            "attributes": {}
+          },
+          "trivial_sharding": {
+            "class": "NamedSharding",
+            "attributes": {}
+          }
+        },
+        "_np_float_type": "numpy.float32",
+        "_devices": [
+          "<class 'jaxlib._jax.Device'>"
+        ],
+        "_random_stream": {
+          "shape": [],
+          "dtype": "key<fry>"
+        },
+        "_jnp_float_type": "jax.numpy.float32"
+      },
+      "data": {
+        "inputs_dir": "<class 'pathlib.PosixPath'>",
+        "outputs_dir": "<class 'pathlib.PosixPath'>",
+        "dft": {
+          "data_dir_depth": 0,
+          "validation_check": true,
+          "_path": "<class 'pathlib.PosixPath'>"
+        },
+        "graph": {
+          "dataset_name": "CrI3-mag",
+          "graph_type": "HwithM",
+          "storage_type": "memory",
+          "disk_shards_num": 1,
+          "disk_shards_indices": null,
+          "disk_mem_buffer_size": 2048,
+          "common_orbital_types": [],
+          "parallel_num": 1,
+          "only_save_graph": false,
+          "_path": "<class 'pathlib.PosixPath'>",
+          "_npz_file": "<class 'pathlib.PosixPath'>",
+          "_graph_type": "train-HwithM"
+        },
+        "dataloader": {
+          "sampler_type": "by_edge",
+          "batch_size": 4,
+          "multi_way_jit_num": 1,
+          "edge_budget": 8192,
+          "budget_structure_num": 1024,
+          "async_loading": false,
+          "num_workers": 0,
+          "buffer_size": 0,
+          "grid_edge_budget": 4096,
+          "triad_budget": 4096,
+          "third_center_rcut": 6.0,
+          "augment_inversion": false,
+          "augment_time_reversal": false
+        },
+        "split": {
+          "train_size": 588,
+          "validate_size": 196,
+          "test_size": 196,
+          "dataset_split_json": "<class 'pathlib.PosixPath'>"
+        },
+        "_outputs_dir": "<class 'pathlib.PosixPath'>",
+        "_model_dir": "<class 'pathlib.PosixPath'>",
+        "_log_path": "<class 'pathlib.PosixPath'>",
+        "_dataset_split_json": "<class 'pathlib.PosixPath'>"
+      },
+      "model": {
+        "net_type": "xeagle",
+        "target_type": "H",
+        "advanced": {
+          "gaussian_basis_rmax": 7.2,
+          "net_irreps": "64x0e+48x1e+16x2e+8x3e+8x4e+4x5e",
+          "latent_irreps": "",
+          "latent_edge_cutoff": 100.0,
+          "latent_scalar_dim": -1,
+          "num_blocks": 3,
+          "num_heads": 2,
+          "diffusion_iterations": 2,
+          "diffusion_grad_samples": 2,
+          "enable_bs3b_layer": false,
+          "bs3b_orbital_types": [],
+          "consider_parity": false,
+          "standardize_gauge": false,
+          "basis_rmax": 7.5,
+          "basis_type": "gaussian",
+          "basis_num": 0,
+          "vr_focus_size": 256
+        },
+        "_model_type": "xeagle-H"
+      },
+      "process": {
+        "train": {
+          "strategy": "standard",
+          "max_epoch": 0,
+          "ahead_of_time_compile": false,
+          "drop": {
+            "dropout_rate": 0.0
+          },
+          "loss": {
+            "type": "mae",
+            "energy_schedule": [
+              [
+                0,
+                1.0
+              ]
+            ],
+            "force_schedule": [
+              [
+                0,
+                10.0
+              ]
+            ],
+            "stress_schedule": [
+              [
+                0,
+                0.0
+              ]
+            ]
+          },
+          "optimizer": {
+            "type": "muon",
+            "init_learning_rate": 0.0005,
+            "clip_norm_factor": 1.0,
+            "muon_beta": 0.999,
+            "muon_weight": 0.001,
+            "muon_eps": 1e-08,
+            "muon_ns_steps": 5,
+            "muon_adamw_betas": [
+              0.9,
+              0.999
+            ],
+            "muon_adamw_weight": 0.001
+          },
+          "scheduler": {
+            "type": "warmup_cosine_decay",
+            "min_learning_rate_scale": 0.001,
+            "monitor_train_loss_only": false,
+            "wcd_init_scale": 0.01,
+            "wcd_warmup_steps": 1000,
+            "wcd_decay_steps": 44000,
+            "wcd_end_scale": 0.0001
+          },
+          "checkpoint": {
+            "best": true,
+            "latest": false,
+            "latest_interval": 100,
+            "latest_num": 10
+          },
+          "continued": {
+            "enable": true,
+            "new_training_data": false,
+            "new_optimizer": false,
+            "previous_output_dir": "<class 'pathlib.PosixPath'>",
+            "load_model_type": "best",
+            "load_model_epoch": 293
+          }
+        }
+      }
+    },
+    "_attr_proxy": {
+      "class": "DynamicAttrProxy",
+      "attributes": {
+        "_data": {
+          "system": {
+            "note": "DeepH-pack v2 CrI3 baseline",
+            "device": "gpu*1",
+            "float_type": "fp32",
+            "random_seed": 42,
+            "log_level": "info",
+            "jax_memory_preallocate_percent": 90,
+            "show_train_process_bar": false,
+            "_is_initialized": true,
+            "_filesystem_ready": true,
+            "_has_logger": true,
+            "_devices_type": "gpu",
+            "_devices_used_gpu_idx": [
+              0
+            ],
+            "_devices_gpu_quantity": 1,
+            "_devices_cpu_node_num": 1,
+            "_devices_cpu_quantity": 128,
+            "_sharding": {
+              "data_way": 1,
+              "mesh": {
+                "shape": [
+                  "data"
+                ],
+                "dtype": ""
+              },
+              "data_pspec": "<class 'jax.P'>",
+              "data_2nd_pspec": "<class 'jax.P'>",
+              "trivial_pspec": "<class 'jax.P'>",
+              "data_sharding": {
+                "class": "NamedSharding",
+                "attributes": {}
+              },
+              "data_2nd_sharding": {
+                "class": "NamedSharding",
+                "attributes": {}
+              },
+              "trivial_sharding": {
+                "class": "NamedSharding",
+                "attributes": {}
+              }
+            },
+            "_np_float_type": "numpy.float32",
+            "_devices": [
+              "<class 'jaxlib._jax.Device'>"
+            ],
+            "_random_stream": {
+              "shape": [],
+              "dtype": "key<fry>"
+            },
+            "_jnp_float_type": "jax.numpy.float32"
+          },
+          "data": {
+            "inputs_dir": "<class 'pathlib.PosixPath'>",
+            "outputs_dir": "<class 'pathlib.PosixPath'>",
+            "dft": {
+              "data_dir_depth": 0,
+              "validation_check": true,
+              "_path": "<class 'pathlib.PosixPath'>"
+            },
+            "graph": {
+              "dataset_name": "CrI3-mag",
+              "graph_type": "HwithM",
+              "storage_type": "memory",
+              "disk_shards_num": 1,
+              "disk_shards_indices": null,
+              "disk_mem_buffer_size": 2048,
+              "common_orbital_types": [],
+              "parallel_num": 1,
+              "only_save_graph": false,
+              "_path": "<class 'pathlib.PosixPath'>",
+              "_npz_file": "<class 'pathlib.PosixPath'>",
+              "_graph_type": "train-HwithM"
+            },
+            "dataloader": {
+              "sampler_type": "by_edge",
+              "batch_size": 4,
+              "multi_way_jit_num": 1,
+              "edge_budget": 8192,
+              "budget_structure_num": 1024,
+              "async_loading": false,
+              "num_workers": 0,
+              "buffer_size": 0,
+              "grid_edge_budget": 4096,
+              "triad_budget": 4096,
+              "third_center_rcut": 6.0,
+              "augment_inversion": false,
+              "augment_time_reversal": false
+            },
+            "split": {
+              "train_size": 588,
+              "validate_size": 196,
+              "test_size": 196,
+              "dataset_split_json": "<class 'pathlib.PosixPath'>"
+            },
+            "_outputs_dir": "<class 'pathlib.PosixPath'>",
+            "_model_dir": "<class 'pathlib.PosixPath'>",
+            "_log_path": "<class 'pathlib.PosixPath'>",
+            "_dataset_split_json": "<class 'pathlib.PosixPath'>"
+          },
+          "model": {
+            "net_type": "xeagle",
+            "target_type": "H",
+            "advanced": {
+              "gaussian_basis_rmax": 7.2,
+              "net_irreps": "64x0e+48x1e+16x2e+8x3e+8x4e+4x5e",
+              "latent_irreps": "",
+              "latent_edge_cutoff": 100.0,
+              "latent_scalar_dim": -1,
+              "num_blocks": 3,
+              "num_heads": 2,
+              "diffusion_iterations": 2,
+              "diffusion_grad_samples": 2,
+              "enable_bs3b_layer": false,
+              "bs3b_orbital_types": [],
+              "consider_parity": false,
+              "standardize_gauge": false,
+              "basis_rmax": 7.5,
+              "basis_type": "gaussian",
+              "basis_num": 0,
+              "vr_focus_size": 256
+            },
+            "_model_type": "xeagle-H"
+          },
+          "process": {
+            "train": {
+              "strategy": "standard",
+              "max_epoch": 0,
+              "ahead_of_time_compile": false,
+              "drop": {
+                "dropout_rate": 0.0
+              },
+              "loss": {
+                "type": "mae",
+                "energy_schedule": [
+                  [
+                    0,
+                    1.0
+                  ]
+                ],
+                "force_schedule": [
+                  [
+                    0,
+                    10.0
+                  ]
+                ],
+                "stress_schedule": [
+                  [
+                    0,
+                    0.0
+                  ]
+                ]
+              },
+              "optimizer": {
+                "type": "muon",
+                "init_learning_rate": 0.0005,
+                "clip_norm_factor": 1.0,
+                "muon_beta": 0.999,
+                "muon_weight": 0.001,
+                "muon_eps": 1e-08,
+                "muon_ns_steps": 5,
+                "muon_adamw_betas": [
+                  0.9,
+                  0.999
+                ],
+                "muon_adamw_weight": 0.001
+              },
+              "scheduler": {
+                "type": "warmup_cosine_decay",
+                "min_learning_rate_scale": 0.001,
+                "monitor_train_loss_only": false,
+                "wcd_init_scale": 0.01,
+                "wcd_warmup_steps": 1000,
+                "wcd_decay_steps": 44000,
+                "wcd_end_scale": 0.0001
+              },
+              "checkpoint": {
+                "best": true,
+                "latest": false,
+                "latest_interval": 100,
+                "latest_num": 10
+              },
+              "continued": {
+                "enable": true,
+                "new_training_data": false,
+                "new_optimizer": false,
+                "previous_output_dir": "<class 'pathlib.PosixPath'>",
+                "load_model_type": "best",
+                "load_model_epoch": 293
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "previous": [
+    {
+      "elements": [
+        24,
+        53,
+        250
+      ],
+      "spinful": true,
+      "basis_r_max": 7.5,
+      "basis_type": "gaussian",
+      "basis_num": 0,
+      "num_heads": 2,
+      "num_block": 3,
+      "dropout_rate": 0.0,
+      "irreps_fea": "64x0e+48x1e+16x2e+8x3e+8x4e+4x5e",
+      "irreps_compose": "1x0e+1x1e+1x0e+1x1e+1x0e+1x1e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x0e+1x1e+1x0e+1x1e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x0e+1x1e+1x0e+1x1e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x0e+1x1e+1x0e+1x1e+1x0e+1x1e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x0e+1x1e+1x0e+1x1e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x0e+1x1e+1x0e+1x1e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e",
+      "irreps_tr_half": "1x0e+1x1e+1x0e+1x1e+1x0e+1x1e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x0e+1x1e+1x0e+1x1e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x0e+1x1e+1x0e+1x1e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x2e+1x1e+1x2e+1x3e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x1e+1x2e+1x3e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e+1x0e+1x1e+1x2e+1x3e+1x4e+1x1e+1x0e+1x1e+1x2e+1x1e+1x2e+1x3e+1x2e+1x3e+1x4e+1x3e+1x4e+1x5e",
+      "common_orbital_types": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "magmom_mean": 3.454208686157149,
+      "magmom_std": 0.045806785589649096,
+      "model_type": "xeagle-H",
+      "elements_orbital_map": {
+        "24": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "53": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          2
+        ]
+      },
+      "params_size": 7811305
+    },
+    {
+      "class": "ConfigParser",
+      "attributes": {
+        "dict": {
+          "system": {
+            "note": "DeepH-pack v2 CrI3 baseline",
+            "device": "gpu*1",
+            "float_type": "fp32",
+            "random_seed": 42,
+            "log_level": "info",
+            "jax_memory_preallocate_percent": 90,
+            "show_train_process_bar": false,
+            "_is_initialized": false,
+            "_filesystem_ready": false,
+            "_has_logger": false,
+            "_devices_type": "gpu",
+            "_devices_used_gpu_idx": [
+              0
+            ],
+            "_devices_gpu_quantity": 1,
+            "_devices_cpu_node_num": 1,
+            "_devices_cpu_quantity": 128,
+            "_np_float_type": "<class 'numpy.float32'>",
+            "_devices": [
+              "cuda:0"
+            ],
+            "_random_stream": "Array((), dtype=key<fry>) overlaying:\n[1012194634 3152801799]",
+            "_jnp_float_type": "<class 'jax.numpy.float32'>",
+            "_sharding": {
+              "data_way": 1,
+              "mesh": "Mesh('data': 1, axis_types=(Auto,))",
+              "data_pspec": "P('data',)",
+              "data_2nd_pspec": "P(None, 'data')",
+              "trivial_pspec": "P()",
+              "data_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P('data',), memory_kind=device)",
+              "data_2nd_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(None, 'data'), memory_kind=device)",
+              "trivial_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(), memory_kind=device)"
+            }
+          },
+          "data": {
+            "inputs_dir": "/home/lws/workdir/xDeepH/CrI3",
+            "outputs_dir": "/home/lws/workdir/xDeepH/CrI3/runs-v3/batch-4/outputs",
+            "_outputs_dir": "/home/lws/workdir/xDeepH/CrI3/runs-v3/batch-4/outputs/2026-09-24_15-24-36",
+            "_model_dir": "/home/lws/workdir/xDeepH/CrI3/runs-v3/batch-4/outputs/2026-09-24_15-24-36/model",
+            "_log_path": "/home/lws/workdir/xDeepH/CrI3/runs-v3/batch-4/outputs/2026-09-24_15-24-36/deepx.log",
+            "_dataset_split_json": "/home/lws/workdir/xDeepH/CrI3/runs-v3/batch-4/outputs/2026-09-24_15-24-36/dataset_split.json",
+            "dft": {
+              "data_dir_depth": 0,
+              "validation_check": true,
+              "_path": "/home/lws/workdir/xDeepH/CrI3/dft"
+            },
+            "graph": {
+              "dataset_name": "CrI3-mag",
+              "graph_type": "HwithM",
+              "storage_type": "memory",
+              "disk_shards_num": 1,
+              "disk_shards_indices": "",
+              "disk_mem_buffer_size": 2048,
+              "common_orbital_types": [],
+              "parallel_num": 64,
+              "only_save_graph": false,
+              "_path": "/home/lws/workdir/xDeepH/CrI3/graph",
+              "_npz_file": "/home/lws/workdir/xDeepH/CrI3/graph/CrI3-mag.train-HwithM.memory.npz",
+              "_graph_type": "train-HwithM"
+            },
+            "dataloader": {
+              "sampler_type": "by_structure",
+              "batch_size": 4,
+              "multi_way_jit_num": 1,
+              "edge_budget": 8192,
+              "budget_structure_num": 1024,
+              "async_loading": true,
+              "num_workers": 4,
+              "buffer_size": 16,
+              "grid_edge_budget": 4096,
+              "triad_budget": 4096,
+              "third_center_rcut": 6.0,
+              "augment_inversion": false,
+              "augment_time_reversal": false
+            },
+            "split": {
+              "train_size": 588,
+              "validate_size": 196,
+              "test_size": 196,
+              "dataset_split_json": "/home/lws/workdir/xDeepH/CrI3/runs-v3/batch-4"
+            }
+          },
+          "model": {
+            "net_type": "xeagle",
+            "target_type": "H",
+            "_model_type": "xeagle-H",
+            "advanced": {
+              "gaussian_basis_rmax": 7.2,
+              "net_irreps": "64x0e+48x1e+16x2e+8x3e+8x4e+4x5e",
+              "latent_irreps": "",
+              "latent_edge_cutoff": 100.0,
+              "latent_scalar_dim": -1,
+              "num_blocks": 3,
+              "num_heads": 2,
+              "diffusion_iterations": 2,
+              "diffusion_grad_samples": 2,
+              "enable_bs3b_layer": false,
+              "bs3b_orbital_types": [],
+              "consider_parity": false,
+              "standardize_gauge": false,
+              "basis_rmax": 7.5,
+              "basis_type": "gaussian",
+              "basis_num": 0,
+              "vr_focus_size": 256
+            }
+          },
+          "process": {
+            "train": {
+              "strategy": "standard",
+              "max_epoch": 10000,
+              "ahead_of_time_compile": false,
+              "drop": {
+                "dropout_rate": 0.0
+              },
+              "loss": {
+                "type": "mae",
+                "energy_schedule": [
+                  [
+                    0,
+                    1.0
+                  ]
+                ],
+                "force_schedule": [
+                  [
+                    0,
+                    10.0
+                  ]
+                ],
+                "stress_schedule": [
+                  [
+                    0,
+                    0.0
+                  ]
+                ]
+              },
+              "optimizer": {
+                "type": "muon",
+                "init_learning_rate": 0.0005,
+                "clip_norm_factor": 1.0,
+                "muon_beta": 0.999,
+                "muon_weight": 0.001,
+                "muon_eps": 1e-08,
+                "muon_ns_steps": 5,
+                "muon_adamw_betas": [
+                  0.9,
+                  0.999
+                ],
+                "muon_adamw_weight": 0.001
+              },
+              "scheduler": {
+                "type": "warmup_cosine_decay",
+                "min_learning_rate_scale": 0.001,
+                "monitor_train_loss_only": false,
+                "wcd_init_scale": 0.01,
+                "wcd_warmup_steps": 1000,
+                "wcd_decay_steps": 44000,
+                "wcd_end_scale": 0.0001
+              },
+              "checkpoint": {
+                "best": true,
+                "latest": false,
+                "latest_interval": 100,
+                "latest_num": 10
+              },
+              "continued": {
+                "enable": false,
+                "new_training_data": false,
+                "new_optimizer": false,
+                "previous_output_dir": "",
+                "load_model_type": "latest",
+                "load_model_epoch": -1
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
