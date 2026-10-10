@@ -1,6 +1,7 @@
 import os
 os.environ.update(OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',MPLCONFIGDIR='/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/mpl')
 from wide_followup import *
+import re
 from scipy.stats import spearmanr,rankdata
 import matplotlib
 matplotlib.use('Agg')
@@ -25,7 +26,7 @@ def existing():
  print(json.dumps(best,ensure_ascii=False,indent=2),flush=True)
 
 def summary_rows(material):
- models=[m for m in read(O/'models-plan.json') if m['material']==material];sids=read(O/'NiBr2/protocol.json')['structures'] if material=='NiBr2' else read(R/'results/summaries/se-taylor-wide-v1/protocol.json')['structures'];out=[];logs={}
+ models=[m for m in model_plan() if m['material']==material];sids=read(O/'NiBr2/protocol.json')['structures'] if material=='NiBr2' else read(R/'results/summaries/se-taylor-wide-v1/protocol.json')['structures'];out=[];logs={}
  for m in models:
   scores=[]
   for sid in sids:
@@ -39,21 +40,55 @@ def basis():
  old=list(csv.DictReader((R/'results/summaries/se-taylor-wide-v1/models.csv').open()));directions=list(csv.DictReader((R/'results/summaries/se-taylor-wide-v1/directions.csv').open()));sids=read(R/'results/summaries/se-taylor-wide-v1/protocol.json')['structures']
  for r in old:
   mid=r['model'];logs[mid]=np.array([np.log([float(v['residual']) for v in directions if v['model']==mid and v['structure_id']==sid]).mean() for sid in sids]);rr.append(dict(model=mid,basis=r['basis'],stage=r['stage'],seed=int(r['seed']),epoch=None,trajectory=None,DTR=float(np.exp(logs[mid].mean()))))
- assert len(rr)==36 and len(logs)==36;write(dest/'all-models.csv',rr)
+ assert len(rr)==36 and len(logs)==36
+ formal=list(csv.DictReader((R/'results/summaries/basis-size-comparison/CrI3.csv').open()))
+ retained={m['id']:m for m in read(R/'results/summaries/se-taylor-wide-v1/models-plan.json')}
+ sources={m['id']:m for m in model_plan() if m['material']=='CrI3'}
+ for row in rr:
+  if row['seed']==42:
+   source=next(v for v in formal if v['stage']==row['stage'] and ('G' if v['basis_type']=='gaussian' else 'B')+v['absolute_basis_num']==row['basis'])
+   row['validation_mae']=float(source['validation_mae']);row['mae_source']=source['training_log_path']
+  else:
+   if row['model'] in sources:
+    directory=Path(read(Path(sources[row['model']]['training_directory'])/'completion.json')['output'])
+   else:directory=Path(retained[row['model']]['split']).parent
+   log=directory/'deepx.log';history=[float(v) for v in re.findall(r'Epoch\s+\d+.*?Val-Loss\s+([0-9.eE+-]+)',log.read_text())];assert history
+   # A continued attempt's source best may remain the best of the full trajectory.
+   if row['model'] in sources:
+    meta=read(Path(sources[row['model']]['training_directory'])/'preparation.json')
+    if meta['mode']=='continued':history += [float(v) for v in re.findall(r'Epoch\s+\d+.*?Val-Loss\s+([0-9.eE+-]+)',(Path(meta['resume_output'])/'deepx.log').read_text())]
+   row['validation_mae']=min(history);row['mae_source']=str(log)
+ write(dest/'all-models.csv',rr)
  summaries=[];pairs=[];families=[];monotonic=[];rng=np.random.default_rng(20261010);seed_draw=rng.integers(0,3,(2000,3));structure_draw=rng.integers(0,20,(2000,3,20));bs=['G96','G128','G160','B12','B16','B20']
  for stage in ['short','long']:
   means={};boots={}
   for b in bs:
    x=np.stack([logs[f'CrI3-{b}-{stage}-seed{s}'] for s in [42,43,44]]);means[b]=x.mean()
    boot=np.array([x[seed_draw[k,:,None],structure_draw[k]].mean() for k in range(2000)]);boots[b]=boot;v=np.exp(x.mean(1));lo,hi=np.exp(np.quantile(boot,[.025,.975]));summaries.append(dict(stage=stage,basis=b,geometric_mean=float(np.exp(x.mean())),seed_min=float(v.min()),seed_max=float(v.max()),CI95_low=float(lo),CI95_high=float(hi)))
+   structure_boot=np.array([x[np.arange(3)[:,None],structure_draw[k]].mean() for k in range(2000)])
+   sl,sh=np.exp(np.quantile(structure_boot,[.025,.975]));el,eh=np.exp(np.quantile(x.mean(1)[seed_draw].mean(1),[.025,.975]))
+   summaries[-1].update(structure_only_CI95_low=float(sl),structure_only_CI95_high=float(sh),seed_only_CI95_low=float(el),seed_only_CI95_high=float(eh))
   for a,b in itertools.combinations(bs,2):
    lo,hi=np.exp(np.quantile(boots[a]-boots[b],[.025,.975]));pairs.append(dict(stage=stage,basis_a=a,basis_b=b,ratio=float(np.exp(means[a]-means[b])),CI95_low=float(lo),CI95_high=float(hi)))
   delta=np.mean([boots[b] for b in bs[:3]],axis=0)-np.mean([boots[b] for b in bs[3:]],axis=0);lo,hi=np.exp(np.quantile(delta,[.025,.975]));families.append(dict(stage=stage,Gaussian_over_Bessel=float(np.exp(np.mean([means[b] for b in bs[:3]])-np.mean([means[b] for b in bs[3:]]))),CI95_low=float(lo),CI95_high=float(hi)))
   for seed in [42,43,44]:
    v=[float(np.exp(logs[f'CrI3-{b}-{stage}-seed{seed}'].mean())) for b in bs[3:]];monotonic.append(dict(stage=stage,seed=seed,B12=v[0],B16=v[1],B20=v[2],DTR_B12_lt_B16_lt_B20=bool(v[0]<v[1]<v[2]),DTR_B12_gt_B16_gt_B20=bool(v[0]>v[1]>v[2])))
+ mae_summary=[];seed_pareto=[];budget=[]
+ for stage in ['short','long']:
+  for b in bs:
+   x=np.array([next(v['validation_mae'] for v in rr if v['basis']==b and v['stage']==stage and v['seed']==seed) for seed in [42,43,44]])
+   lo,hi=np.quantile(x[seed_draw].mean(1),[.025,.975]);mae_summary.append(dict(stage=stage,basis=b,mean=float(x.mean()),seed_min=float(x.min()),seed_max=float(x.max()),seed_SD=float(x.std(ddof=1)),CI95_low=float(lo),CI95_high=float(hi)))
+  for seed in [42,43,44]:
+   group=[v for v in rr if v['stage']==stage and v['seed']==seed]
+   for row in group:seed_pareto.append(dict(stage=stage,seed=seed,basis=row['basis'],Pareto=not any(v['validation_mae']<=row['validation_mae'] and v['DTR']<=row['DTR'] and (v['validation_mae']<row['validation_mae'] or v['DTR']<row['DTR']) for v in group)))
+ for b in bs:
+  delta=np.stack([logs[f'CrI3-{b}-long-seed{s}']-logs[f'CrI3-{b}-short-seed{s}'] for s in [42,43,44]])
+  draws=np.array([delta[seed_draw[k,:,None],structure_draw[k]].mean() for k in range(2000)])
+  lo,hi=np.exp(np.quantile(draws,[.025,.975]));budget.append(dict(basis=b,long_over_short=float(np.exp(delta.mean())),CI95_low=float(lo),CI95_high=float(hi)))
+ write(dest/'validation-mae-seed-summary.csv',mae_summary);write(dest/'pareto-by-seed.csv',seed_pareto);write(dest/'budget-paired-hierarchical-CI.csv',budget)
  write(dest/'basis-summary.csv',summaries);write(dest/'basis-paired-hierarchical-CI.csv',pairs);write(dest/'family-CI.csv',families);write(dest/'bessel-monotonic-by-seed.csv',monotonic)
  save(dest/'bootstrap-definition.json',dict(replicates=2000,seed=20261010,outer='resample three seed IDs with replacement, paired between basis',inner='resample20 structures independently per drawn seed slot, paired between basis; retain all atoms/azimuths',estimand='equal seed, structure, atom and tangent weight in log residual',interval='individual unadjusted percentile95%, conditional on three seeds'))
- lines=['Gaussian/Bessel比值<1代表Gaussian DTR更小、更光滑；>1代表Bessel更光滑。']
+ lines=['本报告为20个共同结构的 wide DTR（几何平均），与HANDOFF中4结构×2方向的旧协议算术平均分别报告。三个seed的层级区间仍不能建立普适性或强统计显著性。MAE区间仅反映seed波动，未包含validation结构采样不确定性。', 'MAE逐seed范围及标准差见validation-mae-seed-summary.csv；各seed的MAE/wide-DTR Pareto见pareto-by-seed.csv；long/short配对DTR比值见budget-paired-hierarchical-CI.csv。', 'Gaussian/Bessel比值<1代表Gaussian DTR更小、更光滑；>1代表Bessel更光滑。']
  for f in families:lines.append(f"{f['stage']}: Gaussian/Bessel={f['Gaussian_over_Bessel']:.5g}, 95% CI [{f['CI95_low']:.5g}, {f['CI95_high']:.5g}].")
  for stage in ['short','long']:lines.append(f"{stage}: DTR B12<B16<B20 在三个seed均成立: {all(r['DTR_B12_lt_B16_lt_B20'] for r in monotonic if r['stage']==stage)}。这表示随basis数增加DTR上升；更光滑对应DTR更小。")
  fig,axes=plt.subplots(1,2,figsize=(12,4.5))

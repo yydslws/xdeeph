@@ -11,6 +11,9 @@ def module(name,path):
 w=module('pilot',R/'control/dtr-seed-variance-20261010-v1/wide.py')
 read,save,write,sha=w.read,w.save,w.write,w.sha
 
+def model_plan():
+ return read(Path(os.environ.get('BASIS_MODELS_PLAN', str(O/'models-plan.json'))))
+
 def prepare():
  O.mkdir(parents=True,exist_ok=True)
  # Adapt the validated graph builder only for material/graph type and angular steps.
@@ -69,7 +72,10 @@ def runtime_model(m):
   fcntl.flock(lock,fcntl.LOCK_EX)
   receipt=dest/'provenance.json'
   if receipt.exists():return read(receipt)
-  src=Path(m['source_model']) if 'source_model' in m else next(Path(m['training_directory']).glob('outputs/*/model'))
+  if 'training_directory' in m:
+   completed=read(Path(m['training_directory'])/'completion.json');assert completed['done']
+   src=Path(completed['output'])/'model'
+  else:src=Path(m['source_model'])
   paths=list((src/f'params/{m["kind"]}.pytree').glob('epoch_*'))
   epoch=m['epoch'] if m['epoch'] is not None else int(paths[0].name.split('_')[1]);p=src/f'params/{m["kind"]}.pytree/epoch_{epoch}'
   assert p.is_dir() and (p/'_CHECKPOINT_METADATA').exists()
@@ -85,7 +91,7 @@ def runtime_model(m):
   save(receipt,info);return info
 
 def task(material,index):
- models=read(O/'models-plan.json');m=next(m for m in models if m['id']==read(O/material/'tasks.json')[index]['model']);info=runtime_model(m)
+ models=model_plan();m=next(m for m in models if m['id']==read(O/material/'tasks.json')[index]['model']);info=runtime_model(m)
  # Reuse validated inference/scoring implementation, adapted to material and atom count.
  source=(R/'control/se-taylor-wide-v1/run.py').read_text();start=source.index('def task(index):');end=source.index('\ndef aggregate():');source=source[start:end]
  template=R/f'results/{material}/se-taylor-v1-fp64-x64in/{"capacity-scan-gaussian-n160" if material=="CrI3" else "capacity-scan-gaussian-n96"}/job/config.toml'
