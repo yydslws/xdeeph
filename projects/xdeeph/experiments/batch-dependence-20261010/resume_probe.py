@@ -15,6 +15,10 @@ orig=pipeline.get_continue_trainer
 original_prev=pipeline.get_prev_model_info
 def prev(conf):
     result=original_prev(conf)
+    # Existing project adapters use this compatibility default. Set it only
+    # in memory; the checkpoint's serialized configuration remains read-only.
+    conf.dict['model']['advanced'].setdefault('vr_focus_size',256)
+    result[1].dict['model']['advanced'].setdefault('vr_focus_size',256)
     (directory/'config-api.json').write_text(json.dumps({'current':describe(conf),'current_vars':{k:describe(v) for k,v in vars(conf).items()},'previous':describe(result)},indent=2,default=str))
     return result
 pipeline.get_prev_model_info=prev

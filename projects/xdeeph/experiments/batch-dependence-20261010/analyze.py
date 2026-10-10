@@ -14,12 +14,13 @@ def csvwrite(name,rows):
     with (OUT/name).open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 def load(name):
+    if name=='A-pair-32':name='A-pair-32-ordered'
     j=next(j for j in m['jobs'] if j['name']==name);p=m['profiles'][j['profile']];d=Path(j['directory'])
     assert json.loads((d/'exit.json').read_text())['returncode']==0
     assert json.loads((d/'runtime.json').read_text())['jax_enable_x64']
     files=output_index(d,[r['state_id'] for r in p['records']]);values=[];geoms=[]
     with zipfile.ZipFile(p['graph']) as z:
-        mapping=npy(z,'__info__:elements_orbital_map.npy').item();common=int(npy(z,'__info__:common_orbital_num.npy'))
+        mapping=np.load(io.BytesIO(z.read('__info__:elements_orbital_map.npy')),allow_pickle=True).item();common=int(npy(z,'__info__:common_orbital_num.npy'))
         for i,r in enumerate(p['records']):
             x=npy(z,f'{i}:x.npy');counts=np.array([sum(2*int(l)+1 for l in mapping[int(a)]) for a in x]);keys=npy(z,f'{i}:edge_key.npy');sm=npy(z,f'{i}:shape_mask.npy');mask=npy(z,f'{i}:mask.npy')
             labels=decode_graph_labels(npy(z,f'{i}:label.npy'),sm,keys,counts,common)
@@ -62,7 +63,7 @@ def t3():
     a,g=load('A-n1');b,_=load('A-n2');a=a[0];b=b[0];g=g[0]
     delta=[v-u for u,v in zip(a['blocks'],b['blocks'])];total_d=sum(float(np.sum(abs(v[mask])**2)) for v,mask in zip(delta,a['valid']));total_h=float(np.sum(abs(a['value'])**2));totals={}
     for edge,(u,d,mask,key) in enumerate(zip(a['blocks'],delta,a['valid'],g['keys'])):
-        i,j=int(key[-2])-1,int(key[-1])-1;el=sorted([int(g['x'][i]),int(g['x'][j])]);pair='-'.join({24:'Cr',53:'I'}[e] for e in el)
+        i,j=int(key[-2]),int(key[-1]);el=sorted([int(g['x'][i]),int(g['x'][j])]);pair='-'.join({24:'Cr',53:'I'}[e] for e in el)
         kind='onsite' if i==j and np.all(key[:3]==0) else 'hopping'
         li=np.concatenate([np.full(2*int(l)+1,int(l)) for l in g['mapping'][int(g['x'][i])]]);lj=np.concatenate([np.full(2*int(l)+1,int(l)) for l in g['mapping'][int(g['x'][j])]])
         si=np.repeat([0,1],len(li));sj=np.repeat([0,1],len(lj));spin=np.where(si[:,None]==sj[None,:],'diagonal','offdiagonal');spinnames=np.array(['up-up','up-down','down-up','down-down'])[(si[:,None]*2+sj[None,:])]

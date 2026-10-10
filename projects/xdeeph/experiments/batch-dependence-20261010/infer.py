@@ -34,7 +34,9 @@ original_get=pipeline.get_inferencer
 def get(*a,**kw):
     obj=original_get(*a,**kw)
     sampler=obj.infer_loader.batch_sampler
-    evidence={'loader':{k:describe(v) for k,v in vars(obj.infer_loader).items()},'model_call_signature':str(inspect.signature(obj.infer_model.__call__)),'sampler_attributes':{k:describe(v) for k,v in vars(sampler).items()},'sampler_methods':{k:str(inspect.signature(v)) for k,v in vars(type(sampler)).items() if callable(v)}}
+    if '-pair-' in directory.name or '-reverse-' in directory.name:
+        sampler.get_indices=lambda:iter([np.arange(2,dtype=np.int64)])
+    evidence={'controlled_input_order':('-pair-' in directory.name or '-reverse-' in directory.name),'loader':{k:describe(v) for k,v in vars(obj.infer_loader).items()},'model_call_signature':str(inspect.signature(obj.infer_model.__call__)),'sampler_attributes':{k:describe(v) for k,v in vars(sampler).items()},'sampler_methods':{k:str(inspect.signature(v)) for k,v in vars(type(sampler)).items() if callable(v)}}
     try:evidence['sample_batches']=list(sampler)
     except Exception as e:evidence['sampling_error']=repr(e)
     (directory/'loader-api.json').write_text(json.dumps(evidence,indent=2,default=lambda v:v.tolist() if isinstance(v,np.ndarray) else repr(v)))
@@ -46,5 +48,5 @@ def get(*a,**kw):
     return obj
 pipeline.get_inferencer=get
 sys.argv=['deeph','infer',str(directory/'config.toml')]
-runpy.run_path('/share/lws/environments/deeph-xlafix/bin/deeph',run_name='__main__')
-(directory/'runtime.json').write_text(json.dumps({'jax_enable_x64':bool(jax.config.jax_enable_x64),'devices':[str(d) for d in jax.devices()],'calls':1,'finished':time.time()}))
+try:runpy.run_path('/share/lws/environments/deeph-xlafix/bin/deeph',run_name='__main__')
+finally:(directory/'runtime.json').write_text(json.dumps({'jax_enable_x64':bool(jax.config.jax_enable_x64),'devices':[str(d) for d in jax.devices()],'calls':1,'finished':time.time()}))
