@@ -1,0 +1,62 @@
+{
+  "rows": [
+    {
+      "key": "batch_size",
+      "source": 4,
+      "requested": 1,
+      "effective": 4,
+      "classification": "overridden_by_source",
+      "actual_batch_size": 4,
+      "actual_float_dtype": "float32",
+      "effective_sampler": "by_structure",
+      "effective_edge_budget": 8192,
+      "training_steps": 0,
+      "source_epoch": 293,
+      "evidence": "/share/lws/projects/xdeeph/experiments/batch-dependence-20261010/T6/batch_size/effective.json"
+    },
+    {
+      "key": "float_type",
+      "source": "fp32",
+      "requested": "fp64",
+      "effective": "fp64",
+      "classification": "effective",
+      "actual_batch_size": 4,
+      "actual_float_dtype": "float64",
+      "effective_sampler": "by_structure",
+      "effective_edge_budget": 8192,
+      "training_steps": 0,
+      "source_epoch": 293,
+      "evidence": "/share/lws/projects/xdeeph/experiments/batch-dependence-20261010/T6/float_type/effective.json"
+    },
+    {
+      "key": "sampler_type",
+      "source": "by_structure",
+      "requested": "by_edge",
+      "effective": "by_structure",
+      "classification": "overridden_by_source",
+      "actual_batch_size": 4,
+      "actual_float_dtype": "float32",
+      "effective_sampler": "by_structure",
+      "effective_edge_budget": 8192,
+      "training_steps": 0,
+      "source_epoch": 293,
+      "evidence": "/share/lws/projects/xdeeph/experiments/batch-dependence-20261010/T6/sampler_type/effective.json"
+    },
+    {
+      "key": "edge_budget",
+      "source": 8192,
+      "requested": 4096,
+      "effective": 8192,
+      "classification": "overridden_by_source",
+      "actual_batch_size": 4,
+      "actual_float_dtype": "float32",
+      "effective_sampler": "by_structure",
+      "effective_edge_budget": 8192,
+      "training_steps": 0,
+      "source_epoch": 293,
+      "evidence": "/share/lws/projects/xdeeph/experiments/batch-dependence-20261010/T6/edge_budget/effective.json"
+    }
+  ],
+  "method": "Continued initialization from B best epoch 293 with max_epoch=0, new_training_data=false, new_optimizer=false. The training-loop method is intercepted after model/state restoration; one train/validation/test batch is read, and zero update steps are allowed. Effective values are checked against the saved initialized configuration, dataloader logs and actual batch contents/dtypes. edge_budget is inert under the final by_structure sampler; its effective configuration value is still verified.",
+  "compatibility": "The original serialized source lacks vr_focus_size. Both source and requested runtime config receive only an in-memory default vr_focus_size=256, matching the existing project compatibility adapter. Input request files normalize legacy disk_shards_indices/common_orbital_types/bs3b_orbital_types types for the installed parser. None of the four tested source settings is changed by these compatibility repairs; original files remain unchanged."
+}

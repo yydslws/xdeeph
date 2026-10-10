@@ -37,9 +37,22 @@ def main():
         d,h=by_module[path,occurrence];ordered.append({**item,'occurrence':occurrence,'relative_difference':float(np.sqrt(d/h)) if h else (0 if d==0 else float('inf')),'delta_norm':float(np.sqrt(d)),'reference_norm':float(np.sqrt(h))})
     first=next((r for r in ordered if r['relative_difference']>1e-10),None)
     validation=[]
+    import sys,zipfile,io
+    sys.path.insert(0,'/share/lws/projects/xdeeph/code')
+    from evaluation.physical_consistency import decode_graph_labels
+    from evaluation.smoothness.score import npy
+    manifest=json.loads((OUT/'manifest.json').read_text())
     for n in [1,2]:
         r=np.load(OUT/'T5'/f'n{n}'/'output.npy');standard=np.load(OUT/'jobs'/f'A-n{n}'/'raw-predict-00.npz')['value']
-        validation.append({'n':n,'capture_vs_standard_relative':float(np.linalg.norm(r-standard)/np.linalg.norm(standard)),'max_abs':float(np.max(abs(r-standard)))})
+        batch=batches[n-1];recover=batch['edge_sort_recover_index'];er=np.flatnonzero(batch['global_edges_batch']==0)
+        with zipfile.ZipFile(manifest['profiles'][f'n{n}']['graph']) as z:
+            keys=npy(z,'0:edge_key.npy');sm=npy(z,'0:shape_mask.npy');mask=npy(z,'0:mask.npy')&sm
+            mapping=np.load(io.BytesIO(z.read('__info__:elements_orbital_map.npy')),allow_pickle=True).item();counts=np.array([sum(2*int(l)+1 for l in mapping[int(x)]) for x in npy(z,'0:x.npy')]);common=int(npy(z,'__info__:common_orbital_num.npy'))
+            blocks=decode_graph_labels(r[recover][er],sm,keys,counts,common);sblocks=decode_graph_labels(standard[recover][er],sm,keys,counts,common);valid=[x.real.astype(bool) for x in decode_graph_labels(mask.astype(np.complex128),sm,keys,counts,common)]
+            lookup={tuple(k):i for i,k in enumerate(keys)};sym=[(v+blocks[lookup[(-k[0],-k[1],-k[2],k[4],k[3])]].conj().T)/2 for k,v in zip(keys,blocks)]
+            a=np.concatenate([u[v] for u,v in zip(sym,valid)]);b=np.concatenate([u[v] for u,v in zip(sblocks,valid)])
+        validation.append({'n':n,'capture_unsymmetrized_vs_standard_relative':float(np.linalg.norm(r-standard)/np.linalg.norm(standard)),'capture_vs_standard_relative':float(np.linalg.norm(a-b)/np.linalg.norm(b)),'max_abs':float(np.max(abs(a-b)))})
+        print('capture validation',validation[-1],flush=True)
         assert validation[-1]['capture_vs_standard_relative']<1e-10
     for name,data in [('T5-leaves.csv',rows),('T5-forward-order.csv',ordered)]:
         with (OUT/name).open('w',newline='') as f:
