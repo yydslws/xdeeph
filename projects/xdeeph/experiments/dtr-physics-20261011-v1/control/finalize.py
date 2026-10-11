@@ -20,7 +20,7 @@ for q in main:
  ci=f"[{float(q['CI95_low']):.3f}, {float(q['CI95_high']):.3f}]" if q['CI95_low'] else '无法估计（仅一条独立轨迹）'
  lines.append(f"{q['scope']}，{'DTR' if q['x'].startswith('DTR') else 'MAE'} 对物理误差：rho={float(q['rho']):.3f}，95%区间 {ci}。")
 excluded=list(csv.DictReader((D/'excluded.csv').open()));missing=[q['model'] for q in excluded if '-short-' in q['model']]
-lines += ['未完成20结构wide的short周期点：'+', '.join(missing)+'。这些点已有J，仍不能用旧DTR补齐。','44个纳入点由12个正式模型、22个long seed best/周期点、2个short seed best和8个已完成short周期点组成。short seed44尚无完整周期wide，只有best；不把未完成点称为已有全套指标。','因此主结论是：wide DTR不是本轮J13误差的可靠替代指标；“long新增毛刺是否随机、平均后是否不伤J”要等任务二实测。']
+lines += ['未完成20结构wide的short周期点：'+', '.join(missing)+'。这些点已有J，仍不能用旧DTR补齐。','44个纳入点由12个正式模型、22个long seed best/周期点、2个short seed best和8个已完成short周期点组成。short seed44尚无完整周期wide，只有best；不把未完成点称为已有全套指标。','因此主结论是：当前数据不支持用wide DTR替代本轮J13误差指标；“long新增毛刺是否随机、平均后是否不伤J”要等任务二实测。']
 text=(D/'results.md').read_text();out=[];prev=False
 for para in text.split('\n\n'):
  table=para.startswith('|');out.append(('\n' if table and prev else '\n\n')+para);prev=table
