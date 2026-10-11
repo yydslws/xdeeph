@@ -1,0 +1,68 @@
+{
+  "time": "2026-10-11T20:40:50.558361+08:00",
+  "authorization": "用户明确要求取消CrI3历史1600评估、NiBr2 short补充剩余测评及合并报告、全部旧失败依赖链",
+  "targets": [
+    "17566",
+    "17570",
+    "17499",
+    "17501",
+    "17867",
+    "17869",
+    "17889",
+    "17891",
+    "17521"
+  ],
+  "historical_cri_ids_absent_from_queue": [
+    "17572",
+    "17574",
+    "17576"
+  ],
+  "before": {
+    "argv": [
+      "squeue",
+      "-u",
+      "lws",
+      "-o",
+      "%i|%j|%T|%r"
+    ],
+    "returncode": 0,
+    "stdout": "JOBID|NAME|STATE|REASON\n17566_[181-399%2]|ni-existing-short-wide|PENDING|JobArrayTaskLimit\n18239|cri-fresh-basis-report|PENDING|Dependency\n18238_[0-319%4]|cri-fresh-wide-new|PENDING|Dependency\n18237|cri-fresh-finalize|PENDING|Dependency\n17891|cri-compat-basis-report|PENDING|Dependency\n17889_[0-319%4]|cri-compat-wide-new|PENDING|DependencyNeverSatisfied\n17869|cri-resumed-basis-report|PENDING|Dependency\n17867_[0-319%4]|cri-resumed-wide-new|PENDING|DependencyNeverSatisfied\n17570|ni-all-existing-report|PENDING|Dependency\n17521|extra-resource-gate|PENDING|DependencyNeverSatisfied\n17501|cri-basis-report|PENDING|Dependency\n17499_[0-319%4]|cri-wide-new|PENDING|DependencyNeverSatisfied\n17566_180|ni-existing-short-wide|RUNNING|None\n17566_179|ni-existing-short-wide|RUNNING|None\n18235|bsfresh-CrI3-B16-long-seed44|RUNNING|None\n",
+    "stderr": ""
+  },
+  "preserved_mainline": [
+    "18235",
+    "18237",
+    "18238",
+    "18239"
+  ],
+  "results_preserved": true,
+  "cancel": {
+    "argv": [
+      "scancel",
+      "17566",
+      "17570",
+      "17499",
+      "17501",
+      "17867",
+      "17869",
+      "17889",
+      "17891",
+      "17521"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "after": {
+    "argv": [
+      "squeue",
+      "-u",
+      "lws",
+      "-o",
+      "%i|%j|%T|%r"
+    ],
+    "returncode": 0,
+    "stdout": "JOBID|NAME|STATE|REASON\n17566_180|ni-existing-short-wide|COMPLETING|None\n17566_179|ni-existing-short-wide|COMPLETING|None\n18239|cri-fresh-basis-report|PENDING|Dependency\n18238_[0-319%4]|cri-fresh-wide-new|PENDING|Dependency\n18237|cri-fresh-finalize|PENDING|Dependency\n18235|bsfresh-CrI3-B16-long-seed44|RUNNING|None\n",
+    "stderr": ""
+  }
+}
