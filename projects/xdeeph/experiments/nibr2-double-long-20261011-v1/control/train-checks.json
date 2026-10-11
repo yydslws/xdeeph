@@ -1,0 +1,32 @@
+{
+  "test-only": {
+    "command": [
+      "sbatch",
+      "--test-only",
+      "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/train.sh"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "sbatch: Job 18940 to start at 2026-10-12T03:44:58 using 4 processors on nodes qdd10nb24a02g1 in partition gpu\n"
+  },
+  "cli-help": {
+    "command": [
+      "/share/lws/environments/deeph-xlafix/bin/deeph",
+      "train",
+      "--help"
+    ],
+    "returncode": 0,
+    "stdout": "Usage: deeph train [OPTIONS] [CONFIG]\n\n  Train a DeepH model.\n\n  CONFIG is the path to training configuration file (default: train.toml)\n\nOptions:\n  --resume PATH  Resume from checkpoint directory\n  --dry-run      Validate config without training\n  -h, --help     Show this message and exit.\n",
+    "stderr": ""
+  },
+  "dry-run": {
+    "command": [
+      "/share/lws/environments/deeph-xlafix/bin/deeph",
+      "train",
+      "--dry-run",
+      "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/training/config.toml"
+    ],
+    "passed": true,
+    "log": "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/train-dry-run.log"
+  }
+}

@@ -1,4 +1,4 @@
-from common import *
+from tasklib import *
 import regression
 import matplotlib
 matplotlib.use('Agg')

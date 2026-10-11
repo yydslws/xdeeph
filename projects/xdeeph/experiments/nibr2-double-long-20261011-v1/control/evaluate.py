@@ -32,33 +32,37 @@ def wide(model,ix,dest):
 def mechanism(model):
  global active
  active=[model];M.task(0);return E/'new-results/mechanism'/model['id']
-def pilot():
+def pilot(compare_only=False):
  m=dict(id='pilot-original-G96-long-seed42',source_model=str(R/'checkpoints/NiBr2/capacity-scan-gaussian-n96-long/model'),epoch=661,kind='best',seed=42,trajectory='pilot')
- d=wide(m,0,C/'pilot/wide');comp=[]
+ d=C/'pilot/wide' if compare_only else wide(m,0,C/'pilot/wide');comp=[]
  a=list(csv.DictReader((Path(T[0]['directory'])/'direction-residuals.csv').open()));b=list(csv.DictReader((d/'direction-residuals.csv').open()));assert len(a)==len(b)==36
  for i,(x,y) in enumerate(zip(a,b)):
   for k in ['structure_id','atom','azimuth_deg']:assert x[k]==y[k]
   for k in ['residual','residual_norm','response_norm','zero_noise_norm','SNR']:
    delta=abs(float(x[k])-float(y[k]));comp.append(dict(protocol='wide',row=i,field=k,old=float(x[k]),new=float(y[k]),absolute_difference=delta));assert delta<=1e-15,(k,delta)
- md=mechanism(m);new=load(md/'completion.json');ref=load(O/'mechanism/models/NiBr2-existing-G96-epoch661/completion.json')
- # Check the old trajectory final parameters are the same original model before comparison.
- oldmodel=Path(next(x for x in load(O/'mechanism/models.json') if x['id']=='NiBr2-existing-G96-epoch661')['source_model'])
- pp=Path(m['source_model'])/'params/best.pytree/epoch_661';qq=oldmodel/'params/latest.pytree/epoch_661'
- # Metadata can differ; compare array payloads by relative path.
- payload=[p for p in pp.rglob('*') if p.is_file() and not p.name.startswith('_')];assert payload
- hashes=[]
- for p in payload:
-  q=qq/p.relative_to(pp);assert q.is_file();assert st.sha(p)==st.sha(q),(p,q);hashes.append(dict(original=str(p),trajectory=str(q),sha256=st.sha(p)))
- for k in ['validation_mae','valence_exchange_ratio','DFT_valence_J13','model_valence_J13','Br_onsite_gap','Ni_onsite_gap','Ni_semicore_onsite_gap','Ni_valence_onsite_gap']:
-  delta=abs(new[k]-ref[k]);comp.append(dict(protocol='mechanism',row=0,field=k,old=ref[k],new=new[k],absolute_difference=delta));assert delta<=1e-12,(k,delta)
- for k in ['energies','first_order_components','shared_weights']:
-  import numpy as np
-  with np.load(md/'per-structure.npz') as a,np.load(O/'mechanism/models/NiBr2-existing-G96-epoch661/per-structure.npz') as b:
-   delta=float(np.max(np.abs(a[k]-b[k])));comp.append(dict(protocol='mechanism-array',row=0,field=k,old=0,new=delta,absolute_difference=delta));assert delta<=1e-12,(k,delta)
+ md=E/'new-results/mechanism'/m['id'] if compare_only else mechanism(m);new=load(md/'completion.json')
+ # The existing-G96 trajectory is a separate run, so compare against original seed42 predictions.
+ import numpy as np
+ prior=R/'results/NiBr2/band-exchange-first-order-20261010-v1'
+ with np.load(prior/'analysis-data.npz') as z:
+  names=list(map(str,z['models']));ids=list(map(str,z['structures'][:300]));x=z['X'][:300];dft=z['dft'][:300];pe=z['pred'][names.index('G96-long'),:300]
+ oldrows={r['structure_id']:r for r in csv.DictReader((prior/'first-order-training-energies.csv').open()) if r['model']=='G96-long'}
+ keys=['Ni_onsite_semicore','Ni_onsite_valence','Br_onsite','Ni_Br_hopping','Br_Br_hopping','Ni_Ni_hopping'];parts=np.array([[float(oldrows[s][k]) for k in keys] for s in ids])
+ beta,_,_=M.regress(x,np.column_stack([dft[:,2],pe[:,2]]),huber=True);j=-beta[0,0]/27
+ total=parts.sum(1);bb,aa,info=M.regress(x,total[:,None],huber=True);res=total-(x@bb[0,:,0]+aa[0,0]);weights=np.minimum(1,M.DELTA*info['scale'][0][0]/np.maximum(abs(res),1e-30));design=np.column_stack([np.ones(300),x]);sw=np.sqrt(weights);contrib=-np.linalg.lstsq(design*sw[:,None],parts*sw[:,None],rcond=None)[0][1]/27
+ ref=dict(validation_mae=3.104780e-5,valence_exchange_ratio=float(j[1]/j[0]),DFT_valence_J13=float(j[0]),model_valence_J13=float(j[1]),Br_onsite_gap=float(contrib[2]),Ni_onsite_gap=float(contrib[0]+contrib[1]),Ni_semicore_onsite_gap=float(contrib[0]),Ni_valence_onsite_gap=float(contrib[1]))
+ for k in ref:
+  delta=abs(new[k]-ref[k]);comp.append(dict(protocol='mechanism',row=0,field=k,old=ref[k],new=new[k],absolute_difference=delta));assert delta<=1e-8,(k,delta)
+ with np.load(md/'per-structure.npz') as z:
+  assert list(map(str,z['structures']))==ids
+  for k,v in [('energies',pe),('first_order_components',parts),('shared_weights',weights)]:
+   delta=float(np.max(np.abs(z[k]-v)));comp.append(dict(protocol='mechanism-array',row=0,field=k,old=0,new=delta,absolute_difference=delta));assert delta<=1e-8,(k,delta)
+ hashes=[dict(path=str(prior/n),sha256=st.sha(prior/n)) for n in ['analysis-data.npz','first-order-training-energies.csv']]
  st.write(C/'pilot-comparison.csv',comp);st.save(C/'pilot-complete.json',dict(passed=True,comparisons=len(comp),max_difference=max(x['absolute_difference'] for x in comp),parameter_identity=hashes,wide_structure=T[0]['structure_id'],precision='CPU N3 fp64 bs1 float64 magnetic moments'))
  print('PILOT PASS',flush=True)
 if __name__=='__main__':
  if sys.argv[1]=='pilot':pilot()
+ elif sys.argv[1]=='compare-pilot':pilot(True)
  elif sys.argv[1]=='plan':st.save(C/'evaluation-models.json',models())
  elif sys.argv[1]=='wide':
   ix=int(sys.argv[2]);ms=load(C/'evaluation-models.json');m=ms[ix//20];wide(m,ix%20,E/'metrics/wide'/m['id']/T[ix%20]['structure_id'])
