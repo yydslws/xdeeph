@@ -1,0 +1,23 @@
+NAME:
+   juicefs status - Show status of a volume
+
+USAGE:
+   juicefs status [command options] META-URL
+
+CATEGORY:
+   INSPECTOR
+
+DESCRIPTION:
+   
+   It shows basic setting of the target volume, and a list of active sessions (including mount, SDK,
+   S3-gateway and WebDAV) that are connected with the metadata engine.
+
+   NOTE: Read-only session is not listed since it cannot register itself in the metadata.
+
+   Examples:
+   $ juicefs status redis://localhost
+
+OPTIONS:
+   --session value, -s value  show detailed information (sustained inodes, locks) of the specified session (sid) (default: 0)
+   --more, -m                 show more statistic information, may take a long time (default: false)
+   --help, -h                 show help (default: false)
