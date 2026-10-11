@@ -20,3 +20,5 @@ storage_slim.py 统一管理模型临时副本、缓存、配置、原始输出 
 审计结构：CrI3=20_7，NiBr2=181；CrI3 新 wide 列表没有 20_7，固定字典序第一 10_9。每个模型/epoch 保留审计结构的全部预测和对称化 HDF5，不只保留 zero。
 
 pilot-comparison.csv 与 compact-validation.csv 是数值验收证据。mechanism、NiBr2 400-state checkpoint 和历史 formal CLI 新入口若未实跑，results.md 会明确标记，不把语法检查当作数值验证。
+
+新增 bs1-remeasure-slim.py MANIFEST JOB_NAME：保留 original fp32、任意原 bs、ordered sampler 和尾批、原 MAE 定义。该独立分支未做重推理 pilot；compact 的 complex64 仅无损转 complex128，不代表重测成 fp64。

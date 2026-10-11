@@ -1,5 +1,5 @@
 """New-task-only scratch lifecycle and lossless canonical matrix storage."""
-import os,json,hashlib,shutil,subprocess,tempfile,uuid,platform,zipfile,csv
+import os,json,hashlib,shutil,subprocess,tempfile,uuid,platform,zipfile,csv,signal
 from pathlib import Path
 import numpy as np
 ROOT=Path('/share/lws/projects/xdeeph');BASE=Path(__file__).resolve().parent
@@ -40,11 +40,16 @@ class Task:
   self.token=uuid.uuid4().hex;(self.scratch/'.owned-task').write_text(self.token)
   self.receipt=dict(task_id=task_id,status='running',scratch=str(self.scratch),filesystem=fs(self.scratch),peak_reserve_bytes=peak_bytes,slurm_mem_bytes=mem,hostname=platform.node(),environment={k:os.environ.get(k) for k in ['SLURM_JOB_ID','SLURM_ARRAY_TASK_ID','JAX_PLATFORMS','JAX_ENABLE_X64']},cache_dir=str(CACHE),cache_limit_bytes=CACHE_LIMIT,raw=[],compact=[])
   self.hashes={};save(self.dest/'receipt.json',self.receipt)
- def __enter__(self):return self
+ def __enter__(self):
+  self.handlers={}
+  def interrupted(signum,frame):raise RuntimeError('task interrupted by signal '+str(signum)+'; preserve scratch')
+  for sig in [signal.SIGTERM,signal.SIGINT]:
+   self.handlers[sig]=signal.signal(sig,interrupted)
+  return self
  def env(self):
   CACHE.mkdir(exist_ok=True)
   return {**os.environ,'CUDA_VISIBLE_DEVICES':'','JAX_PLATFORMS':'cpu','JAX_ENABLE_X64':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'4','JAX_COMPILATION_CACHE_DIR':str(CACHE),'JAX_COMPILATION_CACHE_MAX_SIZE':str(CACHE_LIMIT),'JAX_ENABLE_COMPILATION_CACHE':'true','TMPDIR':str(self.scratch),'TMP':str(self.scratch),'TEMP':str(self.scratch),'PYTHONPYCACHEPREFIX':str(self.scratch/'pycache'),'XDG_CACHE_HOME':str(self.scratch/'cache'),'PYTHONPATH':str(ROOT/'control/energy-validation-20261009-v1/runtime-deps')+':'+str(ROOT/'code')}
- def model(self,source,epoch,mode='best',target_mode=None,ensure_vr_focus=False):
+ def model(self,source,epoch,mode='best',target_mode=None,ensure_vr_focus=False,preserve_train_config=False):
   source=Path(source);target_mode=target_mode or mode;d=self.scratch/'runtime-model';d.mkdir()
   originals=[]
   for n in ['train.toml','variables.json']:
@@ -59,26 +64,31 @@ class Task:
   self.hashes.update(protect(originals))
   text=(d/'train.toml').read_text()
   import tomllib
-  if ('NiBr2' in str(source) or ensure_vr_focus) and 'vr_focus_size' not in tomllib.loads(text).get('model',{}).get('advanced',{}):
+  if not preserve_train_config and ('NiBr2' in str(source) or ensure_vr_focus) and 'vr_focus_size' not in tomllib.loads(text).get('model',{}).get('advanced',{}):
    (d/'train.toml').write_text(text.replace('[model.advanced]\n','[model.advanced]\nvr_focus_size = 256\n',1))
   self.receipt['model']=dict(source=str(source),epoch=epoch,mode=mode,runtime=str(d),assembly='copy selected epoch on scratch; source never writable by infer')
   return d
- def infer(self,config,graph):
+ def infer(self,config,graph,preserve_precision=False,runner=None):
   import tomli_w
   graph=Path(graph);self.hashes.update(protect([graph]))
   inputs=self.scratch/'inputs';inputs.mkdir();(inputs/'graph').symlink_to(graph.parent,target_is_directory=True);(inputs/'.jax_jit_cache').symlink_to(CACHE,target_is_directory=True)
-  config['system'].update(device='cpu',float_type='fp64');config['data'].update(inputs_dir=str(inputs),outputs_dir=str(self.scratch/'outputs'));config['data']['graph']['dataset_name']=graph.name.split('.infer-')[0]
-  assert config['data']['dataloader']['batch_size']==1
+  config['system']['device']='cpu'
+  if not preserve_precision:config['system']['float_type']='fp64'
+  config['data'].update(inputs_dir=str(inputs),outputs_dir=str(self.scratch/'outputs'));config['data']['graph']['dataset_name']=graph.name.split('.infer-')[0]
+  if not preserve_precision:assert config['data']['dataloader']['batch_size']==1
   cp=self.dest/'config.toml';cp.write_text(tomli_w.dumps(config));self.receipt['configuration']=config;self.receipt['graph']=dict(path=str(graph),sha256=sha(graph),size=graph.stat().st_size)
   with (self.dest/'inference.log').open('x') as f:
-   subprocess.run(['/share/lws/environments/deeph-xlafix/bin/python',str(ROOT/'control/se-taylor-wide-v1/infer_compressed.py'),'infer','--config',str(cp),'--receipt',str(self.dest/'runtime.json')],env=self.env(),stdout=f,stderr=subprocess.STDOUT,check=True)
-  runtime=json.loads((self.dest/'runtime.json').read_text());assert runtime['jax_enable_x64'] and all('cpu' in d.lower() for d in runtime['devices'])
+   command=runner(cp) if runner else ['/share/lws/environments/deeph-xlafix/bin/python',str(ROOT/'control/se-taylor-wide-v1/infer_compressed.py'),'infer','--config',str(cp),'--receipt',str(self.dest/'runtime.json')]
+   env=self.env()
+   if preserve_precision:env['JAX_ENABLE_X64']='1' if config['system']['float_type']=='fp64' else '0'
+   subprocess.run(command,env=env,stdout=f,stderr=subprocess.STDOUT,check=True)
+  runtime=json.loads((self.dest/'runtime.json').read_text());assert bool(runtime['jax_enable_x64'])==(config['system']['float_type']=='fp64') and all('cpu' in d.lower() for d in runtime['devices'])
   self.receipt['runtime']=runtime
   paths=list((self.scratch/'outputs').rglob('*.h5'))
   self.receipt['raw']=[dict(path=str(p),state_id=p.parent.name,name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in paths]
   pred={p.parent.name:p for p in paths if p.name=='hamiltonian_pred.h5'};assert len(pred)==sum(p.name=='hamiltonian_pred.h5' for p in paths)
   return pred
- def compact(self,graph,records,sid,pred,graph_indices=None):
+ def compact(self,graph,records,sid,pred,graph_indices=None,allow_complex64=False):
   from evaluation.smoothness.score import npy,partitions,masked,unpack
   ids=graph_indices or {r['state_id']:i for i,r in enumerate(records)}
   selected=[r for r in records if r.get('source_id',r.get('structure_id',sid))==sid]
@@ -89,9 +99,12 @@ class Task:
    magmoms=np.stack([npy(z,f'{ids[r["state_id"]]}:magmom.npy') for r in selected])
   shape=geom['shape_mask'];valid=shape&geom['mask'];can=partitions(geom['edge_index'],geom['edge_attr'],geom['edge_key'])['full_canonical']
   flat=np.flatnonzero(valid.ravel() & np.repeat(can,shape.shape[1]))
-  data=np.stack([masked(unpack(pred[r['state_id']],shape,geom['edge_key']),valid,can) for r in selected]);assert data.dtype==np.complex128 and np.isfinite(data).all()
+  data=np.stack([masked(unpack(pred[r['state_id']],shape,geom['edge_key']),valid,can) for r in selected])
+  original_dtype=str(data.dtype)
+  if allow_complex64 and data.dtype==np.complex64:data=data.astype(np.complex128)
+  assert data.dtype==np.complex128 and np.isfinite(data).all()
   p=self.dest/'compact'/f'{sid}.npz';p.parent.mkdir(exist_ok=True)
-  np.savez_compressed(p,format_version=np.array(1),structure_id=np.array(sid),state_id=np.array([r['state_id'] for r in selected]),records_json=np.array(json.dumps(selected,ensure_ascii=False)),layout_flat_index=flat,element_edge_index=flat//shape.shape[1],element_slot_index=flat%shape.shape[1],canonical=can,magmom=magmoms,data=data,**geom)
+  np.savez_compressed(p,format_version=np.array(1),prediction_original_dtype=np.array(original_dtype),structure_id=np.array(sid),state_id=np.array([r['state_id'] for r in selected]),records_json=np.array(json.dumps(selected,ensure_ascii=False)),layout_flat_index=flat,element_edge_index=flat//shape.shape[1],element_slot_index=flat%shape.shape[1],canonical=can,magmom=magmoms,data=data,**geom)
   with np.load(p,allow_pickle=False) as a:assert np.array_equal(a['data'],data)
   self.receipt['compact'].append(dict(path=str(p),sha256=sha(p),bytes=p.stat().st_size,structure_id=sid,states=len(selected),raw_prediction_bytes=sum(pred[r['state_id']].stat().st_size for r in selected),elements_per_state=data.shape[1]))
   return p
@@ -122,6 +135,7 @@ class Task:
   shutil.rmtree(self.scratch)
   self.receipt.update(status='done',scratch_deleted=not self.scratch.exists());save(self.dest/'receipt.json',self.receipt)
  def __exit__(self,typ,err,tb):
+  for sig,handler in self.handlers.items():signal.signal(sig,handler)
   if typ or self.receipt.get('status')!='done':
    self.receipt.update(status='failed',reason=repr(err) if err else 'finish not called')
    self.receipt['source_hashes']=self.hashes

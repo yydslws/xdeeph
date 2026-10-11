@@ -1,0 +1,28 @@
+[
+  {
+    "original": "control/se-taylor-wide-v1/run.py",
+    "new": "wide-slim.py",
+    "definition_reused": true,
+    "expressions": {
+      "w.taylor_residual": true,
+      "w.signal_to_noise": true,
+      "shape&mask": true
+    }
+  },
+  {
+    "original": "control/basis-seeds-followup-20261010-v1/mechanism.py",
+    "new": "mechanism-slim.py",
+    "definition_reused": true,
+    "expressions": {
+      "regress(x,np.column_stack([dft[:,2],pe[:,2]]),huber=True)": true,
+      "weights=np.minimum(1,DELTA*info": true,
+      "contrib=-shared[1]/27": true
+    }
+  },
+  {
+    "original": "experiments/bs1-test-remeasure-20261010/run-20261011/analyze_one.py",
+    "new": "bs1-remeasure-slim.py",
+    "definition_reused": true,
+    "notes": "variable renamed pred\u2192value; same subtraction mask, complex modulus mean, pooled weighting, batch tape"
+  }
+]

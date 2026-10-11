@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-11T07:30:07+00:00
+Last checked: 2026-10-11T07:40:42+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -10,7 +10,6 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 |---|---|---|---|---|---|
 | 18230 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 | 18231 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
-| 18232 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 | 18233 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 | 18234 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 | 18235 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
@@ -50,6 +49,7 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 | 17492 | analysis |  |  | UNKNOWN |  |
 | 17515 | analysis |  |  | UNKNOWN |  |
 | 17523 | analysis |  |  | UNKNOWN |  |
+| 18232 | analysis |  |  | UNKNOWN |  |
 
 ## Recently submitted
 
@@ -59,7 +59,7 @@ Refresh note: Slurm accounting unavailable; jobs absent from the current queue a
 | 18235 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 | 18234 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 | 18233 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
-| 18232 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
+| 18232 | analysis |  |  | UNKNOWN |  |
 | 18231 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 | 18230 | analysis |  |  | RUNNING | qdd10nb24a10g1 |
 | 17523 | analysis |  |  | UNKNOWN |  |
