@@ -44,7 +44,7 @@ class Task:
  def env(self):
   CACHE.mkdir(exist_ok=True)
   return {**os.environ,'CUDA_VISIBLE_DEVICES':'','JAX_PLATFORMS':'cpu','JAX_ENABLE_X64':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'4','JAX_COMPILATION_CACHE_DIR':str(CACHE),'JAX_COMPILATION_CACHE_MAX_SIZE':str(CACHE_LIMIT),'JAX_ENABLE_COMPILATION_CACHE':'true','TMPDIR':str(self.scratch),'TMP':str(self.scratch),'TEMP':str(self.scratch),'PYTHONPYCACHEPREFIX':str(self.scratch/'pycache'),'XDG_CACHE_HOME':str(self.scratch/'cache'),'PYTHONPATH':str(ROOT/'control/energy-validation-20261009-v1/runtime-deps')+':'+str(ROOT/'code')}
- def model(self,source,epoch,mode='best',target_mode=None):
+ def model(self,source,epoch,mode='best',target_mode=None,ensure_vr_focus=False):
   source=Path(source);target_mode=target_mode or mode;d=self.scratch/'runtime-model';d.mkdir()
   originals=[]
   for n in ['train.toml','variables.json']:
@@ -59,7 +59,7 @@ class Task:
   self.hashes.update(protect(originals))
   text=(d/'train.toml').read_text()
   import tomllib
-  if 'vr_focus_size' not in tomllib.loads(text).get('model',{}).get('advanced',{}):
+  if ('NiBr2' in str(source) or ensure_vr_focus) and 'vr_focus_size' not in tomllib.loads(text).get('model',{}).get('advanced',{}):
    (d/'train.toml').write_text(text.replace('[model.advanced]\n','[model.advanced]\nvr_focus_size = 256\n',1))
   self.receipt['model']=dict(source=str(source),epoch=epoch,mode=mode,runtime=str(d),assembly='copy selected epoch on scratch; source never writable by infer')
   return d

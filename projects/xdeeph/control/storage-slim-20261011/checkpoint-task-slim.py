@@ -50,7 +50,10 @@ def run(index,dest=None):
    records=[dict(state_id=sid,source_id=sid,kind='training_or_validation') for sid in ids]
    for sid in ids:t.compact(p['graph'],records,sid,idx)
    audit,reason=audit_sid('NiBr2',ids);t.audit(audit,reason)
-   save(t.dest/'summary.json',dict(done=True,material='NiBr2',label=p['label'],epoch=p['epoch'],mode=p['mode'],statistics='original task.spectrum_one: energies, MAE, first-order components; one point per file',structures=len(ids)))
+   from checkpoint_ni_aggregate import aggregate
+   aggregate(old,plan,p,t)
+   t.receipt['statistics_definition']='original spectrum_one and aggregate.main: MAE, energies, Huber J13, shared-weight onsite/hopping attribution'
+   t.receipt['manifest']=dict(path=str(old.C/'plan.json'),sha256=sha(old.C/'plan.json'),records=records)
   t.finish()
  return t.dest
 if __name__=='__main__':run(int(sys.argv[1]))

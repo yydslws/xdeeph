@@ -30,7 +30,7 @@ def run(protocol,material,index,dest=None):
   if not graph.exists():
    p=R/'control/basis-seeds-followup-20261010-v1/nibr2_full_inputs.py';spec=importlib.util.spec_from_file_location('ni_generator',p);gen=importlib.util.module_from_spec(spec);spec.loader.exec_module(gen);gen.OUT=t.scratch/'generated'
    graphsource=Path(info['source_graph']);t.hashes.update(protect([graphsource,p]));built=gen.build_graph((sid,info['source_graph_index'],1.,graphsource,[]));assert built['records']==info['records'] and built['source_array_hashes']==info['source_array_hashes'];graph=Path(built['graph']);save(t.dest/'generated-input-manifest.json',built)
-  model=t.model(source,epoch,mode,target_mode='best')
+  model=t.model(source,epoch,mode,target_mode='best',ensure_vr_focus=protocol=='basis')
   template=Path(entry['directory'])/'config.toml'
   if not template.exists():
    template=R/'results/CrI3/se-taylor-v1-fp64-x64in/capacity-scan-gaussian-n160/job/config.toml' if material=='CrI3' else R/'results/NiBr2/energy-population-20261009-v1/models/capacity-scan-gaussian-n96/config.toml'
