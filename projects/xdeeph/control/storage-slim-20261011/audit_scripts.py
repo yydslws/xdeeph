@@ -4,11 +4,11 @@ R=Path('/share/lws/projects/xdeeph');B=Path(__file__).resolve().parent
 required=['control/se-taylor-wide-v1/run.py','control/basis-seeds-followup-20261010-v1/wide_followup.py','control/basis-seeds-followup-20261010-v1/mechanism.py','control/checkpoint-learning-20261010-v1/task.py','control/dtr-seed-variance-20261010-v1/wide.py','code/evaluation/basis_size_infer.py','code/evaluation/a3_fp64.py','code/evaluation/capacity_infer_runtime.py']
 files=set(R/p for p in required)
 # Bounded code census: control scripts at at most two levels; evaluation all .py.
-for parent in [R/'control',R/'code/evaluation']:
- for p in parent.rglob('*.py') if parent.name=='evaluation' else parent.glob('*/*.py'):
+for parent in [R/'control',R/'code/evaluation',R/'experiments']:
+ for p in parent.rglob('*.py') if parent.name in ['evaluation','experiments'] else parent.glob('*/*.py'):
   if p.is_relative_to(B):continue
   s=p.read_text(errors='replace')
-  if ('infer' in s and any(x in s for x in ['subprocess.run','sbatch','runpy.run','outputs_dir'])) or 'hamiltonian_pred.h5' in s:files.add(p)
+  if ('infer' in s and any(x in s for x in ['subprocess.run','sbatch','runpy.run','outputs_dir'])) or 'hamiltonian_pred.h5' in s or ('runpy.run_path' in s and 'infer' in s):files.add(p)
 known={
 required[0]:('/tmp/*/outputs','/tmp mkdtemp','是，紧接推理','是，评分成功后 rmtree','失败留在 /tmp；无持久归档','prepare 时复制一份共享 JAX cache；任务复用模型', 'wide-slim.py se CrI3 INDEX'),
 required[1]:('/tmp/*/outputs','动态复用 run.task 的 /tmp；Ni 输入图现场生成','是','是','失败留 /tmp；无持久归档','每个模型/epoch copytree params 至 /share/runtime-model；每材料共享 new-jax-cache','wide-slim.py basis MATERIAL INDEX'),

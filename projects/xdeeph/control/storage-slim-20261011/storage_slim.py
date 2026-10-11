@@ -124,6 +124,9 @@ class Task:
  def __exit__(self,typ,err,tb):
   if typ or self.receipt.get('status')!='done':
    self.receipt.update(status='failed',reason=repr(err) if err else 'finish not called')
+   self.receipt['source_hashes']=self.hashes
+   if self.scratch.exists():
+    self.receipt['raw']=[dict(path=str(p),state_id=p.parent.name,name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in (self.scratch/'outputs').rglob('*.h5')]
    if self.scratch.exists():
     failed=BASE/'failed'/self.id;failed.parent.mkdir(exist_ok=True)
     if failed.exists():failed=failed.with_name(failed.name+'-'+self.token)
