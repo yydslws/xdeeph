@@ -30,6 +30,10 @@ def pilots():
  follow=sbatch(C/'finalize-pilot.sh',[],dep='afterok:'+rec['job_id'],name='ensemble-pilot-gate',hours='00:15:00');save(C/'pilot-gate-submission.json',follow)
 
 def full():
+ from parallel_submit import full as parallel_full
+ return parallel_full()
+
+def archived_serial_full():
  co=e.js(C/'plan.json');pilot=e.js(C/'pilot-tasks.json')
  for t in pilot:
   p=e.js(D/'pilot'/co[t['combo']]['id']/t['sid']/'pilot-pass.json');assert p['done'] and p['all_fields_equal'] and p['max_linearity_abs_error']<=1e-12

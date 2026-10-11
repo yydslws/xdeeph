@@ -3,7 +3,8 @@ from pathlib import Path
 import numpy as np
 import ensemble as e
 D,C=e.D,e.C
-rows=[];detail=[];lines=['判读标准已在 control/predeclared.json 固定：long 的平均预测DTR/单seed几何平均更低且接近0.577、short接近1，支持long新增毛刺是seed随机噪声。同时看R和S，物理量必须从平均H重新算。','推理复用 storage-slim-20261011/v2，stats-only，N3 fp64、bs1、float64磁矩、complex128输出、CPU。每节点至多一个本实验推理任务；本地空间不足拒绝启动，不向/share回退。原始输出只在本地，成功统计校验后删除；失败留本地，不复制到/share。','本报告只把20结构全完成的组合计为完成；pilot不是全量结果。']
+rows=[];detail=[];lines=['判读标准已在 control/predeclared.json 固定：long 的平均预测DTR/单seed几何平均更低且接近0.577、short接近1，支持long新增毛刺是seed随机噪声。同时看R和S，物理量必须从平均H重新算。','推理复用 storage-slim-20261011/v2，stats-only，N3 fp64、bs1、float64磁矩、complex128输出、CPU。全量用4个节点，每节点至多4个本实验推理任务，总计最多16并行（训练依赖未结束时最多8并行）；本地空间不足拒绝启动，不向/share回退。原始输出只在本地，成功统计校验后删除；失败留本地，不复制到/share。','本报告只把20结构全完成的组合计为完成；pilot不是全量结果。粗估从当前起还需12–24小时，训练和排队可能延长。']
+if (C/'parallel-prepared.json').exists():lines.append('并行计划：'+json.dumps(e.js(C/'parallel-prepared.json'),ensure_ascii=False))
 for file in ['pilot-submission.json','pilot-gate-submission.json','pilot-status-submission.json','full-submission.json','report-submission.json']:
  if (C/file).exists():lines += [file+'：'+json.dumps(e.js(C/file),ensure_ascii=False)]
 for name in ['pilot-estimate.json','full-estimate.json']:

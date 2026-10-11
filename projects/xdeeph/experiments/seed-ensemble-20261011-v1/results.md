@@ -1,8 +1,12 @@
+全量已接入并行入口：4节点×每节点4任务，最多16并行。18761在18760全部pilot通过后自动提交全量数组；CrI3待训练组合只挂afterok:18235。当前尚无全量组合完成。粗估还需12–24小时，排队和训练可能延长。详细提交命令和空间记录见control/parallel-change.json与parallel-prepared.json。
+
 判读标准已在 control/predeclared.json 固定：long 的平均预测DTR/单seed几何平均更低且接近0.577、short接近1，支持long新增毛刺是seed随机噪声。同时看R和S，物理量必须从平均H重新算。
 
-推理复用 storage-slim-20261011/v2，stats-only，N3 fp64、bs1、float64磁矩、complex128输出、CPU。每节点至多一个本实验推理任务；本地空间不足拒绝启动，不向/share回退。原始输出只在本地，成功统计校验后删除；失败留本地，不复制到/share。
+推理复用 storage-slim-20261011/v2，stats-only，N3 fp64、bs1、float64磁矩、complex128输出、CPU。全量用4个节点，每节点至多4个本实验推理任务，总计最多16并行（训练依赖未结束时最多8并行）；本地空间不足拒绝启动，不向/share回退。原始输出只在本地，成功统计校验后删除；失败留本地，不复制到/share。
 
 本报告只把20结构全完成的组合计为完成；pilot不是全量结果。
+
+并行计划：{"ready_tasks": 122, "dependent_tasks": 160, "layout": {"nodes": {"qdd10nb24a02g1": {"slots": 4, "ready_slots": 2, "dependent_slots": 2, "free_GiB": 162.5876235961914}, "qdd10nb24a03g1": {"slots": 4, "ready_slots": 2, "dependent_slots": 2, "free_GiB": 124.55550003051758}, "qdd10nb24a04g1": {"slots": 4, "ready_slots": 2, "dependent_slots": 2, "free_GiB": 126.33838653564453}, "qdd10nb24a09g1": {"slots": 4, "ready_slots": 2, "dependent_slots": 2, "free_GiB": 120.95417404174805}}, "max_simultaneous": 16, "max_ready_before_training_completion": 8, "wide_local_peak_GiB": 18, "mechanism_local_peak_GiB": 20, "slot_reservation_GiB": 22, "headroom_GiB": 4, "storage_mode": "stats-only", "cpu_model": "INTEL(R) XEON(R) GOLD 6530", "excluded_nodes": {"qdd10nb24a01g1": "share mount/environment unavailable", "qdd10nb24a10g1": "limited local disk; leave original training/wide chain on this node"}}, "estimate_GiB": 0.8301296830177307, "pilot_gate_job": "18761", "pilot_array_job": "18760", "training_job": "18235"}
 
 pilot-submission.json：{"job_id": "18760", "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a10g1", "--nodes=1", "--cpus-per-task=4", "--mem=32G", "--time=02:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-pilot", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "--array=0-5%1", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run.sh", "pilot-tasks.json"]}
 

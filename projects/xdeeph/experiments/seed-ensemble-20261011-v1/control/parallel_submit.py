@@ -1,7 +1,9 @@
 import sys,json,subprocess,fcntl,hashlib
 from pathlib import Path
 import ensemble as e
-import submit as original
+import importlib.util
+_spec=importlib.util.spec_from_file_location('ensemble_submission_original',Path(__file__).with_name('submit.py'))
+original=importlib.util.module_from_spec(_spec);_spec.loader.exec_module(original)
 C,D,R=e.C,e.D,e.R
 NODES=['qdd10nb24a02g1','qdd10nb24a03g1','qdd10nb24a04g1','qdd10nb24a09g1']
 
@@ -52,7 +54,7 @@ def full():
   co=e.js(C/'plan.json')
   for t in e.js(C/'pilot-tasks.json'):
    p=e.js(D/'pilot'/co[t['combo']]['id']/t['sid']/'pilot-pass.json');assert p['done'] and p['all_fields_equal'] and p['max_linearity_abs_error']<=1e-12
-  config=layout();ready,dependent,est=tasks();estimate=original.gate(est,'full-estimate.json');assert estimate['estimate_GiB']<=20
+  config=layout();ready,dependent,est=tasks();estimate=original.gate(est,'full-estimate.json');estimate['local_concurrency_per_node']=4;e.save(C/'full-estimate.json',estimate);assert estimate['estimate_GiB']<=20
   dep=training_dependency();records=[]
   for j,node in enumerate(NODES):
    records.append(submit_batch(node,ready[j::len(NODES)],'ready-parallel',None,config['nodes'][node]['ready_slots']))
