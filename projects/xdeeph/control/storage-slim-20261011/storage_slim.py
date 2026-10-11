@@ -105,6 +105,9 @@ class Task:
   self.receipt['audit_files']=files
  def finish(self):
   verify(self.hashes);self.receipt['source_hashes']=self.hashes
+  stats=[p for p in self.dest.rglob('*') if p.is_file() and not p.is_relative_to(self.dest/'compact') and not p.is_relative_to(self.dest/'audit-raw') and (p.suffix=='.csv' or p.name in ['summary.json','completion.json'] or p.parent.name=='structures')]
+  assert stats,'No statistical result: refuse cleanup'
+  self.receipt['statistics']=[dict(path=str(p),bytes=p.stat().st_size,sha256=sha(p)) for p in stats]
   assert self.receipt['compact'],'no compact archive: refuse cleanup'
   assert self.scratch.is_dir() and not self.scratch.is_symlink()
   assert (self.scratch/'.owned-task').read_text()==self.token
