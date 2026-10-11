@@ -29,7 +29,7 @@ def main():
    else:
     import zipfile,numpy as np
     with zipfile.ZipFile(point['graph']) as z:sids=list(map(str,c.old.read_npy(z,'__info__:all_structure_id.npy')))
-   tasks.append(dict(args=[str(i)],model=point['label'],structures=sorted(set(sids)),material=point['material']))
+   tasks.append(dict(args=[str(i)],model=point['label']+'@epoch'+str(point['epoch']),structures=sorted(set(sids)),material=point['material']))
  elif p.entry=='mechanism':
   assert p.indices;m=module('mechanism');models=m.read(m.M/'models.json');sids=m.read(m.M/'first-order-inputs.json')['train']
   for i in p.indices:tasks.append(dict(args=['task',str(i)],model=models[i]['id'],structures=sids,material='NiBr2'))

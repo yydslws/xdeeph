@@ -25,10 +25,10 @@ def run(manifest,job_name):
   # Infer reads the new config's scratch outputs rather than D/outputs.
   source=source.replace("(D/'outputs').glob", "Path(json.loads((D/'output-path.json').read_text())['path']).glob")
   runner=t.scratch/'ordered-infer.py';runner.write_text(source);t.receipt['ordered_inference_source_sha256']=sha(manifest.parent/'infer.py')
-  save(t.dest/'job.json',job);save(t.dest/'profile.json',profile);save(t.dest/'output-path.json',dict(path=str(t.scratch/'outputs')))
-  def command(cp):return ['/share/lws/environments/deeph-xlafix/bin/python','-B',str(runner),str(t.dest)]
+  save(t.scratch/'job.json',job);save(t.scratch/'profile.json',profile);save(t.scratch/'output-path.json',dict(path=str(t.scratch/'outputs')))
+  def command(cp):return ['/share/lws/environments/deeph-xlafix/bin/python','-B',str(runner),str(t.scratch)]
   pred=t.infer(cfg,graph,preserve_precision=True,runner=command);assert set(pred)=={r['state_id'] for r in profile['records']}
-  batches=json.loads((t.dest/'actual-batches.json').read_text());actual={}
+  batches=json.loads((t.scratch/'actual-batches.json').read_text());t.receipt['actual_batches']=batches;actual={}
   assert len(batches)==len(job['expected_batches'])
   for b,expected in zip(batches,job['expected_batches']):
    assert b['global_structure_indices']==expected and b['actual_structure_count']==len(expected)

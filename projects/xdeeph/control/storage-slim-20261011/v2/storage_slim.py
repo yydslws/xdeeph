@@ -27,8 +27,10 @@ def verify(hashes):
  for p,h in hashes.items():assert sha(p)==h,('source modified',p)
 
 class Task:
- def __init__(self,task_id,destination,peak_bytes=12*2**30,model_id=None):
+ def __init__(self,task_id,destination,peak_bytes=12*2**30,model_id=None,storage_mode=None,storage_models=None,storage_structures=None):
   self.policy=POLICY.copy();self.model_id=model_id or task_id
+  if storage_mode is not None:self.policy=dict(mode=storage_mode,models=list(storage_models or []),structures=list(storage_structures or []))
+  validate_policy(self.policy)
   self.id=task_id;self.dest=Path(destination).resolve()
   assert self.dest.is_relative_to(BASE),self.dest
   self.dest.mkdir(parents=True,exist_ok=False)
@@ -85,15 +87,16 @@ class Task:
   if not preserve_precision:config['system']['float_type']='fp64'
   config['data'].update(inputs_dir=str(inputs),outputs_dir=str(self.scratch/'outputs'));config['data']['graph']['dataset_name']=graph.name.split('.infer-')[0]
   if not preserve_precision:assert config['data']['dataloader']['batch_size']==1
-  cp=self.dest/'config.toml';cp.write_text(tomli_w.dumps(config));self.receipt['configuration']=config;self.receipt['graph']=dict(path=str(graph),sha256=sha(graph),size=graph.stat().st_size)
-  with (self.dest/'inference.log').open('x') as f:
-   command=runner(cp) if runner else ['/share/lws/environments/deeph-xlafix/bin/python',str(ROOT/'control/se-taylor-wide-v1/infer_compressed.py'),'infer','--config',str(cp),'--receipt',str(self.dest/'runtime.json')]
+  cp=self.scratch/'config.toml';cp.write_text(tomli_w.dumps(config));self.receipt['configuration']=config;self.receipt['graph']=dict(path=str(graph),sha256=sha(graph),size=graph.stat().st_size)
+  with (self.scratch/'inference.log').open('x') as f:
+   command=runner(cp) if runner else ['/share/lws/environments/deeph-xlafix/bin/python',str(ROOT/'control/se-taylor-wide-v1/infer_compressed.py'),'infer','--config',str(cp),'--receipt',str(self.scratch/'runtime.json')]
    env=self.env()
    if preserve_precision:env['JAX_ENABLE_X64']='1' if config['system']['float_type']=='fp64' else '0'
    subprocess.run(command,env=env,stdout=f,stderr=subprocess.STDOUT,check=True)
-  runtime=json.loads((self.dest/'runtime.json').read_text());assert bool(runtime['jax_enable_x64'])==(config['system']['float_type']=='fp64') and all('cpu' in d.lower() for d in runtime['devices'])
+  runtime=json.loads((self.scratch/'runtime.json').read_text());assert bool(runtime['jax_enable_x64'])==(config['system']['float_type']=='fp64') and all('cpu' in d.lower() for d in runtime['devices'])
   runtime['controller_python']=platform.python_version();runtime['controller_numpy']=np.__version__;runtime['uname']=platform.platform();runtime['cache_max_size_requested']=CACHE_LIMIT
   self.receipt['runtime']=runtime
+  self.receipt['inference_log']=(self.scratch/'inference.log').read_text()
   paths=list((self.scratch/'outputs').rglob('*.h5'))
   self.receipt['raw']=[dict(path=str(p),state_id=p.parent.name,name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in paths]
   pred={p.parent.name:p for p in paths if p.name=='hamiltonian_pred.h5'};assert len(pred)==sum(p.name=='hamiltonian_pred.h5' for p in paths)
@@ -133,7 +136,7 @@ class Task:
   self.receipt['audit_files']=[dict(path=p,bytes=Path(p).stat().st_size,sha256=sha(p)) for p in files]
  def finish(self):
   verify(self.hashes);self.receipt['source_hashes']=self.hashes
-  stats=[p for p in self.dest.rglob('*') if p.is_file() and not p.is_relative_to(self.dest/'compact') and not p.is_relative_to(self.dest/'audit-raw') and (p.suffix=='.csv' or p.name in ['summary.json','completion.json'] or p.parent.name=='structures')]
+  stats=[p for p in self.dest.rglob('*') if p.is_file() and not p.is_relative_to(self.dest/'compact') and not p.is_relative_to(self.dest/'audit-raw') and (p.suffix in {'.csv','.npz','.npy'} or p.suffix=='.json' and p.name!='receipt.json' or p.parent.name=='structures')]
   assert stats,'No statistical result: refuse cleanup'
   for p in stats:validate_statistics(p)
   self.receipt['statistics']=[dict(path=str(p),bytes=p.stat().st_size,sha256=sha(p)) for p in stats]
@@ -142,7 +145,7 @@ class Task:
   assert self.receipt.get('model') and self.receipt.get('configuration') and self.receipt.get('manifest') and self.receipt.get('graph') and self.receipt.get('runtime') and self.receipt['raw'],'Incomplete receipt: refuse cleanup'
   for item in self.receipt['raw']:assert item['bytes']>0 and len(item['sha256'])==64
   # Require every requested structure present in this task to have its selected archive.
-  present={r.get('source_id',r.get('structure_id',r['state_id'])) for r in self.receipt['manifest']['records']}
+  present={str(r.get('source_id',r.get('structure_id',r['state_id']))) for r in self.receipt['manifest']['records']}
   for sid in present:
    if self.selected('compact',sid):assert any(x['structure_id']==sid for x in self.receipt['compact'])
    if self.selected('audit',sid):assert self.receipt.get('audit_structure')==sid and self.receipt.get('audit_files')
@@ -154,6 +157,7 @@ class Task:
     p=Path(directory,n);assert p.is_relative_to(self.scratch)
     if not p.is_symlink():assert p.resolve().is_relative_to(self.scratch)
   assert shutil.rmtree.avoids_symlink_attacks
+  if (self.scratch/'inference.log').exists():self.receipt['inference_log']=(self.scratch/'inference.log').read_text()
   self.receipt.update(status='statistics_and_archives_verified',source_unchanged=True)
   save(self.dest/'receipt.json',self.receipt)
   shutil.rmtree(self.scratch)
@@ -229,3 +233,12 @@ def storage_args(args=None):
  POLICY.update(mode=ns.storage_mode,models=ns.storage_models,structures=ns.storage_structures)
  if args is None:sys.argv[1:]=remaining
  return ns,remaining
+
+
+def validate_policy(policy):
+ assert policy['mode'] in {'stats-only','compact','audit'}
+ for v in policy['models']+policy['structures']:
+  assert isinstance(v,str) and v and v.lower() not in {'all','全部'} and not any(c in v for c in '*?[]'),'Explicit IDs required'
+ if policy['mode']=='stats-only':assert not policy['models'] and not policy['structures']
+ else:assert policy['models'] and policy['structures']
+ if policy['mode']=='audit':assert len(policy['models'])==len(policy['structures'])==1

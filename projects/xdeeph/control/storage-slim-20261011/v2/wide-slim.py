@@ -36,7 +36,7 @@ def run(protocol,material,index,dest=None):
   graph=Path(info['graph'])
   if not graph.exists():
    p=R/'control/basis-seeds-followup-20261010-v1/nibr2_full_inputs.py';spec=importlib.util.spec_from_file_location('ni_generator',p);gen=importlib.util.module_from_spec(spec);spec.loader.exec_module(gen);gen.OUT=t.scratch/'generated'
-   graphsource=Path(info['source_graph']);t.hashes.update(protect([graphsource,p]));built=gen.build_graph((sid,info['source_graph_index'],1.,graphsource,[]));assert built['records']==info['records'] and built['source_array_hashes']==info['source_array_hashes'];graph=Path(built['graph']);save(t.dest/'generated-input-manifest.json',built)
+   graphsource=Path(info['source_graph']);t.hashes.update(protect([graphsource,p]));built=gen.build_graph((sid,info['source_graph_index'],1.,graphsource,[]));assert built['records']==info['records'] and built['source_array_hashes']==info['source_array_hashes'];graph=Path(built['graph']);save(t.scratch/'generated-input-manifest.json',built);t.receipt['generated_input_manifest']=built
   model=t.model(source,epoch,mode,target_mode='best',ensure_vr_focus=protocol=='basis')
   template=Path(entry['directory'])/'config.toml'
   if not template.exists():

@@ -111,7 +111,7 @@ def task(index):
   for a,b in [(cfg['data']['inputs_dir'],str(inputs)),(cfg['data']['outputs_dir'],str(scratch/'outputs')),(cfg['model']['model_dir'],runtime['model']),('device = "gpu*1"','device = "cpu"'),(f'load_model_epoch = {cfg["model"]["load_model_epoch"]}',f'load_model_epoch = {runtime["epoch"]}'),('dataset_name = "NiBr2-population-x64"','dataset_name = "NiBr2-trajectory-train64"')]:text=text.replace(a,b)
   config=dest/'config.toml';effective=tomllib.loads(text);assert effective['system']['float_type']=='fp64' and effective['data']['dataloader']['batch_size']==1 and effective['model']['diffusion_iterations']==2
   t.hashes.update(protect([R/'HANDOFF.md',M/'models.json',M/'first-order-inputs.json',graph,M/'reference.npz',M/'DFT-training-occupied-eigenvalues.npy',*list((M/'sensitivities').glob('*.npy'))]))
-  pred={s:str(p) for s,p in t.infer(effective,graph).items()};receipt=read(dest/'runtime.json');assert set(pred)==set(read(M/'first-order-inputs.json')['train'])
+  pred={s:str(p) for s,p in t.infer(effective,graph).items()};receipt=t.receipt['runtime'];assert set(pred)==set(read(M/'first-order-inputs.json')['train'])
   with ProcessPoolExecutor(max_workers=4,initializer=initialize_prediction,initargs=(pred,)) as pool:rows=list(pool.map(prediction_one,range(300)))
   with np.load(M/'reference.npz') as z:x=z['X'];dft=z['dft'];assert list(map(str,z['structures']))==[r['structure_id'] for r in rows]
   pe=np.array([r['energies'] for r in rows]);parts=np.array([r['parts'] for r in rows]);beta,_,_=regress(x,np.column_stack([dft[:,2],pe[:,2]]),huber=True);j=-beta[0,0]/27

@@ -15,7 +15,7 @@ import numpy as np
 def run(index,dest=None):
  plan=old.read(old.C/'plan.json');p=plan['points'][index]
  dest=Path(dest or B/'new-results'/Path(p['directory']).name)
- with Task(f'checkpoint-{index}',dest,peak_bytes=16*2**30,model_id=p['label']) as t:
+ with Task(f'checkpoint-{index}',dest,peak_bytes=16*2**30,model_id=p['label']+'@epoch'+str(p['epoch'])) as t:
   t.hashes.update(protect([R/'HANDOFF.md',old.C/'plan.json',p['manifest'],p['template'],p['graph']]))
   model=t.model(p['source'],p['epoch'],p['mode']);cfg=tomllib.loads(Path(p['template']).read_text());cfg['system']['random_seed']=p['seed'];cfg['model'].update(model_dir=str(model),load_model_type=p['mode'],load_model_epoch=p['epoch'],diffusion_iterations=2);cfg['data']['dataloader']['batch_size']=1;cfg['process']['infer'].update(target_symmetrize=True,standardize_gauge=False)
   idx=t.infer(cfg,p['graph'])
@@ -34,7 +34,7 @@ def run(index,dest=None):
    # Retain compact validation predictions too: manifest does not contain these states.
    for sid in plan['Cr_validation']:
     if sid not in sids:t.compact(p['graph'],[dict(state_id=sid,source_id=sid,kind='validation')],sid,idx,positions)
-   audit,reason=audit_sid('CrI3',sids);t.audit(audit,reason) if audit is not None else None;t.receipt['manifest']=dict(path=p['manifest'],sha256=sha(p['manifest']),records=rec)
+   audit,reason=audit_sid('CrI3',list(dict.fromkeys(sids+plan['Cr_validation'])));t.audit(audit,reason) if audit is not None else None;t.receipt['manifest']=dict(path=p['manifest'],sha256=sha(p['manifest']),records=archive_records)
   else:
    with zipfile.ZipFile(p['graph']) as z:ids=list(map(str,old.read_npy(z,'__info__:all_structure_id.npy')))
    assert set(idx)==set(ids)
