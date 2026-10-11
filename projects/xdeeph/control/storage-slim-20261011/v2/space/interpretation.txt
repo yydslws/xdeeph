@@ -2,6 +2,8 @@
 /share/.trash 列目录成功且为空；du 一级/总量为 0。
 juicefs 命令可用，但 status 需要 META-URL；挂载点 /share 不是 META-URL。mount options 未显示 trash-days，/share/.config 无读取权限，因此不能确定保留天数。
 本地主机与 pilot 计算节点可见进程均未找到 deleted /share 文件；未读到其它用户进程和全体计算节点，不能认为整个集群为零。
-du 无权限错误，一级目录总量 14,474,619,406,848 B；/share/lws 1,323,376,142,848 B；目录之外 13,151,243,264,000 B。
+du 只计可读取范围（有权限错误），一级目录小计 14,474,619,406,848 B；/share/lws 1,323,376,142,848 B；目录之外 13,151,243,264,000 B。
 同期 df 已用 16,092,175,757,312 B，df-du=1,617,556,350,464 B（1506.47 GiB）。du 使用文件分配块，df 使用 JuiceFS 卷计量；并发写入、计量口径、延迟清理和不可见 sustained inode 等待管理员确认，不能把差額全算成删除未释放。
 123 GiB 历史差额目前确定归因 0 GiB。需要管理员：读取卷配置的 TrashDays；juicefs status META-URL --more 与 session sustained inode；全部挂载客户端/计算节点的 open-deleted；元数据 deleted/trash 及后端对象回收队列；昨日与今日按用户、目录、时段的快照及用量变化。
+
+最终错误文件显示部分目录权限不足：DeepH-pack/Outputs/tmp 两目录、ham-force/B2_MoS2_aims、大量 opencode-tmp 子目录、uv-python 的 Python 目录。因此 du 是下界，df-du 不能被当成已删除未释放空间。结束时 df 与中途不同，最终值见 summary.json。

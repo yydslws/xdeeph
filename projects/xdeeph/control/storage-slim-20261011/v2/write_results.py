@@ -50,7 +50,7 @@ compact CPU 重跑只选 CrI3-G96-short-seed42 / 10_9，只生成 10_9.npz，大
 
 当前主机可读 11 个进程、834 个进程无权查看；pilot 节点可读 15 个、1,391 个无权查看。可见进程均未找到 deleted 且指向 /share 的文件。不能覆盖其它用户或所有计算节点，因此不能说全集群为零。见 space/open-deleted*.json。
 
-/share 一级 du 无权限错误，合计 {space['du_total_bytes']:,} B（{space['du_total_bytes']/2**30:.2f} GiB）；其中 /share/lws 1,323,376,142,848 B（1,232.49 GiB），其外目录合计约 12,248.05 GiB。最大的 /share/DeepH-pack 约 11 TiB。结束 df 已用 {space['df_used_bytes']:,} B，与本次 du 差 {space['df_minus_du_bytes']:,} B（{space['df_minus_du_GiB']:.2f} GiB）。du 与 df 计量口径不同且有并发写入，不能把整个差额直接算成删除未释放。
+/share 一级 du 是可读取范围的小计（有权限不足，见 share-du-errors.txt），合计 {space['du_total_bytes']:,} B（{space['du_total_bytes']/2**30:.2f} GiB）；其中 /share/lws 1,323,376,142,848 B（1,232.49 GiB），其外目录合计约 12,248.05 GiB。最大的 /share/DeepH-pack 约 11 TiB。结束 df 已用 {space['df_used_bytes']:,} B，与本次 du 差 {space['df_minus_du_bytes']:,} B（{space['df_minus_du_GiB']:.2f} GiB）。du 漏掉了无权读取的目录，加上计量口径不同和并发写入，不能把整个差额直接算成删除未释放。权限不足包括 DeepH-pack/Outputs/tmp 的两个目录、ham-force/B2_MoS2_aims、大量 opencode-tmp 子目录及 uv-python 的一个 Python 目录。
 
 历史 123 GiB 确定归因仍为 0 GiB。管理员需要查：卷配置 TrashDays、juicefs status --more 和各 session 的 sustained inode、全部挂载客户端的 open-deleted、元数据/后端对象回收队列、昨日和今日按用户/目录/时间的用量快照。当前目录尺寸无法反推昨天净增量。见 space/summary.json、interpretation.txt 和 share-du.txt。
 
