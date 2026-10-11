@@ -9,7 +9,7 @@ for m in models:
  bins=np.column_stack([a[k+'_contribution'] for k in ['position','orbital','spin']]);coef=np.linalg.lstsq(design*np.sqrt(weights)[:,None],bins*np.sqrt(weights)[:,None],rcond=None)[0];contrib=-coef[1]/27;boot=[]
  for start in range(0,2000,25):
   q=draws[start:start+25];xx=x[q];yy=total[q][...,None];b,c,ii=regress(xx,yy,huber=True);rr=total[q]-np.einsum('bni,bi->bn',xx,b[:,:,0])-c[:,0,None];ww=np.minimum(1,1.345*np.array(ii['scale'])[:,0,None]/np.maximum(abs(rr),1e-30));dd=design[q];bb=bins[q];lhs=np.einsum('bni,bn,bnj->bij',dd,ww,dd);rhs=np.einsum('bni,bn,bnt->bit',dd,ww,bb);boot.append(-np.linalg.solve(lhs,rhs)[:,1]/27)
- boot=np.concatenate(boot);lo,hi=np.quantile(boot,[.025,.975],axis=0);offset=0
+ boot=np.concatenate(boot);np.savez_compressed(dest/'bin-bootstrap.npz',contribution=boot);lo,hi=np.quantile(boot,[.025,.975],axis=0);offset=0
  for kind in ['position','orbital','spin']:
   labs=defs['labels'][kind] if kind!='spin' else defs['spin_labels'];n=len(labs)
   assert abs(contrib[offset:offset+n].sum()+beta[0,0,0]/27)<1e-8
@@ -17,7 +17,7 @@ for m in models:
    k=offset+j;allrows.append(dict(model=m['id'],decomposition=kind,bin=label,J13_first_order_contribution_original_energy_unit=contrib[k],CI95_low=lo[k],CI95_high=hi[k],fraction_of_total_first_order=contrib[k]/(-beta[0,0,0]/27),bootstrap_n=2000,bootstrap_seed=20261011,weights='refit total first-order Huber per resample; shared across all bins',sensitivity='occupied1-288; approximate for valence109-288'))
    er=a[kind+'_abs_error_sum'][:,j].sum();den=a[kind+'_abs_DFT_sum'][:,j].sum();cnt=float(a[kind+'_element_count'][j]*300);metrics.append(dict(model=m['id'],decomposition=kind,bin=label,MAE_abs_complex_error=er/cnt,relative_L1_error=er/max(den,1e-30),DFT_mean_abs=den/cnt,mean_abs_sensitivity=a[kind+'_abs_sensitivity_sum'][:,j].sum()/cnt,element_occurrences=cnt,spin_metric_note='2*sum|Pauli coefficient| divided by full original element count per channel' if kind=='spin' else 'all directed physical spinor entries including zero entries'))
   offset+=n
- c=load(dest/'completion.json');valid.append(dict(model=m['id'],max_per_structure_bin_closure_abs=c['max_closure_abs'],total_first_order_J13=-beta[0,0,0]/27,max_regression_bin_closure_abs=max(abs(sum(r['J13_first_order_contribution_original_energy_unit'] for r in allrows if r['model']==m['id'] and r['decomposition']==kind)+beta[0,0,0]/27) for kind in ['position','orbital','spin'])))
+ spin_total=float(contrib[-3:].sum());spin_lo,spin_hi=np.quantile(boot[:,-3:].sum(1),[.025,.975]);allrows.append(dict(model=m['id'],decomposition='spin_summary',bin='hx_hy_hz_combined',J13_first_order_contribution_original_energy_unit=spin_total,CI95_low=spin_lo,CI95_high=spin_hi,fraction_of_total_first_order=spin_total/(-beta[0,0,0]/27),bootstrap_n=2000,bootstrap_seed=20261011,weights='refit total first-order Huber per resample; shared across all bins',sensitivity='occupied1-288; approximate for valence109-288'));c=load(dest/'completion.json');valid.append(dict(model=m['id'],max_per_structure_bin_closure_abs=c['max_closure_abs'],total_first_order_J13=-beta[0,0,0]/27,max_regression_bin_closure_abs=max(abs(sum(r['J13_first_order_contribution_original_energy_unit'] for r in allrows if r['model']==m['id'] and r['decomposition']==kind)+beta[0,0,0]/27) for kind in ['position','orbital','spin'])))
  print('aggregate',m['id'],flush=True)
 csvout(E/'bin-J13-contributions.csv',allrows);csvout(E/'bin-matrix-errors.csv',metrics);csvout(E/'bin-closure.csv',valid)
 for kind in ['position','orbital','spin']:

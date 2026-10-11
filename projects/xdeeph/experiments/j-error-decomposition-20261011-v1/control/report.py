@@ -8,7 +8,7 @@ if (E/'aggregate-complete.json').exists():
   labs=sorted({r['bin'] for r in rows if r['decomposition']==kind});top=sorted(labs,key=lambda label:-sum(abs(float(r['J13_first_order_contribution_original_energy_unit'])) for r in rows if r['decomposition']==kind and r['bin']==label))[:5];rank[kind]=top
   lines += [kind+' 分箱（按跨模型贡献绝对值总和选前5；完整所有箱在CSV；正值表示模型J往更不负的方向偏）：','',table(['模型','分箱','J误差贡献','结构bootstrap95%区间'],[[r['model'].replace('NiBr2-',''),r['bin'],f'{float(r["J13_first_order_contribution_original_energy_unit"]):+.6f}',f'[{float(r["CI95_low"]):+.6f}, {float(r["CI95_high"]):+.6f}]'] for r in rows if r['decomposition']==kind and r['bin'] in top]),'',f'![{kind}]({kind}-contributions.png)','']
  lines[2]='这份占据态一阶拆解的主要位置/轨道箱分别是 '+', '.join(rank['position'][:3])+' / '+', '.join(rank['orbital'][:3])+'；自旋相关与无关的大小见下表，不能据此硬归因精确价带J。'
- comparisons=[]
+ lines += ['自旋相关三项合计（与h0无关项对比，不重复加入闭合）：','',table(['模型','自旋相关J贡献','95%区间'],[[r['model'].replace('NiBr2-',''),f'{float(r["J13_first_order_contribution_original_energy_unit"]):+.6f}',f'[{float(r["CI95_low"]):+.6f}, {float(r["CI95_high"]):+.6f}]'] for r in rows if r['decomposition']=='spin_summary']),''];comparisons=[]
  for kind,labs in rank.items():
   for label in labs:
    rr={r['model']:r for r in rows if r['decomposition']==kind and r['bin']==label}
