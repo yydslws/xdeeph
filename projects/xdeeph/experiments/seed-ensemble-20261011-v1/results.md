@@ -8,7 +8,19 @@ pilot-submission.json：{"job_id": "18760", "dependency": null, "command": ["sba
 
 pilot-gate-submission.json：{"job_id": "18761", "dependency": "afterok:18760", "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a10g1", "--nodes=1", "--cpus-per-task=4", "--mem=32G", "--time=00:15:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-pilot-gate", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "--dependency=afterok:18760", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/finalize-pilot.sh"]}
 
+pilot-status-submission.json：{"job_id": "18769", "dependency": "afterany:18760", "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a10g1", "--nodes=1", "--cpus-per-task=4", "--mem=32G", "--time=00:30:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-pilot-status", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "--dependency=afterany:18760", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/report.sh"]}
+
+pilot-estimate.json：/share持久占用估算 0.001415 GiB，20 GiB门槛通过；未使用超额确认。
+
+NiBr2-G96-short pilot：{"done": true, "all_fields_equal": true, "comparisons": 972, "max_linearity_abs_error": 2.7851862085908046e-14}
+
+仅单结构pilot（不是20结构全量）：{"scope": "PILOT one structure111, NOT full20", "values": {"42": {"residual": 0.00013651185632149757, "residual_norm": 0.0004609075829376663, "response_norm": 3.3763190638331895}, "43": {"residual": 0.00012554185014639066, "residual_norm": 0.00042391100873738144, "response_norm": 3.376650959364917}, "44": {"residual": 0.00012194681142657493, "residual_norm": 0.00041172400823921056, "response_norm": 3.3762589068348974}, "ensemble": {"residual": 8.142712400766047e-05, "residual_norm": 0.0002749257661588268, "response_norm": 3.3763413544224123}}, "ratios": {"residual": 0.6368824972165221, "residual_norm": 0.6368696169025613, "response_norm": 0.9999797759963341}}
+
+NiBr2-G96-short 的平均H物理量待补，不能先宣称J不变。
+
 NiBr2-G96-short：待补，全量完成 0/20；训练依赖 None
+
+NiBr2-G96-long 的平均H物理量待补，不能先宣称J不变。
 
 NiBr2-G96-long：待补，全量完成 0/20；训练依赖 None
 
