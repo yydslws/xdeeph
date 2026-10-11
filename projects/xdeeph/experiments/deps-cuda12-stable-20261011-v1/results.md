@@ -110,3 +110,5 @@ xlafix 修的是 cuBLASLt plan 缓存中的算法列表被缩短，引发 `Algor
 执行状态：{"done": false, "error": "RuntimeError('old-validation-NiBr2-G96-long: inference failed, see /share/lws/projects/xdeeph/experiments/deps-cuda12-stable-20261011-v1/logs/old-validation-NiBr2-G96-long')", "finished": 1791732465.4227498}
 
 保护清单 437 个文件；结束 hash 核验：True。HANDOFF 未更新；原始 Hamiltonian 不保存在 /share。
+
+补跑说明（2026-10-12）：首轮在 NiBr2 validation 的图文件名校验处停止，尚未开始该模型推理。输入图保留了 HS 标签，但合并文件名误写为 HwithM，原配置要求 HSwithM；现在只修正 GPU 节点本地软链接名称，不修改输入图、旧配置或 checkpoint。作业 18924 仅补跑两个 NiBr2 的新旧 bs=1 对照与 wide DTR，以及三个 CrI3 bs=4 模型的 test 复测；已完成的 T1/T2、超胞、CrI3 对照不重跑。

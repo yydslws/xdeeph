@@ -38,7 +38,12 @@ def inference(name,config,graph,py=NEW,bs=None,source=None,expected=None,profile
  text=(runtime/'train.toml').read_text()
  if 'NiBr2' in str(model) and 'vr_focus_size' not in tomllib.loads(text).get('model',{}).get('advanced',{}):
   (runtime/'train.toml').write_text(text.replace('[model.advanced]\n','[model.advanced]\nvr_focus_size = 256\n',1))
- inp=d/'inputs';(inp/'graph').mkdir(parents=True);(inp/'graph'/graph.name).symlink_to(graph)
+ inp=d/'inputs';(inp/'graph').mkdir(parents=True)
+ dataset=graph.name.split('.infer-')[0]
+ # The merged NiBr2 graph retains HS labels, but its generated name says HwithM.
+ # Match the original config's graph type using a node-local link only.
+ graph_name=f"{dataset}.infer-{cfg['data']['graph']['graph_type']}.{cfg['data']['graph']['storage_type']}.npz"
+ (inp/'graph'/graph_name).symlink_to(graph)
  cfg['model']['model_dir']=str(runtime);cfg['data'].update(inputs_dir=str(inp),outputs_dir=str(d/'outputs'));cfg['data']['graph']['dataset_name']=graph.name.split('.infer-')[0]
  if bs is not None:cfg['data']['dataloader']['batch_size']=bs
  (d/'config.toml').write_text(tomli_w.dumps(cfg));shutil.copy2(d/'config.toml',log/'config.toml')
@@ -105,8 +110,11 @@ def supercell():
  sc=old/'T8/2x1x1';g=next((sc/'inputs/graph').glob('*.npz'));cfg=tomllib.loads((sc/'config.toml').read_text());d,files=inference('supercell-2x1x1',cfg,g);rr,_,sp,sm=values(g,files);refs=np.load(sc/'primitive-edge-map.npy');u=np.concatenate([p[0][i][m[0][i]] for i in refs]);v=np.concatenate([a[b] for a,b in zip(sp[0],sm[0])]);rows=[dict(model='A',cell='2x1x1',relative_prediction_difference=rel(v,u),old_relative_prediction_difference=0.026453591373843777,DFT_MAE=rr[0]['mae'])];write('supercell.csv',rows);cleanup(d);return rows
 
 def bs1():
- rows=[];dtr=[]
+ resume='--resume-missing' in sys.argv
+ rows=list(csv.DictReader((B/'bs1-consistency.csv').open())) if resume and (B/'bs1-consistency.csv').exists() else []
+ dtr=list(csv.DictReader((B/'bs1-wide-dtr.csv').open())) if resume and (B/'bs1-wide-dtr.csv').exists() else []
  for x in plan['bs1']:
+  if resume and any(r['model']==x['id'] for r in dtr):continue
   cfg=tomllib.loads(Path(x['config']).read_text());cfg['model'].update(model_dir=x['model'],load_model_epoch=x['epoch'],load_model_type='best');cfg['system']['float_type']='fp64';g=Path(x['graph'])
   left,lf=inference('old-validation-'+x['id'],cfg,g,py=OLD);lr,lv,_,_=values(g,lf)
   right,rf=inference('stable-validation-'+x['id'],cfg,g);rr,rv,_,_=values(g,rf)
