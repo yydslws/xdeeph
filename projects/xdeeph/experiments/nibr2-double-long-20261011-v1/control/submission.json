@@ -1,0 +1,174 @@
+{
+  "timestamp": "2026-10-12T03:31:11.893917+08:00",
+  "jobs": [
+    {
+      "role": "train",
+      "job_id": "19000",
+      "dependency": null,
+      "array": null,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-train",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/train-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/train-%A-%a.err",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/train.sh"
+      ],
+      "test_only": {
+        "stdout": "",
+        "stderr": "sbatch: Job 18999 to start at 2026-10-12T04:35:11 using 4 processors on nodes qdd10nb24a02g1 in partition gpu\n"
+      },
+      "requested_node": "qdd10nb24a02g1"
+    },
+    {
+      "role": "plan",
+      "job_id": "19002",
+      "dependency": "afterok:19000",
+      "array": null,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-plan",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/plan-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/plan-%A-%a.err",
+        "--dependency=afterok:19000",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/plan.sh"
+      ],
+      "test_only": {
+        "stdout": "",
+        "stderr": "sbatch: Job 19001 to start at 2026-10-12T07:04:11 using 4 processors on nodes qdd10nb24a10g1 in partition gpu\n"
+      },
+      "requested_node": "qdd10nb24a10g1"
+    },
+    {
+      "role": "eval-qdd10nb24a02g1",
+      "job_id": "19004",
+      "dependency": "afterok:19000:19002",
+      "array": "0-335:5%2",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-eval-qdd10nb24a02g1",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a02g1-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a02g1-%A-%a.err",
+        "--nodelist=qdd10nb24a02g1",
+        "--dependency=afterok:19000:19002",
+        "--array=0-335:5%2",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ],
+      "test_only": {
+        "stdout": "",
+        "stderr": "sbatch: Job 19003 to start at 2026-10-12T04:39:12 using 4 processors on nodes qdd10nb24a02g1 in partition gpu\n"
+      },
+      "requested_node": "qdd10nb24a02g1"
+    },
+    {
+      "role": "eval-qdd10nb24a03g1",
+      "job_id": "19006",
+      "dependency": "afterok:19000:19002",
+      "array": "1-335:5%2",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-eval-qdd10nb24a03g1",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a03g1-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a03g1-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "--dependency=afterok:19000:19002",
+        "--array=1-335:5%2",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ],
+      "test_only": {
+        "stdout": "",
+        "stderr": "sbatch: Job 19005 to start at 2026-10-12T04:42:12 using 4 processors on nodes qdd10nb24a03g1 in partition gpu\n"
+      },
+      "requested_node": "qdd10nb24a03g1"
+    },
+    {
+      "role": "eval-qdd10nb24a04g1",
+      "job_id": "19008",
+      "dependency": "afterok:19000:19002",
+      "array": "2-335:5%2",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-eval-qdd10nb24a04g1",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a04g1-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a04g1-%A-%a.err",
+        "--nodelist=qdd10nb24a04g1",
+        "--dependency=afterok:19000:19002",
+        "--array=2-335:5%2",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ],
+      "test_only": {
+        "stdout": "",
+        "stderr": "sbatch: Job 19007 to start at 2026-10-12T04:46:12 using 4 processors on nodes qdd10nb24a04g1 in partition gpu\n"
+      },
+      "requested_node": "qdd10nb24a04g1"
+    },
+    {
+      "role": "eval-qdd10nb24a09g1",
+      "job_id": "19010",
+      "dependency": "afterok:19000:19002",
+      "array": "3-335:5%2",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-eval-qdd10nb24a09g1",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a09g1-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a09g1-%A-%a.err",
+        "--nodelist=qdd10nb24a09g1",
+        "--dependency=afterok:19000:19002",
+        "--array=3-335:5%2",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ],
+      "test_only": {
+        "stdout": "",
+        "stderr": "sbatch: Job 19009 to start at 2026-10-12T04:49:12 using 4 processors on nodes qdd10nb24a09g1 in partition gpu\n"
+      },
+      "requested_node": "qdd10nb24a09g1"
+    },
+    {
+      "role": "eval-qdd10nb24a10g1",
+      "job_id": "19012",
+      "dependency": "afterok:19000:19002",
+      "array": "4-335:5%1",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-eval-qdd10nb24a10g1",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a10g1-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/eval-qdd10nb24a10g1-%A-%a.err",
+        "--nodelist=qdd10nb24a10g1",
+        "--dependency=afterok:19000:19002",
+        "--array=4-335:5%1",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ],
+      "test_only": {
+        "stdout": "",
+        "stderr": "sbatch: Job 19011 to start at 2026-10-12T04:53:12 using 4 processors on nodes qdd10nb24a10g1 in partition gpu\n"
+      },
+      "requested_node": "qdd10nb24a10g1"
+    },
+    {
+      "role": "summary",
+      "job_id": "19014",
+      "dependency": "afterok:19004:19006:19008:19010:19012",
+      "array": null,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-summary",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/summary-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/summary-%A-%a.err",
+        "--dependency=afterok:19004:19006:19008:19010:19012",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/summary.sh"
+      ],
+      "test_only": {
+        "stdout": "",
+        "stderr": "sbatch: Job 19013 to start at 2026-10-12T04:57:12 using 4 processors on nodes qdd10nb24a10g1 in partition gpu\n"
+      },
+      "requested_node": "qdd10nb24a10g1"
+    }
+  ]
+}

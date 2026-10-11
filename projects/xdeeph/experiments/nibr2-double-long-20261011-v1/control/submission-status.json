@@ -1,0 +1,36 @@
+{
+  "squeue": {
+    "command": [
+      "squeue",
+      "-j",
+      "19000,19002,19004,19006,19008,19010,19012,19014",
+      "-o",
+      "%.24i %.12T %.40R %.180E"
+    ],
+    "returncode": 0,
+    "stdout": "                   JOBID        STATE                         NODELIST(REASON)                                                                                                                                                                           DEPENDENCY\n                   19014      PENDING                             (Dependency)                                     afterok:19004_*(unfulfilled),afterok:19006_*(unfulfilled),afterok:19008_*(unfulfilled),afterok:19010_*(unfulfilled),afterok:19012_*(unfulfilled)\n       19012_[4-334:5%1]      PENDING                             (Dependency)                                                                                                                                afterok:19000(unfulfilled),afterok:19002(unfulfilled)\n       19010_[3-333:5%2]      PENDING                             (Dependency)                                                                                                                                afterok:19000(unfulfilled),afterok:19002(unfulfilled)\n       19008_[2-332:5%2]      PENDING                             (Dependency)                                                                                                                                afterok:19000(unfulfilled),afterok:19002(unfulfilled)\n       19006_[1-331:5%2]      PENDING                             (Dependency)                                                                                                                                afterok:19000(unfulfilled),afterok:19002(unfulfilled)\n       19004_[0-335:5%2]      PENDING                             (Dependency)                                                                                                                                afterok:19000(unfulfilled),afterok:19002(unfulfilled)\n                   19002      PENDING                             (Dependency)                                                                                                                                                           afterok:19000(unfulfilled)\n                   19000      RUNNING                           qdd10nb24a02g1                                                                                                                                                                               (null)\n",
+    "stderr": ""
+  },
+  "training": {
+    "command": [
+      "scontrol",
+      "show",
+      "job",
+      "19000"
+    ],
+    "returncode": 0,
+    "stdout": "JobId=19000 JobName=nibr2-double-train\n   UserId=lws(1003) GroupId=lws(1004) MCS_label=N/A\n   Priority=1 Nice=0 Account=deeph QOS=normal WCKey=*\n   JobState=RUNNING Reason=None Dependency=(null)\n   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0\n   RunTime=00:01:06 TimeLimit=7-00:00:00 TimeMin=N/A\n   SubmitTime=2026-10-12T03:31:11 EligibleTime=2026-10-12T03:31:11\n   AccrueTime=2026-10-12T03:31:11\n   StartTime=2026-10-12T03:31:11 EndTime=2026-10-19T03:31:11 Deadline=N/A\n   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-12T03:31:11 Scheduler=Main\n   Partition=gpu AllocNode:Sid=qdd10nbj06c04:2371764\n   ReqNodeList=qdd10nb24a02g1 ExcNodeList=(null)\n   NodeList=qdd10nb24a02g1\n   BatchHost=qdd10nb24a02g1\n   NumNodes=1 NumCPUs=4 NumTasks=1 CPUs/Task=4 ReqB:S:C:T=0:0:*:*\n   ReqTRES=cpu=4,mem=64G,node=1,billing=4,gres/gpu=1\n   AllocTRES=cpu=4,mem=64G,node=1,billing=4,gres/gpu=1\n   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*\n   MinCPUsNode=5 MinMemoryNode=64G MinTmpDiskNode=0\n   Features=(null) DelayBoot=00:00:00\n   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)\n   Command=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/train.sh\n   WorkDir=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/training\n   StdErr=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/train-19000-4294967294.err\n   StdIn=/dev/null\n   StdOut=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/train-19000-4294967294.out\n   Power=\n   TresPerNode=gres/gpu:1\n   TresPerTask=cpu:4\n   \n\n",
+    "stderr": ""
+  },
+  "summary": {
+    "command": [
+      "scontrol",
+      "show",
+      "job",
+      "19014"
+    ],
+    "returncode": 0,
+    "stdout": "JobId=19014 JobName=nibr2-double-summary\n   UserId=lws(1003) GroupId=lws(1004) MCS_label=N/A\n   Priority=1 Nice=0 Account=deeph QOS=normal WCKey=*\n   JobState=PENDING Reason=Dependency Dependency=afterok:19004_*(unfulfilled),afterok:19006_*(unfulfilled),afterok:19008_*(unfulfilled),afterok:19010_*(unfulfilled),afterok:19012_*(unfulfilled)\n   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0\n   RunTime=00:00:00 TimeLimit=04:00:00 TimeMin=N/A\n   SubmitTime=2026-10-12T03:31:12 EligibleTime=Unknown\n   AccrueTime=Unknown\n   StartTime=Unknown EndTime=Unknown Deadline=N/A\n   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-12T03:31:12 Scheduler=Main\n   Partition=gpu AllocNode:Sid=qdd10nbj06c04:2371764\n   ReqNodeList=qdd10nb24a10g1 ExcNodeList=(null)\n   NodeList=\n   NumNodes=1-1 NumCPUs=4 NumTasks=1 CPUs/Task=4 ReqB:S:C:T=0:0:*:*\n   ReqTRES=cpu=4,mem=32G,node=1,billing=4\n   AllocTRES=(null)\n   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*\n   MinCPUsNode=4 MinMemoryNode=32G MinTmpDiskNode=0\n   Features=(null) DelayBoot=00:00:00\n   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)\n   Command=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/summary.sh\n   WorkDir=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control\n   StdErr=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/summary-19014-4294967294.err\n   StdIn=/dev/null\n   StdOut=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/summary-19014-4294967294.out\n   Power=\n   TresPerTask=cpu:4\n   \n\n",
+    "stderr": ""
+  }
+}
