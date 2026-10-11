@@ -1,0 +1,20 @@
+{
+  "job_id": "18859",
+  "dependency": "afterany:18851:18852:18853:18854:18855:18856:18857:18858",
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--partition=gpu",
+    "--nodelist=qdd10nb24a10g1",
+    "--nodes=1",
+    "--cpus-per-task=4",
+    "--mem=32G",
+    "--time=00:30:00",
+    "--chdir=/share/lws/projects/xdeeph",
+    "--job-name=ensemble-report",
+    "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out",
+    "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err",
+    "--dependency=afterany:18851:18852:18853:18854:18855:18856:18857:18858",
+    "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/report.sh"
+  ]
+}
