@@ -48,10 +48,24 @@ def full():
  for i in [0,1]:
   name=f'mechanism-{i}-tasks.json';save(C/name,[dict(id=co[i]['id'],combo=i,mode='mechanism',sid='all300')])
   rec=sbatch(C/'run.sh',[name],dep='afterany:'+previous,name='ensemble-ni-physics',hours='08:00:00');records.append(dict(rec,group='mechanism',combo=co[i]['id']));previous=rec['job_id']
- desc=subprocess.check_output(['scontrol','show','job','18235'],text=True);(C/'dependency-18235.txt').write_text(desc)
- assert 'DependencyNeverSatisfied' not in desc and 'bsfresh-CrI3-B16-long-seed44' in desc
+ probe=subprocess.run(['scontrol','show','job','18235'],text=True,capture_output=True);desc=probe.stdout+probe.stderr;(C/'dependency-18235.txt').write_text(desc)
+ start=(C/'dependency-18235-start.txt').read_text();assert 'bsfresh-CrI3-B16-long-seed44' in start and 'DependencyNeverSatisfied' not in start
  dependency='afterany:'+previous
- if 'JobState=COMPLETED' not in desc:dependency+=',afterok:18235'
+ if probe.returncode==0 and 'JobState=COMPLETED' not in desc:
+  assert 'bsfresh-CrI3-B16-long-seed44' in desc and 'DependencyNeverSatisfied' not in desc
+  assert any('JobState='+state in desc for state in ['RUNNING','PENDING','COMPLETING'])
+  dependency+=',afterok:18235'
+ else:
+  # Completed job IDs can age out of scontrol while the pilots run. Verify all
+  # finalizer receipts and final epochs instead of attaching an invalid old ID.
+  training=e.js(R/'control/basis-seeds-followup-20261010-v1/seed-fresh-20261011/effective-training-submission.json')
+  for co_pending in co:
+   if not co_pending['training_dependency']:continue
+   for model in co_pending['models']:
+    if 'training_directory' not in model:continue
+    td=Path(model['training_directory']);receipt=e.js(td/'completion.json');assert receipt['done']
+    source,epoch=e.resolve(model);record=next(q for q in training if q['name']==model['id']);log=(source.parent/'deepx.log').read_text();assert f"Epoch {record['expected_final_epoch']} |" in log and 'Use-Best-Epoch' in log
+  save(C/'training-completion-verified.json',dict(done=True,original_training_job='18235',aged_out=probe.returncode!=0,source='current fresh training plan + completion receipts + final epoch logs'))
  pending=[t for t in tasks if t['mode']=='wide' and t['dependency']=='18235'];save(C/'dependent-wide-tasks.json',pending)
  rec=sbatch(C/'run.sh',['dependent-wide-tasks.json'],dep=dependency,array=f'0-{len(pending)-1}%1',name='ensemble-dependent',hours='02:00:00');records.append(dict(rec,group='dependent',tasks=len(pending),training_dependency='18235'))
  save(C/'full-submission.json',records);print('FULL_SUBMITTED',json.dumps(records),flush=True)

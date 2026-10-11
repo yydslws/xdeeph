@@ -45,6 +45,7 @@ text='\n'.join([bs,agreement,usage,xla])+'\n\n'
 text+='Python 3.12.12；deepx-pack 1.3.2 来自原来的同一只 wheel，SHA256 e04065580c50897500c4a7fe1897641326f2cfdf0ae725e7ba83499f5a53eed1。无依赖冲突，不改旧环境，不训练。\n\n'
 if (B/'env-diff.csv').exists():
  changed=[r for r in rows('env-diff.csv') if r['changed']=='True'];text+='两个环境变化的包（完整逐包对照见 env-diff.csv）：\n\n'+table(changed,['package','old_version','new_version'])+'\n\n'
+text+='缓存单独限额 8 GiB。额外的 filelock 4.1.0 只装在本实验 cache-helper 目录，为新进程提供缓存锁；三个环境的安装目录都未因此改动。首次冒烟进程启动时没有这个辅助包，因此该进程跳过持久缓存，数值计算照常完成。\n\n'
 text+='判读标准在推理前写入 protocol.json：两模型 T1 的 n≥2 和 T2 伴随影响都 ≤1e-10 才支持依赖原因；仍是 1e-2 量级则不支持；中间数值如实报告。推理是否 bs 无关与旧 bs=4 模型能否使用分开判断。\n\n'
 if t1:text+='T1，H(n) 相对 H(1) 的差异：\n\n'+table(t1,['model','n','old_relative_difference','new_relative_difference','old_DFT_MAE','new_DFT_MAE'])+'\n\n'
 if t2:text+='T2，伴随结构和顺序：\n\n'+table(t2,['model','combination','relative_to_single','relative_to_duplicate','relative_to_pair32'])+'\n\n'

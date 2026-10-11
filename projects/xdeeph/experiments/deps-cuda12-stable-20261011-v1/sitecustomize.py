@@ -1,5 +1,6 @@
-import os
+import os,sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent/'cache-helper'))
 if os.environ.get('JAX_COMPILATION_CACHE_DIR'):
  import jax
  from jax._src import compilation_cache as cc

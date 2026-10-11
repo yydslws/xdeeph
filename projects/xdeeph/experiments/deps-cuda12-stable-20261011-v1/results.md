@@ -51,4 +51,6 @@ Python 3.12.12；deepx-pack 1.3.2 来自原来的同一只 wheel，SHA256 e04065
 
 xlafix 修的是 cuBLASLt plan 缓存中的算法列表被缩短，引发 `Algorithm index is out of range: 2 >= 1`。补丁统一请求完整算法列表并修正缓存失效条件。历史 flags 为 `--xla_gpu_enable_command_buffer= --xla_gpu_enable_cublaslt=false`；T1/T2 等对照保留这些设置，另做不带 flags 的冒烟。无训练测试，不能保证所有训练场景。
 
+带历史 flags 的 GPU fp64 冒烟：True，设备 ['cuda:0']。
+
 保护清单 409 个文件；结束 hash 核验：待完成。HANDOFF 未更新；原始 Hamiltonian 不保存在 /share。
