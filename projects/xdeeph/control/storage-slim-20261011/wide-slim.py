@@ -14,7 +14,9 @@ def resolve(protocol,material,index):
   out=R/'results/summaries/se-taylor-wide-v1';entry=read(out/'tasks.json')[index];m=next(m for m in read(out/'models-plan.json') if m['id']==entry['model']);source=Path(m['model']);epoch=m['epoch'];mode='best'
  elif protocol=='basis':
   out=R/'results/summaries/basis-seeds-followup-20261010-v1';entry=read(out/material/'tasks.json')[index];plan=Path(os.environ.get('BASIS_MODELS_PLAN',out/'models-plan.json'));m=next(m for m in read(plan) if m['id']==entry['model'])
-  source=Path(m['source_model']) if 'source_model' in m else Path(read(Path(m['training_directory'])/'completion.json')['output'])/'model'
+  if 'source_model' in m:source=Path(m['source_model'])
+  else:
+   completed=read(Path(m['training_directory'])/'completion.json');assert completed['done'];source=Path(completed['output'])/'model'
   mode=m['kind'];epoch=m['epoch'];epoch=epoch if epoch is not None else int(next((source/f'params/{mode}.pytree').glob('epoch_*')).name[6:])
  elif protocol=='seed':
   out=R/'results/CrI3/dtr-seed-variance-20261010-v1/wide-pilot';entry=read(out/'job-plan.json')[index];cfg=tomllib.loads(Path(entry['config']).read_text());source=Path(cfg['model']['model_dir']);epoch=cfg['model']['load_model_epoch'];mode=cfg['model']['load_model_type'];entry['model']=f'CrI3-G160-short-seed{entry["seed"]}'

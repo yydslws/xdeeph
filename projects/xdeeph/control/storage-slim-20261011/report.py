@@ -14,12 +14,12 @@ wide_est=[]
 for mat,(raw,compact) in raws.items():wide_est.append([mat+'，20 结构/模型',f'{raw*20/2**30:.2f}',f'{(compact*20+raw)/2**30:.2f}',f'{1-(compact*20+raw)/(raw*20):.1%}'])
 growth=read(B/'growth-since-cleanup.json');can=read(B/'cleanup-candidates-summary.json');compact=read(B/'compact-validation.json');locality=read(B/'compact-locality-restored.json')
 complete=read(B/'pilot-complete.json') if (B/'pilot-complete.json').exists() else None
-comparison='三项 pilot 尚未全部完成，不能宣称已验收。' if not complete else f"三项 pilot 完成，{complete['comparisons']} 项比较最大差异 {complete['max_difference']:.3g}，逐位相同={complete['all_bitwise']}。"
+comparison='三项 pilot 数值对照已通过；checkpoint 精简归档/清理仍在进行，不能宣称生命周期全部验收。' if not complete and (B/'point-statistics-early-check.json').exists() else '三项 pilot 尚未全部完成，不能宣称已验收。' if not complete else f"三项 pilot 完成，{complete['comparisons']} 项比较最大差异 {complete['max_difference']:.3g}，逐位相同={complete['all_bitwise']}。"
 report=f"""盘点能归因的昨天清理后新增文件约 {growth['total_allocated_GiB']:.1f} GiB：最大的是 bs=1 重测约 37.1 GiB，其次是 CrI3 续训/fresh seed 等 checkpoint 约 34.8 GiB；这些解释不了 /share 约 205.6 GiB 的净下降，仍有约 123 GiB 未归因，不能硬说全部是本项目。wide followup 和 mechanism 已在 /tmp 统计完删除，旧 seed wide 和历史 CLI 不删；checkpoint-learning 源码不删，但当前 Cr point 已只保留审计样本，没有疑点描述中的全量 HDF5 堆积。新 wide 流程每模型 20 结构约留 CrI3 40.6 GiB、NiBr2 44.9 GiB（精简版加一份完整审计），原先保留全部原始输出分别约 75.4、85.0 GiB；已经边算边删的流程会因为新增精简版增加持久占用。精简版重算 DTR 和局域性分层 R² 均逐位相同；{comparison}
 
 ## 盘点：实际占用与最近新增要分开
 
-开始 df：/share 387 GiB 可用，98%；inode 使用 30%。昨天记录可用 592.17 GiB，约下降 205.6 GiB。GB/GiB 不混算。
+开始 df：/share 387 GiB 可用，98%；inode 使用 30%。结束 df 见 df-end.txt（本任务保留的审计/精简文件也增加持久占用）。昨天记录可用 592.17 GiB，约下降 205.6 GiB。GB/GiB 不混算。
 
 {table(['昨天清理后改变的目录','当前这些文件 GiB','主要内容'],[[k.replace(str(R)+'/',''),f"{v['allocated']/2**30:.2f}",'checkpoint，必须保留' if 'seed-' in k or k.endswith('/training') else '见清单；不删'] for k,v in sorted(growth['groups'].items(),key=lambda x:-x[1]['allocated'])[:9]])}
 时间分界为昨日清理汇总的 2026-10-10 15:15:03（北京时间）。find -newermt 看最近 48 小时，另用 -newerct 捕捉 copy2 保留旧 mtime 的副本；这只能给改变文件的当前大小，不能把被覆盖文件的整份大小都当净增量。最近 48 小时 results 的原始 HDF5 有约 511 GiB，但大量在清理完成前就已存在，因此不能用它解释一天的增量。目录出生时间在 JuiceFS 上不可用。du 实际分配块以硬链接只计一次；文件数和时间分类另由 find 得到，Top30 的父子目录不叠加。
@@ -35,12 +35,12 @@ report=f"""盘点能归因的昨天清理后新增文件约 {growth['total_alloc
 
 scripts-audit.csv 保存指定八个入口及关联脚本的行号证据，扩展扫描包含 experiments 的推理脚本。指定入口已逐个读源码；扩展历史分支的自动筛查不是每分支都已实跑。旧任务仍读取旧脚本和计划，任何原脚本没有覆盖。
 
-{table(['旧入口','新入口','变化'],[['se-taylor-wide task、basis wide、seed wide','wide-slim.py','保持原方向与拟合；增加 compact/回执/失败保留；runtime-model 只在 scratch'],['checkpoint-learning task + sbatch','checkpoint-task-slim.py、checkpoint-point-slim.sh','Cr DTR+MAE 立即统计；Ni spectrum_one+aggregate 的完整统计先做完再删'],['basis mechanism','mechanism-slim.py','保持本征谱/Huber attribution；公共生命周期与 compact'],['basis_size_infer / capacity / a3','对应 *-slim.py，共用 formal-infer-slim.py','必须提供正式 combined manifest，不能裸推理后无统计删文件']])}
+{table(['旧入口','新入口','变化'],[['se-taylor-wide task、basis wide、seed wide','wide-slim.py','保持原方向与拟合；增加 compact/回执/失败保留；runtime-model 只在 scratch'],['checkpoint-learning task + sbatch','checkpoint-task-slim.py、checkpoint-point-slim.sh','Cr DTR+MAE 立即统计；Ni spectrum_one+aggregate 的完整统计先做完再删'],['basis mechanism','mechanism-slim.py','保持本征谱/Huber attribution；公共生命周期与 compact'],['basis_size_infer / capacity / a3','对应 *-slim.py，共用 formal-infer-slim.py','必须提供正式 combined manifest，不能裸推理后无统计删文件'],['bs1-test-remeasure','bs1-remeasure-slim.py','保留原 fp32/bs/尾批/ordered sampler/MAE；新任务生命周期与精简归档']])}
 公共模块 storage_slim.py：新分配唯一 scratch，记录 ownership token；设置 TMPDIR、pycache、原始 HDF5、新输入图在 scratch；只复制指定 epoch 至 scratch（原 checkpoint SHA256 验证不变），已有输入图用符号链接；共享 cache 上限 8 GiB，不逐任务 copytree。成功后验证统计文件、complex128 精简文件与 hash，再保存完整回执，rmtree 只针对 ownership 对应的本任务目录，绝不跟随目录链接。失败持久复制到本目录 failed/ 并保留本地原件；SIGTERM/SIGINT 尝试走保留路径，SIGKILL/节点故障无法保证拷出，需要作业启动前回收失败 scratch 的人工流程。
 
 为优先遵守“新文件只写本目录”，失败/fallback 使用本目录 failed/ 和 scratch/，没有在项目 tmp/storage-slim-20261011 新建文件。站点 sbatch 强制将调度 stdout/stderr 放 /share/lws/slurm；应用日志显式重定向回本目录，站点生成的日志原样保留。
 
-只改造未来入口，不自动生成/提交全量计划，不修改旧 sbatch。Ni checkpoint、mechanism 和历史 formal CLI 新入口已解析语法且沿用原统计源码，但本次数值 pilot 只覆盖两种 wide 和 Cr checkpoint，不能宣称那些完整分支已经验证。新增 bs1-remeasure-slim.py 为这个大户保留原 fp32/complex64、批次顺序/尾批及原 MAE 定义；原 complex64 无损提升成 complex128 保存，不能凭空恢复 fp64 预测精度。该分支尚未做重推理 pilot；本次原任务和原结果不改。
+只改造未来入口，不自动生成/提交全量计划，不修改旧 sbatch。Ni checkpoint、mechanism 和历史 formal CLI 新入口已解析语法且沿用原统计源码。另用原有 400 结构谱验证 Ni 单点聚合的 2,976 项统计，最大差异 1.67e-15，浮点内存布局/单列切片引入末位舍入，未改拟合定义；这不是 Ni 新推理 pilot。本次数值重推理 pilot 只覆盖两种 wide 和 Cr checkpoint，不能宣称其余完整分支已经验证。新增 bs1-remeasure-slim.py 为这个大户保留原 fp32/complex64、批次顺序/尾批及原 MAE 定义；原 complex64 无损提升成 complex128 保存，不能凭空恢复 fp64 预测精度。该分支尚未做重推理 pilot；本次原任务和原结果不改。
 
 ## /tmp、pilot 与数据保护
 
@@ -48,7 +48,7 @@ scripts-audit.csv 保存指定八个入口及关联脚本的行号证据，扩�
 
 {comparison}
 
-preservation-check.json 保存开始与结束 HANDOFF、pilot checkpoint 每个文件、输入图/manifest、旧 CSV 的 SHA256。compact-preservation.json 另保护审计输出与局域性旧数据。lifecycle-validation.json 验证外部链接目标不变、成功 scratch 删除、故意失败 scratch 和持久副本都保留。本次没有删任何已有文件；第一次精简验证的失败产物也全部保留。
+results.md 的结论以本次生成的回执为依据，未完成分支明示。checkpoint point 的旧 DTR-details.csv 使用原 score 的 .9e 格式，逐项相等只验证到旧 CSV 保存的精度；旧全量 HDF5 已不在，无法追溯被舍去的小数位。wide CSV 和 MAE 保留完整浮点表示。preservation-check.json 保存开始与结束 HANDOFF、pilot checkpoint 每个文件、输入图/manifest、旧 CSV 的 SHA256。compact-preservation.json 另保护审计输出与局域性旧数据。lifecycle-validation.json 验证外部链接目标不变、成功 scratch 删除、故意失败 scratch 和持久副本都保留。本次没有删任何已有文件；第一次精简验证的失败产物也全部保留。
 
 ## 精简矩阵元与未来盘占用
 

@@ -62,6 +62,11 @@ class Task:
    out=d/kind/f'{target_mode}.pytree'/p.name;shutil.copytree(p,out)
    originals += [f for f in p.rglob('*') if f.is_file()]
   self.hashes.update(protect(originals))
+  for original in originals:
+   relative=original.relative_to(source)
+   if len(relative.parts)>1 and relative.parts[0] in ['params','states']:
+    relative=Path(relative.parts[0],f'{target_mode}.pytree',*relative.parts[2:])
+   assert sha(d/relative)==self.hashes[str(original)],('model copy mismatch',str(original))
   text=(d/'train.toml').read_text()
   import tomllib
   if not preserve_train_config and ('NiBr2' in str(source) or ensure_vr_focus) and 'vr_focus_size' not in tomllib.loads(text).get('model',{}).get('advanced',{}):
@@ -83,6 +88,7 @@ class Task:
    if preserve_precision:env['JAX_ENABLE_X64']='1' if config['system']['float_type']=='fp64' else '0'
    subprocess.run(command,env=env,stdout=f,stderr=subprocess.STDOUT,check=True)
   runtime=json.loads((self.dest/'runtime.json').read_text());assert bool(runtime['jax_enable_x64'])==(config['system']['float_type']=='fp64') and all('cpu' in d.lower() for d in runtime['devices'])
+  runtime['controller_python']=platform.python_version();runtime['controller_numpy']=np.__version__;runtime['uname']=platform.platform();runtime['cache_max_size_requested']=CACHE_LIMIT
   self.receipt['runtime']=runtime
   paths=list((self.scratch/'outputs').rglob('*.h5'))
   self.receipt['raw']=[dict(path=str(p),state_id=p.parent.name,name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in paths]
@@ -146,7 +152,17 @@ class Task:
     if failed.exists():failed=failed.with_name(failed.name+'-'+self.token)
     try:
      # Copy to persistent storage and KEEP local original on failure; no failed raw deletion.
-     shutil.copytree(self.scratch,failed,symlinks=True);self.receipt['failed_copy']=str(failed)
+     shutil.copytree(self.scratch,failed,symlinks=True)
+     # Relink internal scratch links to the persisted counterpart, preserving external links.
+     for directory,ds,files in os.walk(failed,followlinks=False):
+      for n in ds+files:
+       q=Path(directory,n)
+       if q.is_symlink():
+        original=self.scratch/q.relative_to(failed);target=original.resolve()
+        if target.is_relative_to(self.scratch):
+         relocated=failed/target.relative_to(self.scratch)
+         replacement=q.with_name(q.name+'.relocated-link');replacement.symlink_to(relocated,target_is_directory=target.is_dir());replacement.replace(q)
+     self.receipt['failed_copy']=str(failed)
     except Exception as copy_error:self.receipt['failed_copy_error']=repr(copy_error)
    save(self.dest/'receipt.json',self.receipt)
   return False
