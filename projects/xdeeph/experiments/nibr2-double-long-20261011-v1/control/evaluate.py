@@ -58,7 +58,15 @@ def pilot(compare_only=False):
   for k,v in [('energies',pe),('first_order_components',parts),('shared_weights',weights)]:
    delta=float(np.max(np.abs(z[k]-v)));comp.append(dict(protocol='mechanism-array',row=0,field=k,old=0,new=delta,absolute_difference=delta));assert delta<=1e-8,(k,delta)
  hashes=[dict(path=str(prior/n),sha256=st.sha(prior/n)) for n in ['analysis-data.npz','first-order-training-energies.csv']]
- st.write(C/'pilot-comparison.csv',comp);st.save(C/'pilot-complete.json',dict(passed=True,comparisons=len(comp),max_difference=max(x['absolute_difference'] for x in comp),parameter_identity=hashes,wide_structure=T[0]['structure_id'],precision='CPU N3 fp64 bs1 float64 magnetic moments'))
+ itemrows=[]
+ with np.load(md/'per-structure.npz') as z:
+  for k,v in [('energies',pe),('first_order_components',parts),('shared_weights',weights)]:
+   vv=z[k]
+   for i,sid in enumerate(ids):
+    for j,(old,newval) in enumerate(zip(np.atleast_1d(v[i]),np.atleast_1d(vv[i]))):
+     itemrows.append(dict(structure_id=sid,field=k,component=j,old=float(old),new=float(newval),absolute_difference=abs(float(old)-float(newval))))
+ st.write(C/'pilot-mechanism-per-structure-comparison.csv',itemrows)
+ st.write(C/'pilot-comparison.csv',comp);st.save(C/'pilot-complete.json',dict(passed=True,comparisons=len(comp),max_difference=max(x['absolute_difference'] for x in comp),reference_sources=hashes,wide_structure=T[0]['structure_id'],precision='CPU N3 fp64 bs1 float64 magnetic moments'))
  print('PILOT PASS',flush=True)
 if __name__=='__main__':
  if sys.argv[1]=='pilot':pilot()
