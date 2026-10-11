@@ -22,7 +22,12 @@ def env(py,precision='fp64',flags=FLAGS):
  return e
 
 def inference(name,config,graph,py=NEW,bs=None,source=None,expected=None,profile=None,flags=FLAGS):
- d=S/name;d.mkdir();log=B/'logs'/name;log.mkdir(parents=True,exist_ok=False)
+ d=S/name;d.mkdir();log=B/'logs'/name
+ if log.exists():
+  i=2
+  while log.with_name(log.name+f'-attempt{i}').exists():i+=1
+  log=log.with_name(log.name+f'-attempt{i}')
+ log.mkdir(parents=True,exist_ok=False)
  cfg=copy.deepcopy(config);cfg['system']['device']='gpu*1'
  model=Path(cfg['model']['model_dir']);epoch=cfg['model']['load_model_epoch'];mode=cfg['model']['load_model_type'];runtime=d/'model';runtime.mkdir()
  for f in ['train.toml','variables.json']:shutil.copy2(model/f,runtime/f)
@@ -76,6 +81,7 @@ def t12():
   config=tomllib.loads((Path(j['directory'])/'config.toml').read_text());p=batch['profiles'][j['profile']];g=Path(p['graph'])
   d,files=inference('stable-'+j['name'],config,g)
   rr,v,_,_=values(g,files);stats[j['name']]=rr
+  stats[j['name']][0]['duplicate_max_relative_difference']=max(rel(u,v[0]) for u in v) if j['task']=='T1' else None
   idx=1 if 'reverse' in j['name'] else 0
   preds[j['name']]=v[idx];cleanup(d)
   print('DONE',j['name'],flush=True)
@@ -83,7 +89,7 @@ def t12():
   base=preds[model+'-n1']
   for n in [1,2,3,4,5,6,8]:
    name=f'{model}-n{n}';old=next(x for x in csv.DictReader((B.parent/'batch-dependence-20261010/T1.csv').open()) if x['model']==model and int(x['n'])==n)
-   rows.append(dict(model=model,n=n,new_relative_difference=rel(preds[name],base),old_relative_difference=float(old['relative_difference']),new_DFT_MAE=float(np.mean([x['mae'] for x in stats[name]])),old_DFT_MAE=float(old['DFT_MAE'])))
+   rows.append(dict(model=model,n=n,new_relative_difference=rel(preds[name],base),old_relative_difference=float(old['relative_difference']),new_duplicate_max_relative_difference=stats[name][0]['duplicate_max_relative_difference'],new_DFT_MAE=float(np.mean([x['mae'] for x in stats[name]])),old_DFT_MAE=float(old['DFT_MAE'])))
  write('T1.csv',rows)
  t2=[]
  for model in ['A','B']:
@@ -132,7 +138,7 @@ def bs4():
    rr,v,_,_=values(g,files);assert len(rr)==196
    write('test-'+model['name']+f'-bs{bs}-per-structure.csv',rr)
    old=next(x for x in csv.DictReader((B.parent/'bs1-test-remeasure-20261010/summary.csv').open()) if x['model']==model['name'] and x['material']=='CrI3')
-   rows.append(dict(model=model['name'],inference_bs=bs,structures=len(rr),precision=cfg['system']['float_type'],test_MAE_structure_mean=float(np.mean([x['mae'] for x in rr])),test_MAE_pooled=sum(x['mae']*x['elements'] for x in rr)/sum(x['elements'] for x in rr),old_summary=old));write('bs4-retest.csv',rows);cleanup(d)
+   rows.append(dict(model=model['name'],inference_bs=bs,structures=len(rr),precision=cfg['system']['float_type'],test_MAE_structure_mean=float(np.mean([x['mae'] for x in rr])),test_MAE_pooled=sum(x['mae']*x['elements'] for x in rr)/sum(x['elements'] for x in rr),old_test_MAE=float(old['bs1_structure_mean'] if bs==1 else old['train_bs_structure_mean'])));write('bs4-retest.csv',rows);cleanup(d)
  return rows
 
 if __name__=='__main__':

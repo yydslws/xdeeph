@@ -1,0 +1,15 @@
+{
+  "decision_fixed_before_inference": true,
+  "precision_T1_T2_supercell_bs1": "N3 fp64, JAX_ENABLE_X64=1, GPU inference, NumPy CPU statistics",
+  "dependency_cause_criterion": "For both A and B, all n>=2 relative differences and companion effects <=1e-10",
+  "model_cause_criterion": "Differences remain around 1e-2; intermediate values reported without forcing a binary conclusion",
+  "existing_bs1_agreement_target": "elementwise differences around 1e-12; report actual MAE and wide DTR shifts",
+  "test_bs4_precision": "Original fp32 for like-for-like comparison with bs1-test-remeasure; preserve sampler order, tail batch and MAE",
+  "training": false,
+  "old_models": "Read only, selected-epoch copies in node-local /tmp; NiBr2 uses retained formal runtime-models recorded in existing evaluations",
+  "gpu": "One GPU allocated by Slurm on qdd10nb24a04g1, partition gpu, account deeph, qos normal",
+  "raw_hamiltonian_storage": "Node-local ext4/xfs /tmp only; refuse shared-disk fallback; persist statistics only",
+  "cache_limit_per_environment_bytes": 8589934592,
+  "cache_policy": "Separate new-task stable and old cache directories; no existing cache is modified",
+  "xlafix_probe": "One fp64 forward with historical flags, then one with flags unset. No training; cannot establish all-training-workload absence of the original error"
+}

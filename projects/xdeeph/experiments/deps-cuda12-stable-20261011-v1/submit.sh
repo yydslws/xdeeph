@@ -15,4 +15,9 @@ B=/share/lws/projects/xdeeph/experiments/deps-cuda12-stable-20261011-v1
 export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=8
 export JAX_PLATFORMS=cpu JAX_ENABLE_X64=1
 if command -v module >/dev/null 2>&1; then module load cuda/12.9; fi
+set +e
 /share/lws/environments/deeph-xlafix/bin/python -B "$B/run.py" > "$B/execution.log" 2>&1
+code=$?
+/share/lws/environments/deeph-xlafix/bin/python -B "$B/preservation.py" end > "$B/preservation-end.log" 2>&1
+/share/lws/environments/deeph-xlafix/bin/python -B "$B/report.py" > "$B/report.log" 2>&1
+exit "$code"
