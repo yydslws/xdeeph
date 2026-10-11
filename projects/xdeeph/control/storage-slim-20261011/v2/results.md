@@ -59,3 +59,7 @@ HANDOFF 未更新，DeepH 未改，原脚本和旧计划未覆盖，没有删除
 preservation-check.json 的开始/结束 SHA256 全部相同：True，覆盖 HANDOFF、pilot checkpoint、输入图/manifest、上一轮 pilot 结果。所有 Python 语法和 sbatch shell 检查通过。数值重推理只覆盖请求的两个 wide 和 CrI3 checkpoint point；Ni checkpoint、mechanism、formal 和 bs1 分支只做适配检查，未宣称完整重推理验证。
 
 结束 df -h /share 为 370 GiB 可用、98%，见 df-end.txt。应用日志都写 v2；站点强制生成的 Slurm 调度日志在 /share/lws/slurm，未移动或删除。Slurm accounting 数据库不可连接，无法取得 sacct；squeue、回执和完成记录保存了实际执行证据。
+
+## 后续明确授权清理
+
+2026-10-11 用户另行明确授权删除最早 CrI3 wide 的 227 GiB 原始推理输出。已删除 11,700 份 HDF5，共 227.411 GiB；统计、输入、模型与日志保留。详情见 cleanup-early-cri-wide/results.md。这次授权只针对该旧批次，不扩大到其它 pilot/audit/failed/scratch。
