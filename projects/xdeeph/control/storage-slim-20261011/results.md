@@ -1,8 +1,8 @@
-盘点能归因的昨天清理后新增文件约 81.6 GiB：最大的是 bs=1 重测约 37.1 GiB，其次是 CrI3 续训/fresh seed 等 checkpoint 约 34.8 GiB；这些解释不了 /share 约 205.6 GiB 的净下降，仍有约 123 GiB 未归因，不能硬说全部是本项目。wide followup 和 mechanism 已在 /tmp 统计完删除，旧 seed wide 和历史 CLI 不删；checkpoint-learning 源码不删，但当前 Cr point 已只保留审计样本，没有疑点描述中的全量 HDF5 堆积。新 wide 流程每模型 20 结构约留 CrI3 40.6 GiB、NiBr2 44.9 GiB（精简版加一份完整审计），原先保留全部原始输出分别约 75.4、85.0 GiB；已经边算边删的流程会因为新增精简版增加持久占用。精简版重算 DTR 和局域性分层 R² 均逐位相同；三项 pilot 数值对照已通过；checkpoint 精简归档/清理仍在进行，不能宣称生命周期全部验收。
+盘点能归因的昨天清理后新增文件约 81.6 GiB：最大的是 bs=1 重测约 37.1 GiB，其次是 CrI3 续训/fresh seed 等 checkpoint 约 34.8 GiB；这些解释不了 /share 约 205.6 GiB 的净下降，仍有约 123 GiB 未归因，不能硬说全部是本项目。wide followup 和 mechanism 已在 /tmp 统计完删除，旧 seed wide 和历史 CLI 不删；checkpoint-learning 源码不删，但当前 Cr point 已只保留审计样本，没有疑点描述中的全量 HDF5 堆积。新 wide 流程每模型 20 结构约留 CrI3 40.6 GiB、NiBr2 44.9 GiB（精简版加一份完整审计），原先保留全部原始输出分别约 75.4、85.0 GiB；已经边算边删的流程会因为新增精简版增加持久占用。精简版重算 DTR 和局域性分层 R² 均逐位相同；三项 pilot 完成，924 项比较差异全部为 0；三个 scratch 均已删除。
 
 ## 盘点：实际占用与最近新增要分开
 
-开始 df：/share 387 GiB 可用，98%；inode 使用 30%。结束 df 见 df-end.txt（本任务保留的审计/精简文件也增加持久占用）。昨天记录可用 592.17 GiB，约下降 205.6 GiB。GB/GiB 不混算。
+开始 df：/share 387 GiB 可用，98%；inode 使用 30%。结束 df：374 GiB 可用，98%；inode 使用 30%，详见 df-end.txt。本任务新增精简版、完整审计输出和保留失败验证副本，也增加了持久占用。昨天记录可用 592.17 GiB，约下降 205.6 GiB。GB/GiB 不混算。
 
 | 昨天清理后改变的目录 | 当前这些文件 GiB | 主要内容 |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ scripts-audit.csv 保存指定八个入口及关联脚本的行号证据，扩�
 
 计算节点 qdd10nb24a10g1：/tmp 为 /dev/sda2 上的 ext4，探针可用 83.7 GiB；/share 为 JuiceFS，确为不同文件系统，不是网络 /tmp，也不是 tmpfs。pilot CPU 4 核、32 GiB 内存、没有申请 GPU。预测原始峰值 wide CrI3 3.77 GiB、NiBr2 4.25 GiB；另需输入图、模型、pycache 空间。代码为 wide 预留 12 GiB、checkpoint 16 GiB，加 2 GiB 余量；本地类型或容量不满足就 fallback。本次只核验这一个节点，未来任务逐节点再判断，不泛化到全部计算节点。
 
-三项 pilot 数值对照已通过；checkpoint 精简归档/清理仍在进行，不能宣称生命周期全部验收。
+三项 pilot 完成，924 项比较差异全部为 0；三个 scratch 均已删除。
 
 results.md 的结论以本次生成的回执为依据，未完成分支明示。checkpoint point 的旧 DTR-details.csv 使用原 score 的 .9e 格式，逐项相等只验证到旧 CSV 保存的精度；旧全量 HDF5 已不在，无法追溯被舍去的小数位。wide CSV 和 MAE 保留完整浮点表示。preservation-check.json 保存开始与结束 HANDOFF、pilot checkpoint 每个文件、输入图/manifest、旧 CSV 的 SHA256。compact-preservation.json 另保护审计输出与局域性旧数据。lifecycle-validation.json 验证外部链接目标不变、成功 scratch 删除、故意失败 scratch 和持久副本都保留。本次没有删任何已有文件；第一次精简验证的失败产物也全部保留。
 
@@ -108,3 +108,5 @@ T5 的证据要准确说：相对差约 2.96e-16–2.98e-16；最大绝对差约
 以上是候选当前占用，不能相加声称全部可以马上释放。原始输出必须先确认分析覆盖完整、导出精简版、按模型保留全部审计结构；目录仅有 summary 不够。运行/排队 basis runtime-model、cache、输入一律保留。checkpoint/训练状态/配置/split/日志/输入图/结果与文档全部未删除。本任务失败验证、旧失败的精简验证副本也保留；不会用“这是我生成的缓存”覆盖用户“本次不删已有文件”的要求。
 
 关键限制：未归因约 123 GiB；新增主户 bs1-test-remeasure 的 adapter 未做重推理 pilot；mechanism/Ni checkpoint/formal CLI 新分支未全量 pilot；shared cache 8 GiB 是 JAX 配置上限，未做每文件系统 quota；节点突死无法保证失败原件已经拷回。这些均不能标记成完成验收。
+
+最终核验：preservation-check.json 状态 final、all_unchanged=true。主要 pilot 保护文件 100 个，额外原审计/局域性输入 51 个，原脚本/活动 sbatch 29 个（清单有重叠，不能直接相加）；始末 SHA256 均相同。checkpoint point 原始输出 280 份，精简文件 196 个结构，5.410→2.814 GiB（52.01%），另完整审计 22 份保留。三项 CPU pilot 作业 18639 COMPLETED、ExitCode=0:0；文件系统探针 18637 同样成功，不占 GPU。

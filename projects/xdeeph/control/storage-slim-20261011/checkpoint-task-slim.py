@@ -24,7 +24,8 @@ def run(index,dest=None):
    with zipfile.ZipFile(p['graph']) as z:ids=list(map(str,old.read_npy(z,'__info__:all_structure_id.npy')))
    positions={s:i for i,s in enumerate(ids)}
    rec=m['combined_records'];sids=[s['structure_id'] for s in m['structures']]
-   for sid in sids:t.compact(p['graph'],rec,sid,idx,positions)
+   archive_records=rec+[dict(state_id=sid,source_id=sid,kind='validation') for sid in plan['Cr_validation']]
+   for sid in sids:t.compact(p['graph'],archive_records,sid,idx,positions)
    # Retain compact validation predictions too: manifest does not contain these states.
    for sid in plan['Cr_validation']:
     if sid not in sids:t.compact(p['graph'],[dict(state_id=sid,source_id=sid,kind='validation')],sid,idx,positions)
