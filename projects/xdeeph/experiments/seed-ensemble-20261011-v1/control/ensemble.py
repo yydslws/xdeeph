@@ -77,7 +77,8 @@ def manifest(co,sid):
  return (O/'NiBr2/inputs'/sid/'manifest.json') if co['material']=='NiBr2' else R/'results/CrI3/dtr-seed-variance-20261010-v1/wide-pilot/inputs'/sid/'manifest.json'
 def oldcsv(co,m,sid):
  if co['material']=='NiBr2':return O/'NiBr2/jobs'/m['id']/sid/'direction-residuals.csv'
- return R/'results/summaries/se-taylor-wide-v1/jobs'/m['id']/sid/'direction-residuals.csv'
+ entry=next(q for q in js(R/'results/summaries/se-taylor-wide-v1/all-jobs.json') if q['model']==m['id'] and q['structure_id']==sid)
+ return Path(entry['directory'])/'direction-residuals.csv'
 
 def infer_three(co,info,dest,peak=14*2**30):
  stack=contextlib.ExitStack();ts=[];preds=[]
@@ -153,19 +154,23 @@ def mechanism(index):
  try:
   import h5py
   avgdir=ts[0].scratch/'averaged-h';avgdir.mkdir();avg={}
-  for sid in ids:
-   p=avgdir/(sid+'.h5');shutil.copy2(preds[0][sid],p)
-   with h5py.File(p,'r+') as f:
-    value=f['entries'][:];assert value.dtype==np.complex128
-    for k in [1,2]:
-     with h5py.File(preds[k][sid]) as src:
-      for field in ['atom_pairs','chunk_boundaries','chunk_shapes']:assert np.array_equal(f[field][:],src[field][:])
-      value+=src['entries'][:]
-    f['entries'][:]=value/3
-   avg[sid]=p
   summaries=[]
   for k,pred in enumerate(preds+[avg]):
-   label=str([42,43,44,'ensemble'][k]);mm.initialize_prediction({s:str(p) for s,p in pred.items()});rr=[mm.prediction_one(i) for i in range(300)]
+   label=str([42,43,44,'ensemble'][k]);mm.initialize_prediction({s:str(p) for s,p in pred.items()});rr=[]
+   for ti,sid in enumerate(ids):
+    if k==3:
+     p=avgdir/(sid+'.h5');shutil.copy2(preds[0][sid],p)
+     with h5py.File(p,'r+') as f:
+      value=f['entries'][:];assert value.dtype==np.complex128
+      for ki in [1,2]:
+       with h5py.File(preds[ki][sid]) as src:
+        for field in ['atom_pairs','chunk_boundaries','chunk_shapes']:assert np.array_equal(f[field][:],src[field][:])
+        value+=src['entries'][:]
+      f['entries'][:]=value/3
+     mm.PRED[sid]=str(p)
+    rr.append(mm.prediction_one(ti))
+    if k==3:p.unlink() # newly generated, fully reduced averaged H only
+
    with np.load(mm.M/'reference.npz') as z:x=z['X'];dft=z['dft']
    pe=np.array([q['energies'] for q in rr]);parts=np.array([q['parts'] for q in rr]);beta,_,_=mm.regress(x,np.column_stack([dft[:,2],pe[:,2]]),huber=True);j=-beta[0,0]/27
    total=parts.sum(1);b,a,inf=mm.regress(x,total[:,None],huber=True);res=total-(x@b[0,:,0]+a[0,0]);weights=np.minimum(1,mm.DELTA*inf['scale'][0][0]/np.maximum(abs(res),1e-30));design=np.column_stack([np.ones(300),x]);sw=np.sqrt(weights);shared=np.linalg.lstsq(design*sw[:,None],parts*sw[:,None],rcond=None)[0];contrib=-shared[1]/27;assert abs(contrib.sum()-(-b[0,0,0]/27))<1e-8

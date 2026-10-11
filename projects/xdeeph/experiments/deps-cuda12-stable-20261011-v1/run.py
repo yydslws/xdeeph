@@ -113,18 +113,11 @@ def bs1():
   for a,b,u,v in zip(lr,rr,lv,rv):rows.append(dict(model=x['id'],structure_id=a['structure_id'],max_absolute_difference=float(np.max(abs(v-u))),mean_absolute_difference=float(np.mean(abs(v-u))),relative_difference=rel(v,u),old_MAE=a['mae'],new_MAE=b['mae'],MAE_change=b['mae']-a['mae'],elements=a['elements']))
   write('bs1-consistency.csv',rows);cleanup(left);cleanup(right)
   # Reuse the new wide entry's scoring formula on stats-only, GPU outputs.
-  info=x['wide_info'];g=Path(info['graph']);centers=[];direction_rows=[]
+  info=x['wide_info'];centers=[];direction_rows=[]
+  from wide_adapter import run_wide
   for tag,py in [('old',OLD),('stable',NEW)]:
-   d,files=inference(tag+'-wide-'+x['id'],cfg,g,py=py)
-   with zipfile.ZipFile(g) as z:ei,ea,ek,shape,mask=[npy(z,f'0:{f}.npy') for f in ['edge_index','edge_attr','edge_key','shape_mask','mask']]
-   can=partitions(ei,ea,ek)['full_canonical'];valid=shape&mask
-   def load(r):return masked(unpack(files[r['state_id']],shape,ek),valid,can)
-   center=load(next(r for r in info['records'] if r['kind']=='zero'));rs=[]
-   for atom in info['magnetic_atoms']:
-    for az in [0.,45.,90.,135.]:
-     records=[r for r in info['records'] if r['kind']=='tangent' and r['atom']==atom and r['azimuth_deg']==az];assert len(records)==6
-     se,res,response=taylor_residual(center,np.stack([load(r) for r in records]),np.array([r['sign']*r['absolute_step'] for r in records]));rs.append(se);direction_rows.append(dict(model=x['id'],environment=tag,structure=info['structure_id'],atom=atom,azimuth_deg=az,DTR=se))
-   centers.append(float(np.mean(rs)));cleanup(d)
+   mean,rr=run_wide(inference,cleanup,x,py,tag);centers.append(mean)
+   direction_rows += [dict(**r,environment=tag) for r in rr]
   dtr.append(dict(model=x['id'],structure=info['structure_id'],old_wide_DTR=centers[0],new_wide_DTR=centers[1],absolute_change=centers[1]-centers[0],relative_change=(centers[1]-centers[0])/centers[0]));write('bs1-wide-dtr.csv',dtr);write('wide-directions-'+x['id']+'.csv',direction_rows)
  return rows,dtr
 

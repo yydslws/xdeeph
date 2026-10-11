@@ -1,12 +1,54 @@
-新环境的 bs 依赖还没测完，现在不能下结论。
-已有 bs=1 结果换环境会不会变，还要看逐元素、MAE 和 wide DTR 实测。
-旧环境训练的 bs=4 模型能不能正常用，还要看同一套 196 个 test 结构的复测。
-xlafix 修过 cuBLASLt 算法缓存索引越界；新环境是否重现，等待 GPU 冒烟。
+bs 依赖还没测完，暂时不能下结论。
+已有 bs=1 结果换环境会不会变，还没完成验证。
+旧环境训练的 bs=4 模型能否正常用，196 个 test 结构复测还没完成。
+xlafix 原问题是否回来，还没完成 GPU 验证。
 
-依赖解析已通过，正在安装。deepx-pack 1.3.2 复用原环境同一只本地 wheel，SHA256 为 e04065580c50897500c4a7fe1897641326f2cfdf0ae725e7ba83499f5a53eed1。Python 为 3.12.12。
+Python 3.12.12；deepx-pack 1.3.2 来自原来的同一只 wheel，SHA256 e04065580c50897500c4a7fe1897641326f2cfdf0ae725e7ba83499f5a53eed1。无依赖冲突，不改旧环境，不训练。
 
-判读标准已在推理前写入 protocol.json：T1 的 n≥2 和 T2 的伴随影响都 ≤1e-10 才支持依赖原因；仍为 1e-2 量级则不支持；中间值如实报告。推理是否 bs 无关、旧环境训练的 bs=4 模型能否正常使用，分开判断。
+两个环境变化的包（完整逐包对照见 env-diff.csv）：
 
-bs=4 test 复测保留旧实验 fp32，保证与旧 test MAE 同口径；T1/T2/超胞和 bs=1 对照为 N3 fp64。NiBr2 B20-long 使用旧正式评价记录的 tmp/runtime-models checkpoint，它属于持久数据，只读保护。
+| package | old_version | new_version |
+| --- | --- | --- |
+| absl-py | 2.5.0 | 2.5.1 |
+| dataclasses-json |  | 0.6.7 |
+| flax | 0.12.7 | 0.12.6 |
+| fonttools | 4.65.0 | 4.66.1 |
+| jax | 0.11.0 | 0.9.2 |
+| jax-cuda12-pjrt | 0.11.0 | 0.9.2 |
+| jax-cuda12-plugin | 0.11.0 | 0.9.2 |
+| jaxlib | 0.11.0 | 0.9.2 |
+| jaxtyping |  | 0.3.11 |
+| marshmallow |  | 3.26.2 |
+| msgpack | 1.2.2 | 1.2.3 |
+| mypy-extensions |  | 1.1.0 |
+| numpy | 2.5.3 | 2.5.4 |
+| nvidia-cudnn-cu12 | 9.26.0.51 | 9.27.0.42 |
+| nvidia-nccl-cu12 | 2.31.2 | 2.32.3 |
+| nvidia-nvshmem-cu12 | 3.7.2 | 3.8.0 |
+| orbax-checkpoint | 0.12.1 | 0.12.0 |
+| orbax-export |  | 0.0.8 |
+| pip | 25.0.1 |  |
+| pyparsing | 3.3.2 | 3.3.3 |
+| simplejson | 4.1.2 | 4.2.0 |
+| typing-inspect |  | 0.9.0 |
+| uvloop | 0.22.1 | 0.23.0 |
+| wadler-lindig |  | 0.1.7 |
+| zipp | 4.1.0 | 4.1.1 |
 
-xlafix 补丁让共享 cuBLASLt plan 始终请求完整算法列表，并避免请求数量变化把缓存算法列表缩成一个，从而修复 `Algorithm index is out of range: 2 >= 1`。历史还禁用了 command buffer 和 cuBLASLt。新环境会分别带这些 flags 和不带 flags 做推理；本次不训练，因此推理通过也不能保证所有训练场景都不再触发旧错误。
+判读标准在推理前写入 protocol.json：两模型 T1 的 n≥2 和 T2 伴随影响都 ≤1e-10 才支持依赖原因；仍是 1e-2 量级则不支持；中间数值如实报告。推理是否 bs 无关与旧 bs=4 模型能否使用分开判断。
+
+参数树逐叶按 dtype、shape 和字节 SHA256 对照：
+
+| model | old_success | new_success | leaf_count | all_leaf_hashes_identical |
+| --- | --- | --- | --- | --- |
+| CrI3-G160-long-seed42 | True | True | 955 | True |
+| CrI3-G96-short-seed42 | True | True | 955 | True |
+| NiBr2-G96-long | True | True | 729 | True |
+| NiBr2-B20-long | True | True | 729 | True |
+| batch-4 | True | True | 729 | True |
+| wide-batch-4 | True | True | 729 | True |
+| wide-batch-4-long | True | True | 729 | True |
+
+xlafix 修的是 cuBLASLt plan 缓存中的算法列表被缩短，引发 `Algorithm index is out of range: 2 >= 1`。补丁统一请求完整算法列表并修正缓存失效条件。历史 flags 为 `--xla_gpu_enable_command_buffer= --xla_gpu_enable_cublaslt=false`；T1/T2 等对照保留这些设置，另做不带 flags 的冒烟。无训练测试，不能保证所有训练场景。
+
+保护清单 409 个文件；结束 hash 核验：待完成。HANDOFF 未更新；原始 Hamiltonian 不保存在 /share。

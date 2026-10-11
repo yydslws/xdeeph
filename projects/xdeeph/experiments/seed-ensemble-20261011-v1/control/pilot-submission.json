@@ -1,0 +1,21 @@
+{
+  "job_id": "18760",
+  "dependency": null,
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--partition=gpu",
+    "--nodelist=qdd10nb24a10g1",
+    "--nodes=1",
+    "--cpus-per-task=4",
+    "--mem=32G",
+    "--time=02:00:00",
+    "--chdir=/share/lws/projects/xdeeph",
+    "--job-name=ensemble-pilot",
+    "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out",
+    "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err",
+    "--array=0-5%1",
+    "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run.sh",
+    "pilot-tasks.json"
+  ]
+}
