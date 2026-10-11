@@ -1,0 +1,14 @@
+{
+  "scope": "results/CrI3/dtr-seed-variance-20261010-v1/wide-pilot/jobs/*/*/outputs/**/hamiltonian_pred.h5 only",
+  "active_slurm_snapshot": "jobs-start.txt and active-jobs.json",
+  "source_review": [
+    {"script":"control/basis-seeds-followup-20261010-v1/wide_followup.py","evidence":"task extracts the function source from control/se-taylor-wide-v1/run.py, uses own model/task plan and newly allocated /tmp scratch; old pilot input manifests/graphs are retained"},
+    {"script":"control/basis-seeds-followup-20261010-v1/supplement_cri_existing.py","evidence":"task calls wide_followup.task with own 1600-task plan; report uses stored metrics and retained se-taylor-wide models.csv"},
+    {"script":"control/basis-seeds-followup-20261010-v1/report.py","evidence":"basis uses existing se-taylor-wide models.csv/directions.csv and new job direction-residuals.csv/completion/provenance; no old pilot Hamiltonian read"},
+    {"script":"control/se-taylor-wide-v1/run.py","evidence":"prepare and aggregate may reuse old pilot runtime.json/direction-residuals.csv/completion.json/config.toml; all preserved. task predicts into a new /tmp scratch; no old pilot raw read"},
+    {"script":"control/basis-seeds-followup-20261010-v1/seed-fresh-20261011/finalize.py","evidence":"reads training completion/logs/checkpoints/splits, not old pilot raw Hamiltonians"},
+    {"script":"control/dtr-seed-variance-20261010-v1/wide.py","evidence":"original run_task reads this raw batch only when explicitly invoked as task; no running/queued Slurm command invokes it. Import executes definitions only. aggregate consumes CSV and manifests, not raw"}
+  ],
+  "result": "no reviewed running or queued job depends on the 11700 selected raw HDF5 files; reused pilot input and statistical artifacts are preserved",
+  "policy": "user's explicit current request authorizes deletion of the entire old raw batch; no default compact or raw audit copy generated"
+}
