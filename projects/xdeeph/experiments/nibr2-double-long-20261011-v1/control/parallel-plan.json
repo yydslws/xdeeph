@@ -1,0 +1,42 @@
+{
+  "nodes": [
+    {
+      "node": "qdd10nb24a02g1",
+      "concurrency": 2
+    },
+    {
+      "node": "qdd10nb24a03g1",
+      "concurrency": 2
+    },
+    {
+      "node": "qdd10nb24a04g1",
+      "concurrency": 2
+    },
+    {
+      "node": "qdd10nb24a09g1",
+      "concurrency": 2
+    },
+    {
+      "node": "qdd10nb24a10g1",
+      "concurrency": 1
+    }
+  ],
+  "max_concurrent_tasks": 9,
+  "tasks": 336,
+  "wide_tasks": 320,
+  "mechanism_tasks": 16,
+  "per_task_cpus": 4,
+  "per_task_memory_GiB": 32,
+  "per_task_gpu": 0,
+  "distribution": "interleaved unique global indices; checkpoint=idx//21, part=idx%21; 20 wide structures plus mechanism",
+  "dependency": "each evaluation shard afterok training and model inventory; summary afterok all evaluation shards",
+  "a01_excluded": "probe found /share project unavailable",
+  "a10": "pilot verifies /share and local disk; one concurrent task, queue normally while CPUs busy",
+  "node_local_scratch_only": true,
+  "storage_mode": "stats-only",
+  "expected_evaluation_hours": [
+    8,
+    12
+  ],
+  "estimate_excludes_queue_and_contention": true
+}
