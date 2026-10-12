@@ -1,0 +1,421 @@
+{
+  "estimate": {
+    "Ni_atoms": 9,
+    "Br_atoms": 18,
+    "models": 7,
+    "structures": 300,
+    "onsite_npz_uncompressed_upper_bound_GiB": 0.3996563911437988,
+    "stats_receipts_allowance_GiB": 0.49524782225489616,
+    "plots_code_margin_GiB": 2,
+    "estimated_share_GiB": 2.894904213398695,
+    "limit_GiB": 20,
+    "allowed": true,
+    "existing_graph_and_sensitivity_reused_readonly": true,
+    "node_local_peak_per_inference_task_GiB": 14,
+    "CPU_only": true,
+    "cpus_per_task": 4,
+    "array_throttle": null,
+    "share_free_GiB": 566.2095794677734,
+    "failure_policy": "preserve node-local scratch; never copy raw failure output to /share",
+    "small_block_estimate_note": "\u5b8c\u6574Ni10x10/Br12x12\u7684\u6a21\u578b\u4e0eDFT\uff1b\u53e6\u5b58\u540c\u5f62\u654f\u611f\u5ea6\u3001overlap\u548c\u5c40\u90e8\u6784\u578b\uff1b\u9884\u75590.1GiB",
+    "existing_experiment_bytes": 13447283,
+    "retry2_small_blocks_include_two_Br_6x6": true
+  },
+  "jobs": [
+    {
+      "job_id": "20326",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-prepare-0",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-0-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-0-%A-%a.err",
+        "--nodelist=qdd10nb24a04g1",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-0.sbatch"
+      ]
+    },
+    {
+      "job_id": "20327",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-exact-0",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-0-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-0-%A-%a.err",
+        "--nodelist=qdd10nb24a04g1",
+        "--array=0-29",
+        "--dependency=afterok:20326",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-0.sbatch"
+      ]
+    },
+    {
+      "job_id": "20328",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-finish-0",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-0-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-0-%A-%a.err",
+        "--nodelist=qdd10nb24a04g1",
+        "--dependency=afterok:20327",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-0.sbatch"
+      ]
+    },
+    {
+      "job_id": "20329",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-prepare-1",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-1-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-1-%A-%a.err",
+        "--nodelist=qdd10nb24a02g1",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-1.sbatch"
+      ]
+    },
+    {
+      "job_id": "20330",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-exact-1",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-1-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-1-%A-%a.err",
+        "--nodelist=qdd10nb24a02g1",
+        "--array=0-29",
+        "--dependency=afterok:20329",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-1.sbatch"
+      ]
+    },
+    {
+      "job_id": "20331",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-finish-1",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-1-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-1-%A-%a.err",
+        "--nodelist=qdd10nb24a02g1",
+        "--dependency=afterok:20330",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-1.sbatch"
+      ]
+    },
+    {
+      "job_id": "20332",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-prepare-2",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-2-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-2-%A-%a.err",
+        "--nodelist=qdd10nb24a02g1",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-2.sbatch"
+      ]
+    },
+    {
+      "job_id": "20333",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-exact-2",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-2-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-2-%A-%a.err",
+        "--nodelist=qdd10nb24a02g1",
+        "--array=0-29",
+        "--dependency=afterok:20332",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-2.sbatch"
+      ]
+    },
+    {
+      "job_id": "20334",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-finish-2",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-2-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-2-%A-%a.err",
+        "--nodelist=qdd10nb24a02g1",
+        "--dependency=afterok:20333",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-2.sbatch"
+      ]
+    },
+    {
+      "job_id": "20335",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-prepare-3",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-3-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-3-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-3.sbatch"
+      ]
+    },
+    {
+      "job_id": "20336",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-exact-3",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-3-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-3-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "--array=0-29",
+        "--dependency=afterok:20335",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-3.sbatch"
+      ]
+    },
+    {
+      "job_id": "20337",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-finish-3",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-3-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-3-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "--dependency=afterok:20336",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-3.sbatch"
+      ]
+    },
+    {
+      "job_id": "20338",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-prepare-4",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-4-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-4-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-4.sbatch"
+      ]
+    },
+    {
+      "job_id": "20339",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-exact-4",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-4-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-4-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "--array=0-29",
+        "--dependency=afterok:20338",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-4.sbatch"
+      ]
+    },
+    {
+      "job_id": "20340",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-finish-4",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-4-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-4-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "--dependency=afterok:20339",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-4.sbatch"
+      ]
+    },
+    {
+      "job_id": "20341",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-prepare-5",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-5-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-5-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-5.sbatch"
+      ]
+    },
+    {
+      "job_id": "20342",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-exact-5",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-5-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-5-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "--array=0-29",
+        "--dependency=afterok:20341",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-5.sbatch"
+      ]
+    },
+    {
+      "job_id": "20343",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-finish-5",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-5-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-5-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "--dependency=afterok:20342",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-5.sbatch"
+      ]
+    },
+    {
+      "job_id": "20344",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-prepare-6",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-6-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-6-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-prepare-6.sbatch"
+      ]
+    },
+    {
+      "job_id": "20345",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-exact-6",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-6-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-6-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "--array=0-29",
+        "--dependency=afterok:20344",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-exact-6.sbatch"
+      ]
+    },
+    {
+      "job_id": "20346",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-finish-6",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-6-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-6-%A-%a.err",
+        "--nodelist=qdd10nb24a03g1",
+        "--dependency=afterok:20345",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-finish-6.sbatch"
+      ]
+    },
+    {
+      "job_id": "20347",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-retry2-report",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-report-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-report-%A-%a.err",
+        "--dependency=afterok:20328:20331:20334:20337:20340:20343:20346",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/retry2-report.sbatch"
+      ]
+    }
+  ]
+}
