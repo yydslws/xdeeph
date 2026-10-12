@@ -182,23 +182,33 @@ def preflight():
 def execute():
     pre=json.loads((C/(P+'preflight-'+D+'.json')).read_text());prot=json.loads((C/(P+'protected-before-'+D+'.json')).read_text());rev=json.loads((C/(P+'analysis-review-'+D+'.json')).read_text())
     plan=list(csv.DictReader((C/(P+'deletion-'+D+'.csv')).open()));groups=defaultdict(list)
+    allowed=[r['路径'] for r in csv.DictReader((B/'candidates.csv').open()) if r['类别']=='a 原始推理输出' and r['建议'] in ['可删','保留一个审计样本后可删']]
     for v in plan:groups[v['experiment']].append(v)
     def verify(paths):
-        for p in paths:assert Path(p).is_file() and sha(p)==prot[p]['sha256'],('protected file changed',p)
-    verify(prot)
+        last=time.monotonic()
+        for i,p in enumerate(paths,1):
+            assert Path(p).is_file() and sha(p)==prot[p]['sha256'],('protected file changed',p)
+            if time.monotonic()-last>20:print('VERIFY',i,'/',len(paths),p,flush=True);last=time.monotonic()
     expected=json.loads((C/(P+'jobs-preflight-'+D+'.json')).read_text())['active_ids']
+    jobbaseline=json.loads((C/(P+'jobs-preflight-'+D+'.json')).read_text())
+    sourcebaseline=read('evidence-texts.json')
+    dependency_sources={s for v in read('dependency-paths.json').values() for s in v}
     logpath=C/(P+'deletion-'+D+'-log.csv')
     with logpath.open('x',newline='') as f:
         w=csv.DictWriter(f,fieldnames=['experiment','deleted_files','released_allocated_bytes','df_available_delta_bytes','analysis_exists_unchanged']);w.writeheader();f.flush();os.fsync(f.fileno())
         for root,items in groups.items():
             ids,rec,scr=jobs('before-'+Path(root).name)
             assert set(ids)<=set(expected),('new active jobs',ids)
+            for i in ids:assert scr[i]['stdout']==jobbaseline['scripts'][i]['stdout'],('batch script changed',i)
+            for p in dependency_sources:
+                if p in sourcebaseline and p.endswith(('.py','.sh','.sbatch','.toml')):
+                    assert Path(p).read_text(errors='replace')==sourcebaseline[p],('dependency source changed',p)
             analyses=[x['path'] for x in rev[root]['analysis']];verify(analyses)
             before=df();released=0;count=0
             for v in items:
                 p=v['path'];st=os.lstat(p)
                 assert stat.S_ISREG(st.st_mode) and st.st_dev==int(v['device']) and st.st_ino==int(v['inode']) and st.st_size==int(v['size_bytes']) and st.st_mtime_ns==int(v['mtime_ns']),(p,'changed')
-                assert p not in prot and any(under(p,r['路径']) and r['类别']=='a 原始推理输出' and r['建议'] in ['可删','保留一个审计样本后可删'] for r in csv.DictReader((B/'candidates.csv').open()))
+                assert p not in prot and any(under(p,r) for r in allowed)
                 os.unlink(p);assert not os.path.lexists(p);released+=int(v['allocated_bytes']);count+=1
             verify(analyses);after=df()
             w.writerow(dict(experiment=root,deleted_files=count,released_allocated_bytes=released,df_available_delta_bytes=after['available']-before['available'],analysis_exists_unchanged=True));f.flush();os.fsync(f.fileno())
