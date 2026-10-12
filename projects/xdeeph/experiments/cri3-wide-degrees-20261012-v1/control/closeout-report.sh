@@ -11,4 +11,18 @@ p=Path('experiments/cri3-wide-degrees-20261012-v1');a=json.loads((p/'control/clo
 assert not a['missing'],a['missing']
 assert a['complete']==a['expected']==dict(degrees=720,bridge=20,**{'bridge-old':20})
 PY
+/share/lws/environments/deeph/bin/python -B - <<'PYBACKUP'
+from pathlib import Path
+import datetime,json
+E=Path('experiments/cri3-wide-degrees-20261012-v1')
+# Only derived CSV outputs of this experiment's original summarize.py.
+names=['task-device-summary.csv','all-direction-residuals.csv','R-S-SNR-model-summary.csv','R-S-SNR-basis-summary.csv','basis-summary.csv','all-models.csv','budget-paired-hierarchical-CI.csv','family-CI.csv','basis-paired-hierarchical-CI.csv','new-old-budget-comparison.csv','new-old-family-comparison.csv','basis-rankings.csv','bridge-angle-directions.csv','bridge-angle-summary.csv']
+existing=[E/n for n in names if (E/n).exists()]
+if existing:
+ dest=E/'control'/'previous-summary-attempts'/datetime.datetime.now().strftime('%Y%m%dT%H%M%S');dest.mkdir(parents=True,exist_ok=False)
+ ledger=[]
+ for p in existing:
+  ledger.append(dict(source=str(p),backup=str(dest/p.name),bytes=p.stat().st_size));p.rename(dest/p.name)
+ (dest/'manifest.json').write_text(json.dumps(ledger,indent=2)+'\n')
+PYBACKUP
 /share/lws/environments/deeph/bin/python -B "$E/summarize.py"
