@@ -31,7 +31,12 @@ def run(group,index):
     except ProcessLookupError:p.unlink();continue
     actual=0;receipt=Path(r['destination'])/'receipt.json'
     if receipt.exists():
-     rr=resume.load(receipt);actual=used(Path(rr['scratch']))
+     try:
+      rr=resume.load(receipt);actual=used(Path(rr['scratch']))
+     except (FileNotFoundError,json.JSONDecodeError):
+      # A concurrent receipt update may temporarily remove the file.
+      # Keep the entire reservation until a complete receipt is readable.
+      actual=0
     remaining+=max(0,r['bytes']-actual)
    import shutil
    free=shutil.disk_usage('/tmp').free

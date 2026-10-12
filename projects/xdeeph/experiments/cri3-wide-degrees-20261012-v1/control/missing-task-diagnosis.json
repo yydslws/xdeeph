@@ -1,0 +1,58 @@
+{
+  "task": {
+    "model": "CrI3-B16-long-seed43",
+    "structure": "25_7",
+    "array_index": 77,
+    "original_job": "19612_77"
+  },
+  "diagnosis": "Program FileNotFoundError during local scratch admission while reading another task receipt (29_7); inference had not started. Concurrent existence/read race is indicated; the underlying filesystem event is not established.",
+  "evidence": {
+    "stderr": "/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-fast-degrees-19612_77.err",
+    "stderr_text": "Traceback (most recent call last):\n  File \"/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-speedup.py\", line 56, in <module>\n    if __name__=='__main__':run(sys.argv[1],int(sys.argv[2]))\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-speedup.py\", line 34, in run\n    rr=resume.load(receipt);actual=used(Path(rr['scratch']))\n       ^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-resume.py\", line 6, in load\n    def load(p):return json.loads(Path(p).read_text())\n                                  ^^^^^^^^^^^^^^^^^^^\n  File \"/share/uv-python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/pathlib.py\", line 1027, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/uv-python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/jobs/degrees/CrI3-B16-long-seed43/29_7/receipt.json'\n",
+    "stdout": "/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-fast-degrees-19612_77.out",
+    "stdout_bytes": 0,
+    "time_log": "/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/control/speedup-telemetry/19681/time.txt",
+    "time_text": "Command exited with non-zero status 1\n\tCommand being timed: \"/share/lws/environments/deeph/bin/python -B /share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-speedup.py degrees 77\"\n\tUser time (seconds): 9.46\n\tSystem time (seconds): 6.96\n\tPercent of CPU this job got: 0%\n\tElapsed (wall clock) time (h:mm:ss or m:ss): 35:22.99\n\tAverage shared text size (kbytes): 0\n\tAverage unshared data size (kbytes): 0\n\tAverage stack size (kbytes): 0\n\tAverage total size (kbytes): 0\n\tMaximum resident set size (kbytes): 19672\n\tAverage resident set size (kbytes): 0\n\tMajor (requiring I/O) page faults: 0\n\tMinor (reclaiming a frame) page faults: 2776\n\tVoluntary context switches: 15926\n\tInvoluntary context switches: 520\n\tSwaps: 0\n\tFile system inputs: 0\n\tFile system outputs: 0\n\tSocket messages sent: 0\n\tSocket messages received: 0\n\tSignals delivered: 0\n\tPage size (bytes): 4096\n\tExit status: 1\n",
+    "exit_status": 1,
+    "MaxRSS_KiB": 19672,
+    "wall_time": "35:22.99"
+  },
+  "sacct": {
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "sacct: error: slurm_persist_conn_open: Something happened with the receiving/processing of the persistent connection init message to qdd10nbj06c04:6819: Unable to connect to database\nsacct: error: Sending PersistInit msg: Unable to connect to database\nsacct: error: Problem talking to the database: Unable to connect to database\n",
+    "available": false
+  },
+  "resource_conclusion": "No evidence of timeout/OOM or disk-full; admission wait preceded program exception. Keep 4 CPU,24 GiB,4h and same stats-only workflow.run.",
+  "fix": "Treat transient missing/partial peer receipt as zero observed disk usage; conservatively retain full reservation; no scientific changes",
+  "time": "2026-10-13T01:20:52.048052+08:00",
+  "pre_retry_receipt_audit": {
+    "time": "2026-10-13T01:21:00.948025+08:00",
+    "expected": {
+      "degrees": 720,
+      "bridge": 20,
+      "bridge-old": 20
+    },
+    "complete": {
+      "degrees": 719,
+      "bridge": 20,
+      "bridge-old": 20
+    },
+    "missing": [
+      {
+        "entry": {
+          "model": "CrI3-B16-long-seed43",
+          "seed": 43,
+          "structure_id": "25_7",
+          "protocol": "degrees",
+          "key": "degrees|CrI3-B16-long-seed43|25_7",
+          "path": "/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/jobs/degrees/CrI3-B16-long-seed43/25_7",
+          "device": "CPU",
+          "retained": false
+        },
+        "error": "FileNotFoundError(2, 'No such file or directory')"
+      }
+    ]
+  },
+  "bridge_39_submitted": "All 39 submitted CPU bridge tasks validate; plus 1 retained GPU pilot validates, total 40/40 (20 new and 20 old-protocol)."
+}

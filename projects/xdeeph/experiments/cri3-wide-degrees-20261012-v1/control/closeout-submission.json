@@ -1,0 +1,44 @@
+{
+  "job_id": "20319",
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--partition=gpu",
+    "--exclude=qdd10nb24a01g1",
+    "--nodes=1",
+    "--ntasks=1",
+    "--cpus-per-task=4",
+    "--mem=24G",
+    "--time=04:00:00",
+    "--export=ALL,TMPDIR=/tmp,TMP=/tmp,TEMP=/tmp",
+    "--job-name=cri3-degrees-closeout",
+    "--array=77",
+    "--output=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/control/closeout-%A_%a.out",
+    "--error=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/control/closeout-%A_%a.err",
+    "/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-speedup-job.sh",
+    "degrees"
+  ],
+  "CPU_only": true,
+  "concurrency_limit": null,
+  "missing_indices": [
+    77
+  ],
+  "handoff_sha256": "7734eb487096fdd6a43536c008224d1729548a69da9b828c5b2c406d1518730a",
+  "report_job_id": "20320",
+  "report_command": [
+    "sbatch",
+    "--parsable",
+    "--partition=gpu",
+    "--exclude=qdd10nb24a01g1",
+    "--nodes=1",
+    "--ntasks=1",
+    "--cpus-per-task=4",
+    "--mem=8G",
+    "--time=02:00:00",
+    "--dependency=afterok:20319",
+    "--job-name=cri3-degrees-closeout-report",
+    "--output=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/control/closeout-report-%j.out",
+    "--error=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/control/closeout-report-%j.err",
+    "/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/control/closeout-report.sh"
+  ]
+}
