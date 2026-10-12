@@ -1,0 +1,82 @@
+{
+  "Ni_atoms": 9,
+  "Br_atoms": 18,
+  "models": 7,
+  "structures": 300,
+  "onsite_npz_uncompressed_upper_bound_GiB": 0.3996563911437988,
+  "stats_receipts_allowance_GiB": 0.49524782225489616,
+  "plots_code_margin_GiB": 2,
+  "estimated_share_GiB": 2.894904213398695,
+  "limit_GiB": 20,
+  "allowed": true,
+  "existing_graph_and_sensitivity_reused_readonly": true,
+  "node_local_peak_per_inference_task_GiB": 14,
+  "CPU_only": true,
+  "cpus_per_task": 4,
+  "array_throttle": null,
+  "share_free_GiB": 615.3558464050293,
+  "failure_policy": "preserve node-local scratch; never copy raw failure output to /share",
+  "small_block_estimate_note": "完整Ni10x10/Br12x12的模型与DFT；另存同形敏感度、overlap和局部构型；预留0.1GiB",
+  "jobs": {
+    "validation": {
+      "job_id": "20065",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--exclude=qdd10nb24a01g1",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/validation-%A-%a.err",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-onsite-validation",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/validation-%A-%a.log",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/validation.sbatch"
+      ],
+      "CPU_only": true,
+      "cpus": 4
+    },
+    "inference": {
+      "job_id": "20066",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--exclude=qdd10nb24a01g1",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/inference-%A-%a.err",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-onsite-inference",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/inference-%A-%a.log",
+        "--array=0-6",
+        "--dependency=afterok:20065",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/inference.sbatch"
+      ],
+      "CPU_only": true,
+      "cpus": 4
+    },
+    "report": {
+      "job_id": "20067",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--exclude=qdd10nb24a01g1",
+        "--error=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/report-%A-%a.err",
+        "--time=24:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=ni3d-onsite-report",
+        "--output=/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/report-%A-%a.log",
+        "--dependency=afterok:20066",
+        "/share/lws/projects/xdeeph/experiments/ni3d-onsite-shift-20261012-v1/control/report.sbatch"
+      ],
+      "CPU_only": true,
+      "cpus": 4
+    }
+  }
+}
