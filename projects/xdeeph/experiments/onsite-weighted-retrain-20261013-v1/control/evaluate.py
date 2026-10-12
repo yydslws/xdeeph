@@ -88,7 +88,7 @@ def fit(rows,dest):
 def run(mode,index=0):
  pilot=mode=='pilot'
  if pilot:m=dict(id='pilot-original-best',source_model=str(MODEL),epoch=661,kind='best');w=1;graph=Path(load(M/'first-order-inputs.json')['graph'])
- else:m=load(E/'control/checkpoints.json')[index];w=load(E/'control/weight.json')['w'];graph=Path('/share/lws/projects/xdeeph/results/NiBr2/robust-implied-exchange-20261010-v1/inputs/graph/NiBr2-seed-400-x64.infer-HSwithM.memory.npz')
+ else:m=load(E/'control/baselines.json' if mode=='baseline' else E/'control/checkpoints.json')[index];w=m['w'];graph=Path('/share/lws/projects/xdeeph/results/NiBr2/robust-implied-exchange-20261010-v1/inputs/graph/NiBr2-seed-400-x64.infer-HSwithM.memory.npz')
  dest=E/('pilot' if pilot else 'metrics')/m['id'];regdest=E/'control/space'/m['id'];regdest.mkdir(parents=True,exist_ok=False)
  # Historical 300-structure raw measurement plus the full 8GiB cache cap and
  # model/config overhead; subsequent tasks use the newly measured pilot peak.

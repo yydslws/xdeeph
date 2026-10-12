@@ -1,6 +1,6 @@
 from lib import *
 import tomllib,copy
-hashes('start')
+if not (E/'preservation-check.json').exists():hashes('start')
 old=R/'experiments/ni3d-onsite-shift-20261012-v1/retry2/models/NiBr2-G96-long'
 a=np.load(old/'statistics.npz');sums=np.zeros(2)
 for sid in a['structures']:
@@ -25,7 +25,7 @@ with zipfile.ZipFile(SOURCE) as src,zipfile.ZipFile(dest,'x') as out:
     edges=np.all(keys[:,:3]==0,axis=1)&(keys[:,3]==keys[:,4])&(atoms[keys[:,3]]==element);valid=rd(src,i+':mask')&rd(src,i+':shape_mask')
     moment('original',element,label[edges][valid[edges]]);moment('weighted',element,new[edges][valid[edges]])
    data=nb(new);summary['structures']+=1;summary['selected_slots']+=int(sel.sum());summary['numerically_changed_slots']+=int(np.count_nonzero(new!=label))
-  out.writestr(info,data)
+  out.writestr(copy.copy(info),data)
   if summary['structures'] and summary['structures']%50==0 and info.filename.endswith(':label.npy'):print('transform',summary['structures'],flush=True)
 with zipfile.ZipFile(SOURCE) as src,zipfile.ZipFile(dest) as out:
  assert src.namelist()==out.namelist()
