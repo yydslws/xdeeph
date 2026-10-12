@@ -109,8 +109,8 @@ def main():
   f.write(E/'task-device-summary.csv',ledger)
  logs,rr=collect();summary,budget,families,models=aggregate(logs);comp,fam,rank=comparisons(summary,budget,families,models);br=bridge();f.protection(True)
  ratios=[r['long_over_short'] for r in budget];small=all(v<=3 for v in ratios);large=all(v>=20 for v in ratios)
- judgement='几百倍主要来自小角度的细碎抖动。' if small else '常见角度下仍有几十倍以上差距，不能把问题归结为小角度抖动。' if large else '不同 basis 表现不一样，不能统一归结为小角度抖动；逐 basis 看下面的比值。'
- smooth=all(r['Gaussian_over_Bessel']<1 for r in families)
+ judgement='之前的几百倍主要出现在旧小角度拟合窗口，换到大角度后明显缩小；但这不能单凭本实验认定为浮点噪声。' if small else '常见角度下仍有几十倍以上差距，不能把问题归结为小角度抖动。' if large else '不同 basis 表现不一样，不能统一归结为小角度抖动；逐 basis 看下面的比值。'
+ smooth=all(r['CI95_high']<1 for r in families)
  lines=[f'5–20 度下，long/short 的 DTR 比值是 {min(ratios):.3g}–{max(ratios):.3g}。'+judgement,'Gaussian 更光滑的方向结论'+('在 short 和 long 都还在。' if smooth else '并非在 short 和 long 都成立，分阶段见下表。'),'','720/720 个主任务完成；20 个桥接任务和20个旧协议桥接重测完成。旧协议 pilot 的 DTR、R、S、零点噪声、SNR、可靠标记逐项完全一致。全部'+MODE['mode']+'、N3 fp64、bs=1、float64 磁矩、complex128 输出；临时输入和原始输出均已删除。','', '大角度的 R 包含真实高阶物理项，所以 short 的 DTR 也会增大。long/short 是 long 在这条物理基线上多出来的相对残差。S 单独报告，SNR<10 的方向按原定义标记，未剔除。','', '|basis|旧 long/short（95%区间）|5–20度 long/short（95%区间）|','|---|---|---|']
  for r in comp:lines.append(f"|{r['basis']}|{float(r['old_ratio']):.4g} [{float(r['old_low']):.4g}, {float(r['old_high']):.4g}]|{r['new_ratio']:.4g} [{r['new_low']:.4g}, {r['new_high']:.4g}]|")
  lines+=['','|stage|旧 Gaussian/Bessel（95%区间）|5–20度 Gaussian/Bessel（95%区间）|','|---|---|---|']
