@@ -1,0 +1,19 @@
+{
+  "cpus_per_task": 4,
+  "OMP_NUM_THREADS": 4,
+  "memory_MB": 24576,
+  "tmp_slurm_MB": 0,
+  "local_reservation_bytes": 9663676416,
+  "array_throttle": null,
+  "observed_tmp_bytes": 6138802176,
+  "observed_MaxRSS_KiB": 15466264,
+  "margin": 1.5,
+  "rounding": "round measured+50% upward to 9 GiB scratch and 24 GiB memory",
+  "measurement_scope": "observed high-water before first task completed; MaxRSS from live sstat retained, historical accounting unavailable; scratch observed with du, matching final raw/graph footprint",
+  "admission": "node-local flock tracks outstanding reserved space against actual /tmp free; no global task cap",
+  "user_authorization": "允许任务在节点本地按实际可用空间预留临时盘（仍用4核，无全局并发上限）",
+  "excluded_nodes": {
+    "qdd10nb24a01g1": "/share not mounted, project and environment inaccessible"
+  },
+  "partition": "gpu"
+}

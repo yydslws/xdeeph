@@ -1,8 +1,10 @@
 import csv
 import json
+import os
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from run_management.update_job_status import (
@@ -52,6 +54,22 @@ class JobStatusSnapshotTests(unittest.TestCase):
         (path / "submission.json").write_text(json.dumps({"job_id": "17000[3-4]%2"}), encoding="utf-8")
         rows = discover_submissions(self.root)
         self.assertEqual({row["job_id"] for row in rows}, {"15231", "15228_11", "15228_12", "17000_3", "17000_4"})
+
+    def test_discovery_never_traverses_excluded_mirror_or_history(self):
+        for name in ("github-sync", "restructure", "cleanup", "jobs", "submission-history"):
+            folder = self.root / "control" / name / "nested"
+            folder.mkdir(parents=True)
+            (folder / "submission.json").write_text('{"job_id": "99999"}')
+        visited = []
+        real_walk = os.walk
+        def observed_walk(*args, **kwargs):
+            for item in real_walk(*args, **kwargs):
+                visited.append(Path(item[0]))
+                yield item
+        with patch("run_management.update_job_status.os.walk", observed_walk):
+            rows = discover_submissions(self.root)
+        self.assertEqual({row["job_id"] for row in rows}, {"15231", "15228_11", "15228_12"})
+        self.assertFalse(any("nested" in path.parts for path in visited))
 
     def test_queue_states_map_to_rows_and_non_project_jobs_are_ignored(self):
         queue = parse_queue_output(

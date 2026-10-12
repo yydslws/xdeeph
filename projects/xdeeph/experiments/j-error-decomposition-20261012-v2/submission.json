@@ -1,0 +1,105 @@
+{
+  "storage_mode": "stats-only",
+  "models_now": 27,
+  "double_long_checkpoints_upper_bound": 16,
+  "structures": 300,
+  "estimated_persistent_GiB": 10.919850643724203,
+  "node_local_peak_per_task_GiB": 14,
+  "limit_GiB": 20,
+  "allowed": true,
+  "CPU_only": true,
+  "measurement": "/share/lws/projects/xdeeph/control/storage-slim-20261011/v2/measured-sizes.json",
+  "jobs": {
+    "sensitivity": {
+      "job_id": "19446",
+      "dependency": null,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=8",
+        "--mem=64G",
+        "--time=12:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=j-error-v2-sensitivity",
+        "--output=/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/sensitivity-%A-%a.log",
+        "/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/sensitivity.sbatch"
+      ]
+    },
+    "inference": {
+      "job_id": "19447",
+      "dependency": "afterok:19446",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=8",
+        "--mem=64G",
+        "--time=12:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=j-error-v2-inference",
+        "--output=/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/inference-%A-%a.log",
+        "--array=0-26%8",
+        "--dependency=afterok:19446",
+        "/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/inference.sbatch"
+      ]
+    },
+    "analysis": {
+      "job_id": "19448",
+      "dependency": "afterok:19447",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=64G",
+        "--time=12:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=j-error-v2-analysis",
+        "--output=/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/analysis-%A-%a.log",
+        "--dependency=afterok:19447",
+        "/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/analysis.sbatch"
+      ]
+    },
+    "double_long": {
+      "job_id": "19449",
+      "dependency": "afterok:19002:19446",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=8",
+        "--mem=64G",
+        "--time=7-00:00:00",
+        "--chdir=/share/lws/projects/xdeeph",
+        "--job-name=j-error-v2-double-long",
+        "--output=/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/double-long-%A-%a.log",
+        "--dependency=afterok:19002:19446",
+        "/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/double-long.sbatch"
+      ]
+    },
+    "main_analysis": {
+      "job_id": "19453",
+      "dependency": "afterok:19447_0:19447_1:19447_2:19447_3:19447_4:19447_5:19447_6",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--partition=gpu",
+        "--cpus-per-task=4",
+        "--mem=32G",
+        "--time=04:00:00",
+        "--dependency=afterok:19447_0:19447_1:19447_2:19447_3:19447_4:19447_5:19447_6",
+        "--job-name=j-error-v2-main-analysis",
+        "--output=/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/main-analysis-%j.log",
+        "--error=/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/main-analysis-%j.err",
+        "/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/main-analysis.sbatch"
+      ]
+    }
+  },
+  "report_repair": {
+    "original_analysis_job": "19448",
+    "error": "report.py name collision with readonly old control module",
+    "fix": "load experiment-local report.py by explicit absolute path",
+    "execution": "finish_report.py; reuse completed CSV/bootstrap/plots, no inference rerun"
+  }
+}

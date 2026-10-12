@@ -12,6 +12,7 @@ import argparse
 import csv
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 from collections import Counter, defaultdict
@@ -165,7 +166,15 @@ def discover_submissions(root: Path, recent_days: int = RECENT_DAYS,
     """Discover only job ids recorded under this xDeepH control tree."""
     candidates: list[dict[str, Any]] = []
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=recent_days)
-    for path in sorted((root / "control").rglob("*submission*.json")):
+    # Prune excluded trees before traversal, especially the growing GitHub mirrors.
+    # Filtering rglob results still enumerated every directory in those mirrors.
+    excluded = {"github-sync", "restructure", "cleanup", "jobs", "submission-history"}
+    paths = []
+    for directory, children, files in os.walk(root / "control", followlinks=False):
+        children[:] = [name for name in children if name not in excluded]
+        paths.extend(Path(directory) / name for name in files
+                     if "submission" in name and name.endswith(".json"))
+    for path in sorted(paths):
         relative_control = path.relative_to(root / "control")
         if (not path.is_file() or path.name.endswith("-response.json")
                 or "submission-history" in path.parts

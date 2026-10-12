@@ -25,8 +25,10 @@ PNG/PDF/SVG figures. Experiment interpretation remains in `experiments/.../resul
 
 Weights, params/, states/, *.pytree, *.h5/hdf5, *.npy/npz, binary checkpoints,
 graph files, Hamiltonian matrices, prediction arrays, inputs, training outputs,
-logs, caches, tmp and secrets remain on the server. Runs/checkpoints/datasets
-expose their README and entries in the server file index. Result folders expose
+logs, caches, tmp and secrets remain on the server.
+Installed dependency trees and uv caches inside experiment directories are
+also excluded by their explicit workspace paths in settings.json.
+Runs/checkpoints/datasets expose their README and entries in the server file index. Result folders expose
 scientific text files, not job scripts or model/graph/input folders.
 The existing 5 MiB file limit, binary checks, numeric-parameter-array check
 and secret checks still apply. Link targets are recorded and never followed.
@@ -35,6 +37,9 @@ Changing files defer the sync until a stable read is possible.
 The server file index describes filesystem locations and known model IDs,
 without reading or hashing large files. It is not a model backup or model
 verification. Nested size entries can overlap and must not be summed.
+The server size inventory is refreshed at most once an hour to avoid walking
+large raw-output trees every cycle; code and small result files are scanned
+on every upload cycle.
 
 ## Commands
 
@@ -69,4 +74,7 @@ No token or password should be pasted into documentation or chat.
 If the ordinary GitHub address is unreachable, uploads try the configured
 GitHub fallback addresses through a temporary localhost CONNECT tunnel.
 Git continues to verify github.com's TLS certificate; system DNS and global
-proxy settings stay unchanged. The service allows ten minutes for a cycle.
+proxy settings stay unchanged. The service allows thirty minutes for a cycle.
+Each cycle records its current phase and total elapsed time. Status changes to
+`running` when an upload cycle starts; service termination records an error
+while retaining the last successful upload time.

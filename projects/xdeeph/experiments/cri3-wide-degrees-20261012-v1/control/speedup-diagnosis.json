@@ -1,0 +1,67 @@
+{
+  "before_squeue": "                    JOBID    PARTITION                                     NAME        STATE         TIME   CPUS NODELIST(REASON)\n             19601_[0-38]          gpu                  cri3-degrees-cpu-bridge      PENDING         0:00     64 (Priority)\n            19595_[5-650]          gpu                 cri3-degrees-cpu-degrees      PENDING         0:00     64 (Resources)\n                    19602          gpu                  cri3-degrees-cpu-report      PENDING         0:00      1 (Dependency)\n                  19595_0          gpu                 cri3-degrees-cpu-degrees      RUNNING         6:07     64 qdd10nb24a02g1\n                  19595_1          gpu                 cri3-degrees-cpu-degrees      RUNNING         6:07     64 qdd10nb24a03g1\n                  19595_2          gpu                 cri3-degrees-cpu-degrees      RUNNING         6:07     64 qdd10nb24a03g1\n                  19595_3          gpu                 cri3-degrees-cpu-degrees      RUNNING         6:07     64 qdd10nb24a04g1\n                  19595_4          gpu                 cri3-degrees-cpu-degrees      RUNNING         6:07     64 qdd10nb24a04g1\n",
+  "job_details": {
+    "19595_100": "JobId=19595 ArrayJobId=19595 ArrayTaskId=100 JobName=cri3-degrees-cpu-degrees\n   UserId=lws(1003) GroupId=lws(1004) MCS_label=N/A\n   Priority=1 Nice=0 Account=deeph QOS=normal WCKey=*\n   JobState=PENDING Reason=Resources Dependency=(null)\n   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0\n   RunTime=00:00:00 TimeLimit=04:00:00 TimeMin=N/A\n   SubmitTime=2026-10-12T18:25:28 EligibleTime=2026-10-12T18:25:28\n   AccrueTime=2026-10-12T18:25:28\n   StartTime=2026-10-12T22:25:28 EndTime=2026-10-13T02:25:28 Deadline=N/A\n   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-12T18:31:28 Scheduler=Backfill:*\n   Partition=gpu AllocNode:Sid=qdd10nbj06c04:3762970\n   ReqNodeList=qdd10nb24a02g1,qdd10nb24a03g1,qdd10nb24a04g1,qdd10nb24a09g1,qdd10nb24a10g1 ExcNodeList=(null)\n   NodeList= SchedNodeList=qdd10nb24a04g1\n   NumNodes=1-1 NumCPUs=64 NumTasks=1 CPUs/Task=64 ReqB:S:C:T=0:0:*:*\n   ReqTRES=cpu=64,mem=32G,node=1,billing=64\n   AllocTRES=(null)\n   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*\n   MinCPUsNode=64 MinMemoryNode=32G MinTmpDiskNode=0\n   Features=(null) DelayBoot=00:00:00\n   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)\n   Command=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-resume-job.sh\n   WorkDir=/share/lws/projects/xdeeph\n   StdErr=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-degrees-19595_100.err\n   StdIn=/dev/null\n   StdOut=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-degrees-19595_100.out\n   Power=\n   TresPerTask=cpu:64\n   \n\n",
+    "19601": "JobId=19601 ArrayJobId=19601 ArrayTaskId=0-38 JobName=cri3-degrees-cpu-bridge\n   UserId=lws(1003) GroupId=lws(1004) MCS_label=N/A\n   Priority=1 Nice=0 Account=deeph QOS=normal WCKey=*\n   JobState=PENDING Reason=Priority Dependency=(null)\n   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0\n   RunTime=00:00:00 TimeLimit=04:00:00 TimeMin=N/A\n   SubmitTime=2026-10-12T18:25:28 EligibleTime=2026-10-12T18:25:28\n   AccrueTime=2026-10-12T18:25:28\n   StartTime=2026-10-19T16:00:32 EndTime=2026-10-19T20:00:32 Deadline=N/A\n   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-12T18:31:28 Scheduler=Backfill:*\n   Partition=gpu AllocNode:Sid=qdd10nbj06c04:3762970\n   ReqNodeList=qdd10nb24a02g1,qdd10nb24a03g1,qdd10nb24a04g1,qdd10nb24a09g1,qdd10nb24a10g1 ExcNodeList=(null)\n   NodeList=\n   NumNodes=1-1 NumCPUs=64 NumTasks=1 CPUs/Task=64 ReqB:S:C:T=0:0:*:*\n   ReqTRES=cpu=64,mem=32G,node=1,billing=64\n   AllocTRES=(null)\n   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*\n   MinCPUsNode=64 MinMemoryNode=32G MinTmpDiskNode=0\n   Features=(null) DelayBoot=00:00:00\n   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)\n   Command=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-resume-job.sh\n   WorkDir=/share/lws/projects/xdeeph\n   StdErr=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-bridge-19601_4294967294.err\n   StdIn=/dev/null\n   StdOut=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-bridge-19601_4294967294.out\n   Power=\n   TresPerTask=cpu:64\n   \n\n",
+    "19602": "JobId=19602 JobName=cri3-degrees-cpu-report\n   UserId=lws(1003) GroupId=lws(1004) MCS_label=N/A\n   Priority=1 Nice=0 Account=deeph QOS=normal WCKey=*\n   JobState=PENDING Reason=Dependency Dependency=afterany:19595_*(unfulfilled),afterany:19601_*(unfulfilled)\n   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0\n   RunTime=00:00:00 TimeLimit=02:00:00 TimeMin=N/A\n   SubmitTime=2026-10-12T18:25:28 EligibleTime=Unknown\n   AccrueTime=Unknown\n   StartTime=Unknown EndTime=Unknown Deadline=N/A\n   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-12T18:25:28 Scheduler=Main\n   Partition=gpu AllocNode:Sid=qdd10nbj06c04:3762970\n   ReqNodeList=qdd10nb24a02g1,qdd10nb24a03g1,qdd10nb24a04g1,qdd10nb24a09g1,qdd10nb24a10g1 ExcNodeList=(null)\n   NodeList=\n   NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1 ReqB:S:C:T=0:0:*:*\n   ReqTRES=cpu=1,mem=4G,node=1,billing=1\n   AllocTRES=(null)\n   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*\n   MinCPUsNode=1 MinMemoryNode=4G MinTmpDiskNode=0\n   Features=(null) DelayBoot=00:00:00\n   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)\n   Command=(null)\n   WorkDir=/share/lws/projects/xdeeph\n   StdErr=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-report-19602_4294967294.err\n   StdIn=/dev/null\n   StdOut=/share/lws/projects/xdeeph/experiments/cri3-wide-degrees-20261012-v1/cpu-report-19602_4294967294.out\n   Power=\n   TresPerTask=cpu:1\n   \n\n"
+  },
+  "reason": "64 CPUs reserved per task although OMP=4; 128 CPU nodes admit at most two tasks; a03/a04 CPUs fully allocated; only one 64 CPU slot left on a02; a09/a10 have insufficient unallocated CPUs",
+  "cpus_per_task": 64,
+  "memory": "32G",
+  "tmp_MB": 0,
+  "partition": "gpu",
+  "nodelist": [
+    "qdd10nb24a02g1",
+    "qdd10nb24a03g1",
+    "qdd10nb24a04g1",
+    "qdd10nb24a09g1",
+    "qdd10nb24a10g1"
+  ],
+  "array_throttle": null,
+  "result": {
+    "time": "2026-10-12T18:36:42.420592+08:00",
+    "queue_counts": {
+      "PENDING": 659,
+      "RUNNING": 27
+    },
+    "old_running_preserved": 5,
+    "new_admitted_local_disk": 20,
+    "computing_tasks": 25,
+    "completed_tasks": 75,
+    "remaining_tasks": 685,
+    "estimated_task_minutes": [
+      16,
+      18
+    ],
+    "eta_hours_at_current_computing": [
+      7.306666666666667,
+      8.22
+    ],
+    "new_main_job": "19612",
+    "new_bridge_job": "19613",
+    "report_job": "19602",
+    "HANDOFF_unchanged": true
+  },
+  "resources": {
+    "cpus_per_task": 4,
+    "OMP_NUM_THREADS": 4,
+    "memory_MB": 24576,
+    "tmp_slurm_MB": 0,
+    "local_reservation_bytes": 9663676416,
+    "array_throttle": null,
+    "observed_tmp_bytes": 6138802176,
+    "observed_MaxRSS_KiB": 15466264,
+    "margin": 1.5,
+    "rounding": "round measured+50% upward to 9 GiB scratch and 24 GiB memory",
+    "measurement_scope": "observed high-water before first task completed; MaxRSS from live sstat retained, historical accounting unavailable; scratch observed with du, matching final raw/graph footprint",
+    "admission": "node-local flock tracks outstanding reserved space against actual /tmp free; no global task cap",
+    "user_authorization": "允许任务在节点本地按实际可用空间预留临时盘（仍用4核，无全局并发上限）",
+    "excluded_nodes": {
+      "qdd10nb24a01g1": "/share not mounted, project and environment inaccessible"
+    },
+    "partition": "gpu"
+  },
+  "nonzero_tmp_test": "sbatch --test-only --tmp=9G failed: Requested node configuration is not available",
+  "historical_peaks": "Completed receipts did not record measured peaks; sacct accounting inaccessible. Retained live sstat and du observations for tasks that subsequently completed; these are sampled high-water values, not a guaranteed whole-job peak.",
+  "resubmit_reason": "Adding local disk admission requires a new stored batch script, which scontrol resource updates cannot replace."
+}

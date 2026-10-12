@@ -1,69 +1,43 @@
-判读标准已在 control/predeclared.json 固定：long 的平均预测DTR/单seed几何平均更低且接近0.577、short接近1，支持long新增毛刺是seed随机噪声。同时看R和S，物理量必须从平均H重新算。
+全量完成：14个组合、280个wide结构、NiBr2 short/long各300个训练结构的物理量。全部CPU，N3 fp64、bs1、float64磁矩、complex128，stats-only。本地原始输出统计后删除。
 
-推理复用 storage-slim-20261011/v2，stats-only，N3 fp64、bs1、float64磁矩、complex128输出、CPU。全量用4个节点，每节点至多4个本实验推理任务，总计最多16并行（训练依赖未结束时最多8并行）；本地空间不足拒绝启动，不向/share回退。原始输出只在本地，成功统计校验后删除；失败留本地，不复制到/share。
+先定的标准没有完全满足：CrI3各basis的long比值都比short低，但long仍为0.77–0.88，明显高于独立噪声预期0.577，说明平均只能消掉一部分残差，仍有共享部分或seed幅度不均。NiBr2反而short比值0.649低于long的0.692；不能说long新增毛刺主要是独立随机噪声。
 
-本报告只把20结构全完成的组合计为完成；pilot不是全量结果。粗估从当前起还需12–24小时，训练和排队可能延长。
+各组合R降幅与DTR几乎一致，S比值全部在0.999979–0.999992，响应基本不变。比值的分母按预设使用三个seed几何平均；seed幅度差异大时比值可能超过1，这不等于平均残差超过最大单seed，也不能直接把比值换算成共享噪声比例。
 
-并行计划：{"ready_tasks": 122, "dependent_tasks": 160, "layout": {"nodes": {"qdd10nb24a02g1": {"slots": 4, "ready_slots": 2, "dependent_slots": 2, "free_GiB": 162.5876235961914}, "qdd10nb24a03g1": {"slots": 4, "ready_slots": 2, "dependent_slots": 2, "free_GiB": 124.55550003051758}, "qdd10nb24a04g1": {"slots": 4, "ready_slots": 2, "dependent_slots": 2, "free_GiB": 126.33838653564453}, "qdd10nb24a09g1": {"slots": 4, "ready_slots": 2, "dependent_slots": 2, "free_GiB": 120.95417404174805}}, "max_simultaneous": 16, "max_ready_before_training_completion": 8, "wide_local_peak_GiB": 18, "mechanism_local_peak_GiB": 20, "slot_reservation_GiB": 22, "headroom_GiB": 4, "storage_mode": "stats-only", "cpu_model": "INTEL(R) XEON(R) GOLD 6530", "excluded_nodes": {"qdd10nb24a01g1": "share mount/environment unavailable", "qdd10nb24a10g1": "limited local disk; leave original training/wide chain on this node"}}, "estimate_GiB": 0.8301296830177307, "pilot_gate_job": "18761", "pilot_array_job": "18760", "training_job": "18235"}
+以下DTR/R/S均按相同wide方向统计几何汇总；完整各seed数值见summary.csv与各组合-statistics.csv。
 
-pilot-submission.json：{"job_id": "18760", "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a10g1", "--nodes=1", "--cpus-per-task=4", "--mem=32G", "--time=02:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-pilot", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "--array=0-5%1", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run.sh", "pilot-tasks.json"]}
+|材料/basis|stage|平均模型DTR|DTR比值|R比值|S比值|
+|---|---|---:|---:|---:|---:|
+|NiBr2 G96|short|6.98236e-05|0.6487|0.6487|0.999979|
+|NiBr2 G96|long|0.000113584|0.6919|0.6919|0.999991|
+|CrI3 G96|short|7.20044e-07|0.9011|0.9011|0.999986|
+|CrI3 G96|long|7.87353e-05|0.8215|0.8215|0.999987|
+|CrI3 G128|short|3.48171e-07|1.3952|1.3952|0.999986|
+|CrI3 G128|long|7.32768e-05|0.8434|0.8434|0.999991|
+|CrI3 G160|short|9.59821e-07|0.9130|0.9130|0.999989|
+|CrI3 G160|long|5.58783e-05|0.8006|0.8006|0.999992|
+|CrI3 B12|short|1.195e-06|0.9224|0.9224|0.999989|
+|CrI3 B12|long|0.000107587|0.8552|0.8552|0.999992|
+|CrI3 B16|short|1.53217e-06|1.0374|1.0374|0.999988|
+|CrI3 B16|long|0.000135497|0.7714|0.7714|0.999991|
+|CrI3 B20|short|1.4763e-06|0.9262|0.9262|0.999988|
+|CrI3 B20|long|0.000114933|0.8779|0.8779|0.999988|
 
-pilot-gate-submission.json：{"job_id": "18761", "dependency": "afterok:18760", "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a10g1", "--nodes=1", "--cpus-per-task=4", "--mem=32G", "--time=00:15:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-pilot-gate", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "--dependency=afterok:18760", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/finalize-pilot.sh"]}
+NiBr2物理量定义是train300 Huber全量纯方向价带109–288 J13模型/DFT；不是背景中的validation Huber比值。J与onsite gap由平均后的H重新计算。
 
-pilot-status-submission.json：{"job_id": "18769", "dependency": "afterany:18760", "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a10g1", "--nodes=1", "--cpus-per-task=4", "--mem=32G", "--time=00:30:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-pilot-status", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "--dependency=afterany:18760", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/report.sh"]}
+|stage|J seed42/43/44|平均H的J|seed J算术均值|平均H减seed均值|Br gap seed42/43/44 → 平均H|Ni gap seed42/43/44 → 平均H|
+|---|---|---:|---:|---:|---|---|
+|short|-0.038679 / 0.078273 / 0.083211|0.044878|0.040935|+0.003944|0.097663 / 0.078541 / 0.080223 → 0.085614|0.044086 / 0.052335 / 0.048606 → 0.048773|
+|long|0.724111 / 0.554319 / 0.670441|0.651078|0.649624|+0.001454|0.001233 / 0.019057 / 0.009843 → 0.010093|0.039774 / 0.050087 / 0.038433 → 0.042688|
 
-full-submission.json：[{"job_id": "18851", "node": "qdd10nb24a02g1", "group": "ready-parallel", "tasks": 31, "concurrency": 2, "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a02g1", "--nodes=1", "--ntasks=1", "--cpus-per-task=4", "--mem=32G", "--time=08:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-ready-parallel", "--array=0-30%2", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run-parallel.sh", "ready-parallel-qdd10nb24a02g1-tasks.json"]}, {"job_id": "18852", "node": "qdd10nb24a02g1", "group": "dependent-parallel", "tasks": 40, "concurrency": 2, "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a02g1", "--nodes=1", "--ntasks=1", "--cpus-per-task=4", "--mem=32G", "--time=08:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-dependent-parallel", "--array=0-39%2", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run-parallel.sh", "dependent-parallel-qdd10nb24a02g1-tasks.json"]}, {"job_id": "18853", "node": "qdd10nb24a03g1", "group": "ready-parallel", "tasks": 31, "concurrency": 2, "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a03g1", "--nodes=1", "--ntasks=1", "--cpus-per-task=4", "--mem=32G", "--time=08:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-ready-parallel", "--array=0-30%2", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run-parallel.sh", "ready-parallel-qdd10nb24a03g1-tasks.json"]}, {"job_id": "18854", "node": "qdd10nb24a03g1", "group": "dependent-parallel", "tasks": 40, "concurrency": 2, "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a03g1", "--nodes=1", "--ntasks=1", "--cpus-per-task=4", "--mem=32G", "--time=08:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-dependent-parallel", "--array=0-39%2", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run-parallel.sh", "dependent-parallel-qdd10nb24a03g1-tasks.json"]}, {"job_id": "18855", "node": "qdd10nb24a04g1", "group": "ready-parallel", "tasks": 30, "concurrency": 2, "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a04g1", "--nodes=1", "--ntasks=1", "--cpus-per-task=4", "--mem=32G", "--time=08:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-ready-parallel", "--array=0-29%2", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run-parallel.sh", "ready-parallel-qdd10nb24a04g1-tasks.json"]}, {"job_id": "18856", "node": "qdd10nb24a04g1", "group": "dependent-parallel", "tasks": 40, "concurrency": 2, "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a04g1", "--nodes=1", "--ntasks=1", "--cpus-per-task=4", "--mem=32G", "--time=08:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-dependent-parallel", "--array=0-39%2", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run-parallel.sh", "dependent-parallel-qdd10nb24a04g1-tasks.json"]}, {"job_id": "18857", "node": "qdd10nb24a09g1", "group": "ready-parallel", "tasks": 30, "concurrency": 2, "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a09g1", "--nodes=1", "--ntasks=1", "--cpus-per-task=4", "--mem=32G", "--time=08:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-ready-parallel", "--array=0-29%2", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run-parallel.sh", "ready-parallel-qdd10nb24a09g1-tasks.json"]}, {"job_id": "18858", "node": "qdd10nb24a09g1", "group": "dependent-parallel", "tasks": 40, "concurrency": 2, "dependency": null, "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a09g1", "--nodes=1", "--ntasks=1", "--cpus-per-task=4", "--mem=32G", "--time=08:00:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-dependent-parallel", "--array=0-39%2", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/run-parallel.sh", "dependent-parallel-qdd10nb24a09g1-tasks.json"]}]
+NiBr2 long平均H的J=0.6511，seed均值0.6496，差0.00145；short为0.04488，对应均值0.04093，差0.00394。DTR分别下降约31%和35%，J保留在seed总体水平，onsite gap也接近各seed均值。支持平均消掉的残差对本轮J没有明显损害；不是统计等价性检验，也不代表所有物理量。
 
-report-submission.json：{"job_id": "18859", "dependency": "afterany:18851:18852:18853:18854:18855:18856:18857:18858", "command": ["sbatch", "--parsable", "--partition=gpu", "--nodelist=qdd10nb24a10g1", "--nodes=1", "--cpus-per-task=4", "--mem=32G", "--time=00:30:00", "--chdir=/share/lws/projects/xdeeph", "--job-name=ensemble-report", "--output=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.out", "--error=/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/%x-%A_%a.err", "--dependency=afterany:18851:18852:18853:18854:18855:18856:18857:18858", "/share/lws/projects/xdeeph/experiments/seed-ensemble-20261011-v1/control/report.sh"]}
+CrI3平均后DTR从小到大：short G128 < G96 < G160 < B12 < B20 < B16（单seed几何均值最后两名为B16 < B20）；long G160 < G128 < G96 < B12 < B20 < B16（排序不变）。NiBr2只有G96，平均后short仍优于long。
 
-pilot-estimate.json：/share持久占用估算 0.001415 GiB，20 GiB门槛通过；未使用超额确认。
+6组pilot全部通过，共5400项与既有wide逐项完全相等；平均残差线性误差最大2.972e-14，低于1e-12。
 
-full-estimate.json：/share持久占用估算 0.830130 GiB，20 GiB门槛通过；未使用超额确认。
+提交：pilot18760、门控18761(afterok:18760)，全量数组18851–18858，报告18859。全量提交时18235已完成，先核验当前训练completion、best metadata和最终epoch日志后无依赖启动；未挂旧wide链。持久空间估算0.830130 GiB，通过20 GiB门槛。4节点每节点最多4并行，启动检查本地空间，无/share原始输出回退。详细命令见control/full-submission.json。
 
-NiBr2-G96-short pilot：{"done": true, "all_fields_equal": true, "comparisons": 972, "max_linearity_abs_error": 2.7851862085908046e-14}
+早期pilot状态报告18769曾与门控报告并发写同一临时JSON而报错；后续最终报告已成功，全部科学统计完整。864份推理回执均done、输入未变、节点临时目录已删除。
 
-仅单结构pilot（不是20结构全量）：{"scope": "PILOT one structure111, NOT full20", "values": {"42": {"residual": 0.00013651185632149757, "residual_norm": 0.0004609075829376663, "response_norm": 3.3763190638331895}, "43": {"residual": 0.00012554185014639066, "residual_norm": 0.00042391100873738144, "response_norm": 3.376650959364917}, "44": {"residual": 0.00012194681142657493, "residual_norm": 0.00041172400823921056, "response_norm": 3.3762589068348974}, "ensemble": {"residual": 8.142712400766047e-05, "residual_norm": 0.0002749257661588268, "response_norm": 3.3763413544224123}}, "ratios": {"residual": 0.6368824972165221, "residual_norm": 0.6368696169025613, "response_norm": 0.9999797759963341}}
-
-NiBr2-G96-short 的平均H物理量待补，不能先宣称J不变。
-
-NiBr2-G96-short：待补，全量完成 0/20；训练依赖 None
-
-NiBr2-G96-long pilot：{"done": true, "all_fields_equal": true, "comparisons": 972, "max_linearity_abs_error": 2.971928259043466e-14}
-
-NiBr2-G96-long 的平均H物理量待补，不能先宣称J不变。
-
-NiBr2-G96-long：待补，全量完成 0/20；训练依赖 None
-
-CrI3-G96-short：待补，全量完成 0/20；训练依赖 18235
-
-CrI3-G96-long：待补，全量完成 0/20；训练依赖 18235
-
-CrI3-G128-short pilot：{"done": true, "all_fields_equal": true, "comparisons": 864, "max_linearity_abs_error": 2.575244337136975e-14}
-
-CrI3-G128-short：待补，全量完成 0/20；训练依赖 None
-
-CrI3-G128-long pilot：{"done": true, "all_fields_equal": true, "comparisons": 864, "max_linearity_abs_error": 2.6022877960117627e-14}
-
-CrI3-G128-long：待补，全量完成 0/20；训练依赖 None
-
-CrI3-G160-short pilot：{"done": true, "all_fields_equal": true, "comparisons": 864, "max_linearity_abs_error": 2.5497799977360156e-14}
-
-CrI3-G160-short：待补，全量完成 0/20；训练依赖 None
-
-CrI3-G160-long pilot：{"done": true, "all_fields_equal": true, "comparisons": 864, "max_linearity_abs_error": 2.1557281298677376e-14}
-
-CrI3-G160-long：待补，全量完成 0/20；训练依赖 None
-
-CrI3-B12-short：待补，全量完成 0/20；训练依赖 18235
-
-CrI3-B12-long：待补，全量完成 0/20；训练依赖 18235
-
-CrI3-B16-short：待补，全量完成 0/20；训练依赖 18235
-
-CrI3-B16-long：待补，全量完成 0/20；训练依赖 18235
-
-CrI3-B20-short：待补，全量完成 0/20；训练依赖 18235
-
-CrI3-B20-long：待补，全量完成 0/20；训练依赖 18235
-
-目前没有20结构全量完成的组合，不能给出平均模型DTR比值、R/S变化或J是否改变的结论。
+保护校验：1550份初始关键输入前后SHA256完全一致；运行时新增checkpoint和输入另由864份回执校验。HANDOFF未更新，旧结果和checkpoint未修改。

@@ -15,6 +15,7 @@ import shlex
 import stat
 import subprocess
 import sys
+import time
 
 BASE = Path(__file__).resolve().parent
 _asset_spec = importlib.util.spec_from_file_location('project_assets', BASE / 'assets.py')
@@ -103,6 +104,10 @@ class Sync:
         self.excluded = []
         self.counts = collections.Counter()
 
+    def phase(self, name):
+        save_json(self.base / 'current-operation.json', {'time': stamp(), 'operation': name})
+        print(json.dumps({'time': stamp(), 'phase': name}), flush=True)
+
     def note(self, relative, reason):
         self.counts[reason] += 1
         self.excluded.append({'path': str(relative), 'reason': reason})
@@ -142,10 +147,17 @@ class Sync:
         if not project.is_dir() or project.is_symlink():
             return
         path = project / 'control/server-files/index.json'
+        # Large-file size metadata does not need a full research-tree walk on
+        # every code/result upload. Scientific result files are scanned below.
+        interval = self.settings.get('asset_inventory_interval_seconds', 0)
+        if interval and path.is_file() and time.time() - path.stat().st_mtime < interval:
+            return
         data = (json.dumps(_assets.asset_inventory(project, SECRETS), indent=2,
                            sort_keys=True, ensure_ascii=True) + '\n').encode()
         if not path.is_file() or path.read_bytes() != data:
             atomic(path, data, 0o644)
+        elif interval:
+            path.touch()
 
     def candidates(self):
         for root in self.settings['recursive_roots']:
@@ -288,16 +300,23 @@ class Sync:
         self.repo.mkdir(parents=True, exist_ok=True)
         if not (self.repo / '.git').exists():
             run(['git', 'init', '-b', 'main', self.repo])
-        self.git('config', 'user.name', 'Workspace Sync')
-        self.git('config', 'user.email', self.settings['email'])
-        self.git('config', 'core.hooksPath', '/dev/null')
-        self.git('config', '--replace-all', 'credential.helper', '')
-        self.git('config', '--add', 'credential.helper', f'!{GH} auth git-credential')
-        self.git('config', 'gc.auto', '0')
-        self.git('config', 'http.version', 'HTTP/1.1')
-        self.git('config', 'http.sslVersion', 'tlsv1.2')
-        self.git('config', 'http.lowSpeedLimit', '1')
-        self.git('config', 'http.lowSpeedTime', '30')
+        # Avoid rewriting the shared-filesystem config ten times every cycle.
+        current = collections.defaultdict(list)
+        for entry in self.git('config', '--null', '--list').split('\0'):
+            if '\n' in entry:
+                key, value = entry.split('\n', 1)
+                current[key.lower()].append(value)
+        desired = {'user.name': 'Workspace Sync', 'user.email': self.settings['email'],
+                   'core.hooksPath': '/dev/null', 'gc.auto': '0',
+                   'http.version': 'HTTP/1.1', 'http.sslVersion': 'tlsv1.2',
+                   'http.lowSpeedLimit': '1', 'http.lowSpeedTime': '30'}
+        for key, value in desired.items():
+            if current[key.lower()] != [value]:
+                self.git('config', '--replace-all', key, value)
+        helpers = ['', f'!{GH} auth git-credential']
+        if current['credential.helper'] != helpers:
+            self.git('config', '--replace-all', 'credential.helper', helpers[0])
+            self.git('config', '--add', 'credential.helper', helpers[1])
 
     def snapshot(self, payloads, manifest):
         previous_path = self.repo / 'SYNC_MANIFEST.json'
@@ -317,7 +336,7 @@ class Sync:
             path = self.safe_destination(name)
             if not path.exists() or path.read_bytes() != data:
                 atomic(path, data, 0o755 if executable else 0o644)
-            else:
+            elif stat.S_IMODE(path.stat().st_mode) != (0o755 if executable else 0o644):
                 path.chmod(0o755 if executable else 0o644)
         save_json(previous_path, manifest)
         atomic(self.repo / 'README.md', (
@@ -408,15 +427,25 @@ class Sync:
         return info['html_url']
 
     def sync(self, local=False):
+        started = time.monotonic()
+        if not local:
+            previous_path = self.base / 'status.json'
+            previous = json.loads(previous_path.read_text()) if previous_path.exists() else {}
+            previous.pop('error', None)
+            save_json(previous_path, {**previous, 'state': 'running', 'time': stamp()})
+        self.phase('refresh job status')
         try:
             refresh_job_status(self.workspace)
         except Exception as error:
             # Job status is useful metadata, but it must never block a project snapshot.
             print(f'Job status refresh skipped: {type(error).__name__}: {error}', file=sys.stderr)
+        self.phase('scan source files and server inventory')
         payloads, manifest = self.scan()
+        self.phase('initialize mirror')
         self.init()
         remote_head = None
         if not local:
+            self.phase('check remote repository')
             connection = json.loads((self.base / 'connection.json').read_text())
             info = self.gh_json(f"repos/{connection['owner']}/{connection['repository']}")
             if info['private'] != connection.get('private', True) or info['owner']['login'] != connection['owner']:
@@ -437,17 +466,21 @@ class Sync:
                               remote_head, 'HEAD'], accepted=(0, 1, 128))
                 if result.returncode:
                     raise RuntimeError('Independent remote changes; upload paused')
+        self.phase('write mirror snapshot')
         commit = self.snapshot(payloads, manifest)
         if not local:
             if remote_head != commit:
+                self.phase('upload snapshot')
                 self.push()
+            self.phase('verify remote commit')
             remote = self.gh_json(f"repos/{connection['owner']}/{connection['repository']}/git/ref/heads/main")['object']['sha']
             if remote != commit:
                 raise RuntimeError('Remote verification failed')
             save_json(self.base / 'remote-state.json', {'commit': commit, 'time': stamp()})
         state = {'state': 'local-ready' if local else 'synced', 'time': stamp(),
                  'commit': commit, 'files': len(payloads), 'excluded': self.counts,
-                 'last_success': stamp() if not local else None}
+                 'last_success': stamp() if not local else None,
+                 'duration_seconds': round(time.monotonic() - started, 1)}
         save_json(self.base / 'status.json', state)
         return state
 
@@ -517,6 +550,10 @@ def main():
             print('Another sync is running; skipped')
             return 0
         task = Sync()
+        def terminated(signum, frame):
+            raise RuntimeError('Synchronization interrupted by service stop or timeout')
+        if args.command == 'run':
+            signal.signal(signal.SIGTERM, terminated)
         try:
             if args.command == 'login':
                 authenticated = subprocess.run([str(GH), 'auth', 'login', '--hostname', 'github.com',

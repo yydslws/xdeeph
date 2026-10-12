@@ -77,6 +77,26 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(self.task.counts['possible-secret'], 1)
         self.assertEqual(self.task.counts['possible-parameter-array'], 1)
 
+    def test_existing_mirror_configuration_is_not_rewritten(self):
+        self.task.init()
+        with patch.object(self.task, 'git', wraps=self.task.git) as calls:
+            self.task.init()
+        self.assertEqual([call.args for call in calls.call_args_list],
+                         [('config', '--null', '--list')])
+
+    def test_recent_inventory_does_not_skip_new_scientific_results(self):
+        project = self.source / 'projects/xdeeph'
+        inventory = project / 'control/server-files/index.json'
+        inventory.parent.mkdir(parents=True)
+        inventory.write_text('{}\n')
+        result = project / 'results/CrI3/se-taylor-v1/run/results.csv'
+        result.parent.mkdir(parents=True)
+        result.write_text('metric,value\nMAE,0.001\n')
+        self.settings['recursive_roots'] = ['projects/xdeeph']
+        with patch.object(service._assets, 'asset_inventory', side_effect=AssertionError('unexpected tree walk')):
+            payloads, _ = self.task.scan()
+        self.assertIn('projects/xdeeph/results/CrI3/se-taylor-v1/run/results.csv', payloads)
+
     def test_complete_project_view_discovers_nested_docs_without_payloads(self):
         project = self.source / 'projects/xdeeph'
         self.settings.update(recursive_roots=['projects/xdeeph'])

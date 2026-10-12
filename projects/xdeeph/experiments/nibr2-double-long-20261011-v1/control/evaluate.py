@@ -13,7 +13,9 @@ def models():
  out=[]
  for kind in ['latest','best']:
   for p in sorted((src/'params'/f'{kind}.pytree').glob('epoch_*'),key=lambda p:int(p.name[6:])):
-   ep=int(p.name[6:]);out.append(dict(id=f'NiBr2-G96-double-long-seed42-{kind}-epoch{ep}',source_model=str(src),epoch=ep,kind=kind,seed=42,material='NiBr2',basis='G96',trajectory='NiBr2-G96-double-long-seed42'))
+   ep=int(p.name[6:])
+   if kind=='latest' and ep==1:continue  # automatic initialization snapshot; retained, outside 89-epoch periodic schedule
+   out.append(dict(id=f'NiBr2-G96-double-long-seed42-{kind}-epoch{ep}',source_model=str(src),epoch=ep,kind=kind,seed=42,material='NiBr2',basis='G96',trajectory='NiBr2-G96-double-long-seed42'))
  assert sum(m['kind']=='latest' for m in out)==15,[(m['kind'],m['epoch']) for m in out]
  assert len(out)==16;return out
 T=[x for x in load(O/'NiBr2/tasks.json') if x['model']=='NiBr2-G96-long'];assert len(T)==20

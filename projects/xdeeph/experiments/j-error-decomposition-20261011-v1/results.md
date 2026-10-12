@@ -127,7 +127,7 @@ h0占主导。h0·I只表示矩阵对自旋指标相同，h0仍可随输入磁�
 
 MAE=平均|复数误差|；相对L1误差=sum|误差|/sum|DFT|，包括全部有向物理元素。下表只列主要位置箱，其它箱和轨道、自旋箱均在bin-matrix-errors.csv；主要箱在全部同类箱内的误差/敏感度排名在major-bin-error-sensitivity-ranks.csv。
 
-| 模型 | 位置箱 | MAE | 相对L1误差 | 平均|sens| |
+| 模型 | 位置箱 | MAE | 相对L1误差 | 平均 abs(sens) |
 |---|---|---|---|---|
 | G96-short | Br_onsite | 5.338e-04 | 0.102% | 6.579e-03 |
 | G96-short | Ni_onsite_semicore_touch | 7.855e-04 | 0.045% | 2.230e-02 |
@@ -163,5 +163,5 @@ CrI3 overlap只读检查
 
 执行与保护
 
-7模型采用storage-slim v2的Task/model/infer/finish接口，任务脚本内只重绑定持久输出根目录，没有改入口。N3 fp64、bs1、float64磁矩、complex128输出、diffusion_iterations=2；设备回执均cpu:0。整批提交估算0.593 GiB，实际实验目录约16.4 MiB；/share结束剩余约579.2 GiB。
+7模型采用storage-slim v2的Task/model/infer/finish接口，任务脚本内只重绑定持久输出根目录，没有改入口。N3 fp64、bs1、float64磁矩、complex128输出、diffusion_iterations=2；设备回执均cpu:0。整批提交估算0.593 GiB，实际实验目录约17.0 MiB；/share结束剩余约557.0 GiB。
 preservation-check.json记录634个源文件起止SHA256，全部一致。覆盖HANDOFF、选定epoch的params/states、split、输入图、sensitivities及读取旧结果。推理回执在models/*/receipt.json，验证表在inference-verification.csv；原始预测及模型临时副本均已由新入口在节点本地删除。Slurm站点强制日志写/share/lws/slurm，是调度器自动创建路径；本任务新脚本、统计、图和结论均在本实验目录。
