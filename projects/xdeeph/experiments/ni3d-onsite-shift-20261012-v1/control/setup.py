@@ -1,4 +1,4 @@
-from common import *
+from onsite_lib import *
 import shutil,subprocess
 assert not (E/'models.json').exists()
 models=load(V/'models.json');assert len(models)==7;save(E/'models.json',models)
