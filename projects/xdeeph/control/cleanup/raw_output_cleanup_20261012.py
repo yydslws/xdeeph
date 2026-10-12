@@ -2,6 +2,7 @@
 import csv, gzip, hashlib, json, os, re, stat, subprocess, sys, time
 from pathlib import Path
 from collections import defaultdict, Counter
+from concurrent.futures import ThreadPoolExecutor
 R=Path('/share/lws/projects/xdeeph'); B=R/'control/storage-inventory-20261012-v1'; C=R/'control/cleanup'
 P='raw-output-'; D='20261012'
 def dump(name,obj):
@@ -186,9 +187,12 @@ def execute():
     for v in plan:groups[v['experiment']].append(v)
     def verify(paths):
         last=time.monotonic()
-        for i,p in enumerate(paths,1):
+        def one(p):
             assert Path(p).is_file() and sha(p)==prot[p]['sha256'],('protected file changed',p)
-            if time.monotonic()-last>20:print('VERIFY',i,'/',len(paths),p,flush=True);last=time.monotonic()
+            return p
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            for i,p in enumerate(pool.map(one,paths),1):
+                if time.monotonic()-last>20:print('VERIFY',i,'/',len(paths),p,flush=True);last=time.monotonic()
     expected=json.loads((C/(P+'jobs-preflight-'+D+'.json')).read_text())['active_ids']
     jobbaseline=json.loads((C/(P+'jobs-preflight-'+D+'.json')).read_text())
     sourcebaseline=read('evidence-texts.json')
