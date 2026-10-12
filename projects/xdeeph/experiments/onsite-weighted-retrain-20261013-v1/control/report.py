@@ -44,8 +44,8 @@ def final():
  axes[0,0].legend(fontsize=7);fig.tight_layout();fig.savefig(E/'training-curves.png',dpi=170);fig.savefig(E/'training-curves.pdf');plt.close(fig)
  best=next(r for r in weighted if r['kind']=='best');ni=1-best['Ni_d_diag_MAE']/baseline['Ni_d_diag_MAE'];br=1-best['Br_p_MAE']/baseline['Br_p_MAE'];overall=best['all_MAE']/baseline['all_MAE']
  if best['J_ratio']>=.9 and overall<=1.2:judgement='加权有效，支持J偏小主要与这些元素在loss里占比太低有关。标签缩放也改变参数化/梯度尺度，因此不是严格的单变量因果证明。'
- elif best['J_ratio']>baseline['J_ratio'] and overall>1.2:judgement='J变准，但整体MAE明显变差，有取舍。'
- elif ni>=.2 and best['J_ratio']<.9:judgement='Ni d onsite误差明显下降，但J仍未达到预定标准；与前面一阶解释存在矛盾，不硬下结论。'
+ elif abs(1-best['J_ratio'])<abs(1-baseline['J_ratio']) and overall>1.2:judgement='J变准，但整体MAE明显变差，有取舍。'
+ elif ni>=.2 and abs(1-best['J_ratio'])>=.9*abs(1-baseline['J_ratio']):judgement='Ni d onsite误差明显下降，但J的偏差基本没改善；与前面一阶解释存在矛盾，不硬下结论。'
  elif ni<.1:judgement='Ni d onsite误差没怎么降，说明单靠权重无效，模型在本设定下仍学不到这部分依赖。'
  else:judgement='结果未达到加权有效的预定标准；改善有限，暂不做更强结论。'
  hashes('end');status();body=(E/'results.md').read_text();disk=usage()

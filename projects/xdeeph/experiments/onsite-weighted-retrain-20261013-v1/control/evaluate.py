@@ -77,6 +77,9 @@ def one(item):
  if sid in g['inp']['train']:
   hb=[v[a:b].reshape(*shape) for a,b,shape in zip(g['boundaries'][:-1],g['boundaries'][1:],g['shapes'])];ev,q=s.energy.eigens(hb,GEOM,verify=sid==g['inp']['train'][0]);row['energy']=float(ev[:,108:288].sum(1).mean())
  return row
+def worker_open(graph):
+ # Forked ZIP readers must have independent file descriptions/seek offsets.
+ G['inferz']=zipfile.ZipFile(graph)
 def fit(rows,dest):
  ref=np.load(M/'reference.npz');ids=list(map(str,ref['structures']));lookup={r['structure']:r for r in rows};tr=[lookup[s] for s in ids];x=ref['X'];ev=np.load(M/'DFT-training-occupied-eigenvalues.npy',mmap_mode='r');dft=ev[:,:,108:288].sum(2).mean(1);yy=np.column_stack([dft,[r['energy'] for r in tr]])
  j=-regress(x,yy,huber=True)[0][0,0,:]/27;draws=np.load(V/'bootstrap-structure-indices.npy');boots=[]
@@ -94,7 +97,12 @@ def run(mode,index=0):
  # model/config overhead; subsequent tasks use the newly measured pilot peak.
  historical_raw=6254449561;reserve=math.ceil((historical_raw*(1 if pilot else 4/3)+8*2**30+256*2**20)*1.5)
  if not pilot:
-  peak=load(E/'control/space/pilot-original-best/scratch-peak.json')['measured_peak_bytes'];reserve=max(math.ceil(peak*4/3*1.5),math.ceil((historical_raw*4/3+8*2**30+256*2**20)*1.5))
+  peak=load(E/'control/space/pilot-original-best/scratch-peak.json')['measured_peak_bytes']*4/3
+  # Scale the measured 300-structure peak to 400 structures (same model/JIT
+  # shapes); later same-size measurements can raise this basis, never lower it.
+  for p in (E/'control/space').glob('*/scratch-peak.json'):
+   if p.parent.name!='pilot-original-best':peak=max(peak,load(p)['measured_peak_bytes'])
+  reserve=math.ceil(peak*1.5)
  reservation=Reservation(reserve,regdest)
  try:
   with LocalTask(m['id'],dest,peak_bytes=reserve,model_id=m['id']) as t:
@@ -102,7 +110,7 @@ def run(mode,index=0):
    assert cfg['model']['diffusion_iterations']==2
    with zipfile.ZipFile(graph) as z:assert rd(z,'0:magmom').dtype==np.float64
    pred=t.infer(cfg,graph);init(graph,w);assert set(pred)==set(IDS)
-   with ProcessPoolExecutor(max_workers=int(os.environ.get('SLURM_CPUS_PER_TASK','8'))) as pool:rows=list(pool.map(one,[(sid,str(pred[sid])) for sid in IDS]))
+   with ProcessPoolExecutor(max_workers=int(os.environ.get('SLURM_CPUS_PER_TASK','8')),initializer=worker_open,initargs=(str(graph),)) as pool:rows=list(pool.map(one,[(sid,str(pred[sid])) for sid in IDS]))
    csvout(dest/'per-structure.csv',[dict(r,energy=r.get('energy','')) for r in rows]);result=fit(rows,dest);result.update(done=True,model=m['id'],epoch=m['epoch'],kind=m['kind'],w=w,precision='N3 fp64 bs1 float64 magmom complex128 diffusion_iterations2',valence=[109,288],k_points=16)
    if pilot:
     expected=.72411149;result.update(expected_J_ratio=expected,pilot_agrees=abs(result['J_ratio']-expected)<1e-7)
@@ -111,4 +119,24 @@ def run(mode,index=0):
    save(dest/'completion.json',result);t.receipt['manifest']=dict(path=str(graph),sha256=sha(graph),records=[dict(state_id=sid,source_id=sid) for sid in IDS]);reservation.peak=max(reservation.peak,tree_bytes(t.scratch));t.finish()
  finally:reservation.close()
  print(json.dumps(result),flush=True)
-if __name__=='__main__':run(sys.argv[1],int(sys.argv[2]) if len(sys.argv)>2 else 0)
+def reduce_pilot():
+ old=E/'pilot/pilot-original-best';receipt=load(old/'receipt.json');scratch=Path(receipt['scratch']);assert receipt['status']=='failed' and scratch.is_dir() and receipt['task_id']=='pilot-original-best'
+ graph=Path(load(M/'first-order-inputs.json')['graph']);dest=E/'pilot/pilot-original-best-reduced';dest.mkdir(exist_ok=False)
+ reserve=math.ceil(load(E/'control/space/pilot-original-best/scratch-peak.json')['measured_peak_bytes']*1.5);regdest=E/'control/space/pilot-reduction';regdest.mkdir(exist_ok=False);reservation=Reservation(reserve,regdest)
+ # Recover only this experiment's verified successful inference. No old
+ # experiment, failed foreign scratch or source checkpoint is cleaned.
+ t=LocalTask.__new__(LocalTask);t.id='pilot-original-best';t.dest=dest;t.scratch=scratch;t.token=(scratch/'.owned-task').read_text();t.policy=slim.POLICY.copy();t.model_id=t.id;t.receipt=receipt;t.receipt.update(status='running',reduction_retry=True,reused_inference_job=20557)
+ t.hashes={q:d['start_sha256'] for q,d in load(E/'preservation-check.json')['files'].items()};t.hashes.update(slim.protect([graph]))
+ try:
+  with t:
+   reservation.start(scratch);pred={r['state_id']:r['path'] for r in receipt['raw'] if r['name']=='hamiltonian_pred.h5'};init(graph,1);assert set(pred)==set(IDS)
+   for r in receipt['raw']:assert Path(r['path']).stat().st_size==r['bytes'] and sha(r['path'])==r['sha256']
+   with ProcessPoolExecutor(max_workers=int(os.environ.get('SLURM_CPUS_PER_TASK','8')),initializer=worker_open,initargs=(str(graph),)) as pool:rows=list(pool.map(one,[(sid,pred[sid]) for sid in IDS]))
+   csvout(dest/'per-structure.csv',rows);result=fit(rows,dest);expected=.72411149;result.update(done=True,model='pilot-original-best',epoch=661,kind='best',w=1,expected_J_ratio=expected,pilot_agrees=abs(result['J_ratio']-expected)<1e-7,reused_inference_job=20557,reduction_job=os.environ.get('SLURM_JOB_ID'));assert result['pilot_agrees'],result
+   sums={k:sum(r[k] for r in rows) for k in ['supervised_abs_error_sum','physical_abs_error_sum','Ni_d_abs_error_sum','Br_p_abs_error_sum']};fraction=(sums['Ni_d_abs_error_sum']+sums['Br_p_abs_error_sum'])/sums['supervised_abs_error_sum'];result.update(loss_mask_sums=sums,supervised_target_fraction=fraction,supervised_ideal_w=1/fraction-1,supervised_weighted_fraction16=16*fraction/(1-fraction+16*fraction))
+   save(E/'control/pilot-comparison.json',result);save(dest/'completion.json',result);t.receipt['manifest']=dict(path=str(graph),sha256=sha(graph),records=[dict(state_id=sid,source_id=sid) for sid in IDS]);reservation.peak=max(reservation.peak,tree_bytes(scratch));t.finish()
+ finally:reservation.close()
+ print(json.dumps(result),flush=True)
+if __name__=='__main__':
+ if sys.argv[1]=='pilot-reduce':reduce_pilot()
+ else:run(sys.argv[1],int(sys.argv[2]) if len(sys.argv)>2 else 0)
