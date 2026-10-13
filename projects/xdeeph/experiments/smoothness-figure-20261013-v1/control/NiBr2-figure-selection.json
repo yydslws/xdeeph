@@ -1,0 +1,36 @@
+{
+  "models": [
+    {
+      "id": "NiBr2-G160-short",
+      "MAE_native": 6.681693048449233e-05
+    },
+    {
+      "id": "NiBr2-B20-short",
+      "MAE_native": 7.506454858230427e-05
+    },
+    {
+      "id": "NiBr2-G160-long",
+      "MAE_native": 3.0386794605874456e-05
+    },
+    {
+      "id": "NiBr2-B16-long",
+      "MAE_native": 3.0289991627796553e-05
+    }
+  ],
+  "components": [
+    {
+      "row": 12,
+      "column": 26,
+      "component": "real",
+      "label": "实部 H[d1(m=1)↑, d1(m=1)↓]"
+    },
+    {
+      "row": 10,
+      "column": 24,
+      "component": "real",
+      "label": "实部 H[d1(m=-1)↑, d1(m=-1)↓]"
+    }
+  ],
+  "rule": "four MAE-matched models pooled mean component RMS; select largest two distinct matrix positions; Hermitian-conjugate duplicate positions excluded",
+  "trajectory_centering": "each model each component subtracts its own angular mean"
+}

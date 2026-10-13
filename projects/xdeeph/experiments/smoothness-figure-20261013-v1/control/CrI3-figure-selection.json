@@ -1,0 +1,36 @@
+{
+  "models": [
+    {
+      "id": "CrI3-G160-short-seed42",
+      "MAE_native": 8.181373e-05
+    },
+    {
+      "id": "CrI3-B16-short-seed42",
+      "MAE_native": 8.131116e-05
+    },
+    {
+      "id": "CrI3-G160-long-seed42",
+      "MAE_native": 4.743669e-05
+    },
+    {
+      "id": "CrI3-B16-long-seed42",
+      "MAE_native": 4.752744e-05
+    }
+  ],
+  "components": [
+    {
+      "row": 3,
+      "column": 17,
+      "component": "real",
+      "label": "实部 H[p1(m=-1)↑, p1(m=-1)↓]"
+    },
+    {
+      "row": 5,
+      "column": 19,
+      "component": "real",
+      "label": "实部 H[p1(m=1)↑, p1(m=1)↓]"
+    }
+  ],
+  "rule": "four MAE-matched models pooled mean component RMS; select largest two distinct matrix positions; Hermitian-conjugate duplicate positions excluded",
+  "trajectory_centering": "each model each component subtracts its own angular mean"
+}
