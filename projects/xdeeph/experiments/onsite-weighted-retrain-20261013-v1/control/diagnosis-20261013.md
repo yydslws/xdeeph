@@ -645,3 +645,7 @@ exit_code=1
 已补 train-completion.json 和 normalization-runtime.json；finish_train.py 只含原 cli() 后 bookkeeping，同样 split/Use-Best-Epoch 断言，不导入或调用训练 CLI。train.py 捕获成功 SystemExit，非零退出仍抛出。plan 跳过初始 epoch_1，保留目录及其余断言，说明保存到 checkpoints-note.txt。baseline 10–22 按用户明确指定的暂时性失败重交，未跳过点。指定 6 个作业经 squeue 名称核对后取消，取消后队列为空。plan 21889 已成功生成 11 点；evaluation 21890（0–10，afterok:21889），baseline 21891（10–22，无依赖），summary 21892（afterok:21890:21891）。全部 8 核/64G、--gres=none、CPU 环境，不设数组并发限制。stats-only/实测峰值加50%/90秒重查逻辑未改。
 
 提交后发现 evaluation 21890_10 在 qdd10nb24a01g1 启动时 FAILED（ExitCode=0:53，RaisedSignal:53）；21890_9 已不在队列且 scontrol 查不到，状态未确认；详情保存在 resubmission-20261013.json，未取消或改动任何其他作业。这意味着 summary 的 afterok 链仍有失败风险，当前不能宣称全链正常。
+
+## 2026-10-14 空间登记修复与重交
+
+Reservation 仅在门锁临界区确认空间足够后创建、锁定并写入登记；等待者不占额度，无法解析的已锁登记计0并记录 unreadable_locked_file。门槛和90秒间隔不变。四进程隔离测试通过，脚本和输出保存 reservation-test-20261014。evaluation 9/10 应用日志均不存在；10 Slurm 记录为节点01启动即 FAILED signal53，9历史状态未知；本次避开节点01。仅取消旧数组未完成且仍在队列的14个任务和21892；已完成点保留。旧共享登记移入space-stale-20261014，删除节点10的14个已取消任务空登记文件，无推理scratch需清理。重交weighted 21920 下标1,2,3,4,6,9,10，baseline 21921 下标14–22，summary 21922 依赖afterok:21920:21921；8核64G CPU，无GPU、无限流。提交后核对节点09获准5个、节点10获准4个、等待7个，无解析异常事件，空间互锁已解除。详情resubmission-20261014.json和reservation-verification-20261014.json。
