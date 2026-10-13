@@ -153,7 +153,9 @@ class SyncTests(unittest.TestCase):
 
     def test_project_images_include_experiments_and_per_run_results(self):
         self.settings.update(recursive_roots=['projects/xdeeph'])
-        images = {'experiments/active/plot.png': b'\x89PNG\r\n\x1a\n\x00image',
+        images = {'results/overview.svg': b'<svg></svg>',
+                  'results/analysis/overview.svg': b'<svg></svg>',
+                  'experiments/active/plot.png': b'\x89PNG\r\n\x1a\n\x00image',
                   'control/analysis/photo.jpg': b'\xff\xd8\xff\x00image',
                   'methods/diagram.gif': b'GIF89a\x00image',
                   'code/assets/diagram.webp': b'RIFF1234WEBP\x00image',

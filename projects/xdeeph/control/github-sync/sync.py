@@ -177,7 +177,8 @@ class Sync:
                     children[:] = []
                     files = [name for name in files if name == 'README.md']
                 if relative_directory == self.project_prefix() + '/results':
-                    files = [name for name in files if name == 'README.md']
+                    files = [name for name in files if name == 'README.md'
+                             or self.project_figure(Path(directory) / name)]
                 keep = []
                 for name in sorted(children):
                     path = Path(directory) / name
@@ -273,7 +274,7 @@ class Sync:
             if (result_relative.startswith(self.project_prefix() + '/results/')
                     and not result_relative.startswith(self.project_prefix() + '/results/summaries/')
                     and result_relative != self.project_prefix() + '/results/README.md'):
-                if not self.per_run_result(path) or not (self.result_text(path) or self.project_figure(path)):
+                if not self.project_figure(path) and not (self.per_run_result(path) and self.result_text(path)):
                     self.note(relative, 'not-small-scientific-result')
                     continue
             if (path.suffix.lower() not in self.settings['text_extensions']

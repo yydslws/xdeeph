@@ -12,6 +12,6 @@ Start with [project README](projects/xdeeph/README.md), [AGENTS](projects/xdeeph
 Source: /share/lws. One-way snapshots every five minutes when files change.
 Workspace-relative paths are retained. Original development Git history is not imported.
 SYNC_MANIFEST.json records file hashes and link targets; links are not followed.
-Small per-run CSV/JSON/TXT/Markdown scientific results are uploaded from their existing paths. Weights, training states, datasets, Hamiltonian containers, large prediction arrays, logs, environments, caches, temporary files and credentials remain local.
+Small per-run CSV/JSON/TXT/Markdown scientific results and project images/PDF figures are uploaded from their existing paths. Weights, training states, datasets, Hamiltonian containers, large prediction arrays, logs, environments, caches, temporary files and credentials remain local.
 This repository is not a complete model or dataset backup.
 Make edits on the server; independent remote commits pause automatic uploads.
