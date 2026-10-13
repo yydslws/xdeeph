@@ -6,7 +6,7 @@ w=16。原 long best 的 Ni d 完整10×10绝对误差和为 359.72606990，Br �
 
 令 f 为两块占比，解 w f/(1-f+w f)=0.5，得到 w=(1-f)/f=14.1571。取简单的16，加权后占 53.056%。16能让complex64标签乘法精确，避免换dtype或产生超过1e-12的舍入误差。
 
-CPU pilot已提交，正在核对0.72411149和实际受监督mask口径。
+pilot受监督mask口径：两块占 6.598%，理想w=14.1571，w=16后占 53.056%。pilot J比值=0.7241114918，目标0.72411149，一致=True。
 
 500个结构全部变换并读回：所选标签乘16最大误差=0.0；其余标签及所有其他数组逐位相同。overlap、磁矩、mask、shape_mask、顺序不变。
 
@@ -20,7 +20,7 @@ CPU任务在节点本地登记空间，按实测峰值加50%（并保守预留8G
 
 判读预先固定：J比值≥0.9且整体MAE≤原long的1.2倍算加权有效；J改善但整体MAE变差很多则报告取舍；Ni onsite误差明显下降但J不准则报告与一阶分析矛盾；Ni onsite误差没明显下降则说明单靠权重无效。
 
-实际新增持久占用：4.7191 GiB（du -sB1）；不做提交前/share空间估算。
+实际新增持久占用：5.4577 GiB（du -sB1）；不做提交前/share空间估算。
 
 提交记录：`control/submission.json`；所有作业正常排队，不抢占、不更改19000及任何旧任务。HANDOFF、原图、原long checkpoint/配置开始SHA256已记录，结束会再次核验。站点强制创建/share/lws/slurm空调度日志，脚本应用日志重定向到本实验目录；无法通过脚本阻止站点日志创建。
 
@@ -33,17 +33,68 @@ CPU任务在节点本地登记空间，按实测峰值加50%（并保守预留8G
     "job_id": 20557,
     "node": "qdd10nb24a10g1",
     "CPU_only": true,
-    "dependency": null
+    "dependency": null,
+    "reduction_job_id": 20560,
+    "gate_job_id": 20561,
+    "inference_job_status": "inference succeeded; reduction failed on shared ZIP handle",
+    "reduction_retry": "independent ZIP reader per process, original new scratch reused",
+    "J_ratio": 0.7241114917778041,
+    "agrees": true,
+    "gate_verified": true
   },
   "train": {
     "job_id": 20559,
     "node": "qdd10nb24a10g1",
     "gpu_count": 1,
-    "dependency": null
+    "dependency": null,
+    "status": "RUNNING",
+    "split_runtime_matches": true
   },
-  "evaluation_status": "await actual pilot agreement before submitting dependency chain",
+  "evaluation_status": "submitted with afterok; no array throttle or %N",
   "concurrency_cap": null,
-  "old_jobs_modified": false
+  "old_jobs_modified": false,
+  "plan": {
+    "job_id": 20563,
+    "dependency": "afterok:20559:20561",
+    "array": null,
+    "CPU_only": true,
+    "node": "Slurm allocation, no fixed CPU node",
+    "concurrency_cap": null,
+    "slurm_requested_gpu": false,
+    "status": "PENDING (Dependency)"
+  },
+  "evaluation": {
+    "job_id": 20565,
+    "dependency": "afterok:20563",
+    "array": "0-10",
+    "CPU_only": true,
+    "node": "Slurm allocation, no fixed CPU node",
+    "concurrency_cap": null,
+    "slurm_requested_gpu": false,
+    "status": "PENDING (Dependency)"
+  },
+  "baseline": {
+    "job_id": 20567,
+    "dependency": "afterok:20559:20561",
+    "array": "0-26",
+    "CPU_only": true,
+    "node": "Slurm allocation, no fixed CPU node",
+    "concurrency_cap": null,
+    "slurm_requested_gpu": false,
+    "status": "PENDING (Dependency)"
+  },
+  "summary": {
+    "job_id": 20569,
+    "dependency": "afterok:20565:20567",
+    "array": null,
+    "CPU_only": true,
+    "node": "Slurm allocation, no fixed CPU node",
+    "concurrency_cap": null,
+    "slurm_requested_gpu": false,
+    "status": "PENDING (Dependency)"
+  },
+  "predicted_weighted_checkpoints": 11,
+  "all_periodic_and_best_retained": true
 }
 
 ```
