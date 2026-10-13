@@ -39,7 +39,8 @@ def finish(rows,dest,m):
  slopes=[];leveldraws=np.load(R/'experiments/onsite-magnetic-dependence-20261013-v1/bootstrap-structure-indices.npy')
  for el in ['Ni','Br']:
   a=np.array([r[el+'_DFT_levels'] for r in rows]);b=np.array([r[el+'_model_levels'] for r in rows]);v=slope(a,b,leveldraws);result.update({el+'_'+k:val for k,val in v.items()});slopes.append(dict(element=el,atom='pooled',model=m['id'],**v))
-  for site in range(a.shape[1]):slopes.append(dict(element=el,atom=site,model=m['id'],**slope(a[:,site:site+1],b[:,site:site+1],leveldraws)))
+  atoms=[int(eb.G['keys'][e,3]) for e,element,spin in eb.G['onsite'] if element==(28 if el=='Ni' else 35)]
+  for site,atom in enumerate(atoms):slopes.append(dict(element=el,atom=atom,model=m['id'],**slope(a[:,site:site+1],b[:,site:site+1],leveldraws)))
  csvout(dest/'level-slopes.csv',slopes)
  np.savez_compressed(dest/'statistics.npz',structures=ids,total_first_order=total,first_order_components=parts,first_order_bootstrap=bc,energies=[r['energy'] for r in rows],Ni_model_levels=[r['Ni_model_levels'] for r in rows],Br_model_levels=[r['Br_model_levels'] for r in rows],Ni_DFT_levels=[r['Ni_DFT_levels'] for r in rows],Br_DFT_levels=[r['Br_DFT_levels'] for r in rows])
  log=Path(m['log']);history={int(e):float(v) for e,v in re.findall(r'\[train\] Epoch\s+(\d+).*?Val-Loss\s+([\d.eE+-]+)',log.read_text())};assert m['epoch'] in history;result.update(validation_MAE_log=history[m['epoch']],validation_log=str(log),done=True,model=m['id'],seed=m['seed'],num_blocks=m['num_blocks'],epoch=m['epoch'],kind=m['kind'],w=1,precision='N3 fp64 bs1 float64 magmom complex128 diffusion_iterations2',valence=[109,288],k_points=16,bootstrap_n=2000,level_site_centering='per atom, re-centered inside each structure bootstrap',sensitivity='j-error-decomposition-v2 corrected valence109:288',contribution_weights='total first-order error Huber weights shared for all parts; refit each bootstrap',MAE_units='native Hamiltonian units')

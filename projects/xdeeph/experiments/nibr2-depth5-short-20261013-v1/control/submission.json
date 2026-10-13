@@ -10,7 +10,9 @@
       ],
       "dependency": null,
       "node_request": "qdd10nb24a03g1",
-      "submitted_at": "2026-10-13T15:06:44.955655+08:00"
+      "submitted_at": "2026-10-13T15:06:44.955655+08:00",
+      "state_at_check": "RUNNING",
+      "allocated_nodes": "qdd10nb24a03g1"
     },
     {
       "role": "pilot",
@@ -25,7 +27,26 @@
       ],
       "dependency": null,
       "node_request": "Slurm chooses; CPU only",
-      "submitted_at": "2026-10-13T15:06:44.993483+08:00"
+      "submitted_at": "2026-10-13T15:06:44.993483+08:00",
+      "state_at_check": "RUNNING",
+      "allocated_nodes": "qdd10nb24a10g1"
+    },
+    {
+      "role": "pilot-gate-and-submit",
+      "job_id": "20931",
+      "dependency": "afterok:20930",
+      "node_request": "CPU; Slurm chooses",
+      "action": "verify pilot completed receipt, then submit official plan/evaluation/baselines/summary afterok chain",
+      "state_at_check": "PENDING",
+      "allocated_nodes": ""
     }
-  ]
+  ],
+  "initial_log_path_exception": {
+    "cause": "inherited SBATCH_OUTPUT and SBATCH_ERROR override #SBATCH headers",
+    "train_stdout": "/share/lws/slurm/nibr2-depth5-short-20929.out",
+    "train_stderr": "/share/lws/slurm/nibr2-depth5-short-20929.err",
+    "pilot_stdout": "/share/lws/slurm/depth5-pilot-20930.out",
+    "pilot_stderr": "/share/lws/slurm/depth5-pilot-20930.err",
+    "action": "original running jobs and external logs left untouched; subsequent sbatch uses explicit CLI --output/--error"
+  }
 }
