@@ -1,6 +1,6 @@
 {
   "task_id": "373",
-  "status": "running",
+  "status": "done",
   "scratch": "/tmp/storage-slim-21389-gsup113a",
   "filesystem": {
     "target": "/",
@@ -20,12 +20,181 @@
   },
   "cache_dir": "/share/lws/projects/xdeeph/control/storage-slim-20261011/shared-jax-cache",
   "cache_limit_bytes": 8589934592,
-  "raw": [],
+  "raw": [
+    {
+      "path": "/tmp/storage-slim-21389-gsup113a/outputs/2026-10-13_15-45-45/dft/10_9__magnitude-120/hamiltonian_pred.h5",
+      "state_id": "10_9__magnitude-120",
+      "name": "hamiltonian_pred.h5",
+      "bytes": 20745880,
+      "sha256": "f7a825ff23275f713ac31fb2372e784e8923302431b0041e1209ae61fa7442f1"
+    }
+  ],
   "compact": [],
   "storage_policy": {
     "mode": "stats-only",
     "models": [],
     "structures": []
   },
-  "model_id": "373"
+  "model_id": "373",
+  "model": {
+    "source": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model",
+    "epoch": 74,
+    "mode": "best",
+    "runtime": "/tmp/storage-slim-21389-gsup113a/runtime-model",
+    "assembly": "copy selected epoch on scratch; source never writable by infer"
+  },
+  "configuration": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/storage-slim-21389-gsup113a/inputs",
+      "outputs_dir": "/tmp/storage-slim-21389-gsup113a/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "CrI3-smoothness",
+        "graph_type": "HwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/storage-slim-21389-gsup113a/runtime-model",
+      "load_model_type": "best",
+      "load_model_epoch": 74,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "graph": {
+    "path": "/tmp/storage-slim-21389-gsup113a/generated/graph/CrI3-smoothness.infer-HwithM.memory.npz",
+    "sha256": "364452af8ef84e7961328535c54901d019fa725a1c1601f8f1f1f7eb3b4b6739",
+    "size": 9437119
+  },
+  "effective_cache_dir": "/tmp/storage-slim-21389-gsup113a/jax-cache",
+  "runtime": {
+    "started": "2026-10-13T07:45:45.656235+00:00",
+    "config": "/tmp/storage-slim-21389-gsup113a/config.toml",
+    "config_sha256": "0fdda36ca01f8bcf025384ec04207759634bdf1e52e63d91fcbbf9feaa0d9eb6",
+    "node": "qdd10nb24a09g1",
+    "job_id": "21389",
+    "environment": {
+      "XLA_FLAGS": "unset",
+      "JAX_ENABLE_X64": "1",
+      "JAX_PLATFORMS": "cpu",
+      "JAX_PLATFORM_NAME": "unset",
+      "CUDA_VISIBLE_DEVICES": "",
+      "JAX_COMPILATION_CACHE_DIR": "/tmp/storage-slim-21389-gsup113a/jax-cache",
+      "JAX_PERSISTENT_CACHE_ENABLE_XLA_CACHES": "unset",
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "1",
+      "SLURM_JOB_ID": "21389",
+      "SLURM_JOB_NODELIST": "qdd10nb24a09g1",
+      "PYTHONPATH": "/share/lws/projects/xdeeph/control/energy-validation-20261009-v1/runtime-deps:/share/lws/projects/xdeeph/code"
+    },
+    "python": "/share/lws/environments/deeph-xlafix/bin/python",
+    "inference_source": "/share/lws/projects/xdeeph/code/evaluation/smoothness/noise_source.py",
+    "inference_source_sha256": "591a2d78dbf302a8ab95946e990be07eaf88f5ec8994ab668e3cc94c2564ad70",
+    "finished": "2026-10-13T07:50:08.300281+00:00",
+    "jax_version": "0.11.0",
+    "jax_enable_x64": true,
+    "jax_cache_dir": "/tmp/storage-slim-21389-gsup113a/inputs/.jax_jit_cache",
+    "devices": [
+      "cpu:0"
+    ],
+    "controller_python": "3.12.12",
+    "controller_numpy": "2.5.3",
+    "uname": "Linux-5.15.0-94-generic-x86_64-with-glibc2.35",
+    "cache_max_size_requested": 8589934592
+  },
+  "inference_log": "[do] Loading configuration from /tmp/storage-slim-21389-gsup113a/config.toml\n[info] Log at \n/tmp/storage-slim-21389-gsup113a/outputs/2026-10-13_15-45-45/deepx.log\n[do] Establishing network control ...\n[do] Inference started! Consult the log file for further details.\n\n  +-[sub-do] Infer | :   0%|          | 0/1 [00:00<?, ?step/s]\n  +-[sub-do] Infer | : 100%|██████████| 1/1 [00:39<00:00, 39.92s/step]\n  +-[sub-do] Infer | : 100%|██████████| 1/1 [00:39<00:00, 39.92s/step]\n[done] Inference completed! Farewell~\n",
+  "manifest": {
+    "records": [
+      {
+        "state_id": "10_9__magnitude-120",
+        "kind": "magnitude",
+        "index": 120,
+        "value": 4.316879940032959,
+        "source_id": "10_9"
+      }
+    ]
+  },
+  "measured_local_peak_bytes": 233597309,
+  "source_hashes": {
+    "/share/lws/projects/xdeeph/HANDOFF.md": "7734eb487096fdd6a43536c008224d1729548a69da9b828c5b2c406d1518730a",
+    "/share/lws/projects/xdeeph/datasets/CrI3-graph/CrI3-mag.train-HwithM.memory.npz": "759b886096ed21f2d2bf8df76dc651f8b0b670058e57c0830a311d3a98542d5e",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n96/dataset_split.json": "75eebbf2475c2c8a4da1eda02f3a8b4e22ed9034db03d69a200a9a0720122f48",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/train.toml": "2982e3e3e143bc897a7526c66e3425094def7b2cf627a61a91281fa186f26583",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/variables.json": "43e28d7da7fdb853be730e86f785d1b26021b44aa6751b5498cac1ce36920f7c",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/_CHECKPOINT_METADATA": "269c687b6501a5ef9f19f25aa6f4dd22f7477a45807d6668cce3c4fe60b5579a",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/_METADATA": "83665b2e7a0a9b904f7c72cc758e55c9badc5cbd98adef9e5f689f7b65e43a4e",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/_sharding": "fd328c3bef2e757844c37769fa4146b5c559d624598660f115aa53547ca5ea05",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/manifest.ocdbt": "caab79374f5c908ee0cd87dc6bc67788b276fc22c2ed22f6488e90b4e6a0db27",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/metrics/metrics": "ab87e702b92c4c3f12500c7713f7b5bd0dd48b59ac11f1e1b97aa8fefa5fd788",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/array_metadatas/process_0": "73bc0a13a9d3d4c2e9a40f20da200b33740f1f93ec0dfc40a311938eacac4806",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/d/8e40ee56cce603ebf4d8e299071e983e": "672fdd0dbed1163fde9d5f625ab2f3e677499711fb66197fdf0d36538c451404",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/ocdbt.process_0/manifest.ocdbt": "222594dcea6526334b00c24e20f661d93ea85884200537ab13eae4f8cb13e2bf",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/0311abf67d4dae135334d636f8ac32a9": "4b4ebd487860ea10af607f24870225dc05357560f61d993c6ac3c3d21f9f1d80",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/3b7cc564604c350cd1626ff7042b0f7c": "6169a0ac75a55a85133c1de931e64ac11f68c7c39c3712ffc442ca92cb52b4ba",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/493e411b8c2f46f0ab18f4a292ed0c17": "be7d4b5b2866c6801da918f9027332ad3aa57e2196fe4a3c9a75b063f362f05a",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/84337cfc89f5cbcaa20d07525705498d": "4fc5fabdc15866b55d0563a425b580e00c96027ee9d8dcb169859ff5c171a121",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/_CHECKPOINT_METADATA": "3c6f25721970918afb7d68199b32fe5c5e6ee81041f9a35d46cf9a8c5d65b3bd",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/_METADATA": "f02e7a59c2b0035445721c5e3810b4f93bddcea5057391d9850772f9038c30d2",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/_sharding": "5a8722de5bfd61da2e130c4a29627e3b3d314c080f62c745a17213ce6ef09141",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/manifest.ocdbt": "446b375d5b9c15955a9dad7182e203ffdce4ec0f52d9ed1b40d437377709e980",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/metrics/metrics": "ab87e702b92c4c3f12500c7713f7b5bd0dd48b59ac11f1e1b97aa8fefa5fd788",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/array_metadatas/process_0": "467e3d9642466a555fd16c808eb6322ccd57eef1f4161086c4f141aca7da5652",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/d/08f081ec2565cccdabfb3dae51f1f64c": "cf27ac89ffd69e062f86adeabacd97dba20eb70e1f75e08e65bef6f33df2cba9",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/ocdbt.process_0/manifest.ocdbt": "f08bca1db855a84a079d5618856542a648b7045f9945ae00a6c5af5264540772",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/1e027691a4d0f31f0418442c8c899211": "52df7815c902cda97bf8477c95d68bc825c469562309d911f55171cf301e1762",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/522b58a1c482bb4a150f73a3fbeae8f1": "3900c5a23394c5c3ae98a75ac911dd586be6c914926de4ee08656645cb9bfd3b",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/b1ff6a2afac0a0fe189f779e2e0bce11": "8a88340e332997256eac1cc34e5913d041e1834fc97b78ba2c0e43c5c554dce1",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/d322d42b5a67a2ce3c011a5797ffc454": "ee8d40835cbf1db27fa4fc3a6d057d88d45123fd8e6e56fed3ebd12a65ffe901",
+    "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/retrain-20261002-basis-gaussian-default128/outputs/2026-10-05_23-53-36/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/fbc6c30f5555f1dc899d0d0afd58efb0": "0ee4411d06f3c848d54fda5c51a5f1661f94615d6762d26b8fceb9b0375088ab",
+    "/tmp/storage-slim-21389-gsup113a/generated/graph/CrI3-smoothness.infer-HwithM.memory.npz": "364452af8ef84e7961328535c54901d019fa725a1c1601f8f1f1f7eb3b4b6739"
+  },
+  "statistics": [
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/tasks/0373/10_9__magnitude-120.npz",
+      "bytes": 8889,
+      "sha256": "c96ca3bfae902c254fd7d838adb4f9cd8ce01d89833a77290b15175216101579"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/tasks/0373/completion.json",
+      "bytes": 182,
+      "sha256": "22ead785d923e4984f725745aae9f114c5163874bc4f09c4178808fad7e3b03e"
+    }
+  ],
+  "source_unchanged": true,
+  "scratch_deleted": true
 }
