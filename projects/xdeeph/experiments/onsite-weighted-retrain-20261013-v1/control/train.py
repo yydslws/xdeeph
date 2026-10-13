@@ -11,7 +11,12 @@ from deepx.XmSSfprlrWqK7XV6l.XCgjFctOaCaTS1PCb import cli
 dry='--dry-run' in sys.argv
 if not dry:assert not list((E/'outputs').glob('*/dataset_split.json')),'Training must start fresh'
 sys.argv=['deeph','train',str(E/'config.toml')]+(['--dry-run'] if dry else [])
-cli()
+try:
+    cli()
+except SystemExit as exc:
+    # deeph cli() raises SystemExit(0) after successful training; keep completion bookkeeping reachable.
+    if exc.code not in (None, 0):
+        raise
 if not dry:
  splits=list((E/'outputs').glob('*/dataset_split.json'));assert len(splits)==1 and load(splits[0])==load(SPLIT)
  output=splits[0].parent;log=(output/'deepx.log').read_text();assert 'Use-Best-Epoch' in log
