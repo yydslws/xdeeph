@@ -81,7 +81,7 @@ def main():
    diag.append(dict(model=m['id'],real_span_meV=float(np.ptp(zr)),imag_span_meV=float(np.ptp(zi)),real_imag_correlation=float(np.corrcoef(zr,zi)[0,1]),projection_correlation=float(np.corrcoef(xv,yv)[0,1])))
    q25,med,q75=data[m['id']+'__spectrum'];n=np.arange(1,41);b.semilogy(n,med,sty,color=col,lw=2.3,label=label(m));b.fill_between(n,q25,q75,color=col,alpha=.14);b.axhline(m['validation_mae']*1000,color=col,ls=':',lw=1.3)
    s=summary[m['id']];floors += [float(s['noise_floor_q25_meV']),float(s['noise_floor_q75_meV'])]
-  if mat=='CrI3':a.set(xlabel='实部（meV，已减去一圈的平均值）',ylabel='虚部（meV，已减去一圈的平均值）')
+  if mat=='CrI3':a.set(xlabel='实部（meV，已减去一圈的平均值）',ylabel='虚部（meV）\n已减去一圈的平均值')
   else:
    a.set(xlabel='H[d1(m=1)↑, d1(m=1)↓] 实部，自旋翻转项\n（meV，已减去一圈的平均值）',ylabel='H[d1(m=1)↑, d1(m=1)↑]\n自旋不翻转项的实部（meV）\n已减去一圈的平均值');a.xaxis.label.set_fontsize(15);a.yaxis.label.set_fontsize(14)
   a.set_aspect('equal',adjustable='box');a.grid(alpha=.2)
@@ -122,5 +122,7 @@ def main():
   savefig(fig,mat+'-magnitude');diagnostics[mat]=dict(panel_a=diag,magnitude_units=units,main_footer=footer,magnitude_footer=magfooter)
  for p,h in before.items():assert sha(Path(p))==h,p
  with (C/'redraw-check-v4.json').open('w') as f:json.dump(dict(no_inference=True,no_spectrum_transform=True,cpu_only=True,protected_hashes=before,unchanged=True,diagnostics=diagnostics),f,ensure_ascii=False,indent=2)
- print(json.dumps(diagnostics,ensure_ascii=False,indent=2))
+ for p in (C/'mpl-v4').glob('*.json'):
+  if not p.stem.endswith('-v4'):p.replace(p.with_name(p.stem+'-v4.json'))
+ print('Four figures saved; preserved inputs unchanged.')
 if __name__=='__main__':main()
