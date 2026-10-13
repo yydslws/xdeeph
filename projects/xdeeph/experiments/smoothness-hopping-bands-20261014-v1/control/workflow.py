@@ -126,6 +126,7 @@ def run(index,pilot=False):
  name=('pilot-'+mat) if pilot else f'{index:04d}';dest=E/('pilot' if pilot else 'tasks')/name
  regdest=E/'registrations'/name;regdest.mkdir(parents=True,exist_ok=False)
  estimate=load(C/'space-estimate.json');reserve=estimate.get('local_reserve_bytes',estimate['local_initial_reserve_bytes']);reservation=Reservation(reserve,regdest)
+ admitted=time.time()
  try:
   with LocalTask(name,dest,peak_bytes=reserve,storage_mode='stats-only') as t:
    reservation.start(t.scratch);graph,rr=old.graph_build(mat,points,t.scratch);model=t.model(m['source'],m['epoch'],ensure_vr_focus=True)
@@ -162,7 +163,7 @@ def run(index,pilot=False):
     for extra in p.parent.glob('*.h5'):extra.unlink()
     print('EXTRACTED',m['id'],r['state_id'],flush=True)
    if pilot:save(dest/'pilot-check.json',dict(passed=all(v['passed'] for v in checks),checks=checks));assert all(v['passed'] for v in checks),checks
-   save(dest/'completion.json',dict(done=True,model=m['id'],points=len(rr),angles=angles,local_peak_bytes=reservation.peak,elapsed_seconds=time.time()-started,share_added_bytes=tree_bytes(dest),has_overlap=sel['has_overlap'],band_energy_definition='Mean over same 16 k points of occupied valence bands 109-288 (180 states); total occupied 1-288 also retained separately',raw_retained_on_share=False))
+   save(dest/'completion.json',dict(done=True,model=m['id'],points=len(rr),angles=angles,local_peak_bytes=reservation.peak,elapsed_seconds=time.time()-admitted,total_elapsed_including_space_wait_seconds=time.time()-started,space_wait_seconds=admitted-started,share_added_bytes=tree_bytes(dest),has_overlap=sel['has_overlap'],band_energy_definition='Mean over same 16 k points of occupied valence bands 109-288 (180 states); total occupied 1-288 also retained separately',raw_retained_on_share=False))
    t.receipt['manifest']=dict(records=rr);t.receipt['measured_local_peak_bytes']=reservation.peak;t.finish()
  finally:reservation.close()
 
