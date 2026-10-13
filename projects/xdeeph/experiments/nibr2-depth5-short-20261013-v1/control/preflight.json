@@ -1,0 +1,154 @@
+{
+  "source_config": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n96/config.toml",
+  "fallback_used": false,
+  "all_checked_equal": true,
+  "checks": {
+    "net_irreps": {
+      "original": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "new": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "equal": true
+    },
+    "basis_num": {
+      "original": 96,
+      "new": 96,
+      "equal": true
+    },
+    "basis_type": {
+      "original": "gaussian",
+      "new": "gaussian",
+      "equal": true
+    },
+    "num_heads": {
+      "original": 2,
+      "new": 2,
+      "equal": true
+    },
+    "diffusion_iterations": {
+      "original": 2,
+      "new": 2,
+      "equal": true
+    },
+    "optimizer": {
+      "original": {
+        "type": "muon",
+        "init_learning_rate": 0.00025,
+        "clip_norm_factor": 1.0,
+        "muon_beta": 0.999,
+        "muon_weight": 0.001,
+        "muon_eps": 1e-08,
+        "muon_ns_steps": 5,
+        "muon_adamw_betas": [
+          0.9,
+          0.999
+        ],
+        "muon_adamw_weight": 0.001
+      },
+      "new": {
+        "type": "muon",
+        "init_learning_rate": 0.00025,
+        "clip_norm_factor": 1.0,
+        "muon_beta": 0.999,
+        "muon_weight": 0.001,
+        "muon_eps": 1e-08,
+        "muon_ns_steps": 5,
+        "muon_adamw_betas": [
+          0.9,
+          0.999
+        ],
+        "muon_adamw_weight": 0.001
+      },
+      "equal": true
+    },
+    "scheduler": {
+      "original": {
+        "type": "warmup_cosine_decay",
+        "min_learning_rate_scale": 0.001,
+        "monitor_train_loss_only": false,
+        "wcd_init_scale": 0.01,
+        "wcd_warmup_steps": 1000,
+        "wcd_decay_steps": 44000,
+        "wcd_end_scale": 0.0001
+      },
+      "new": {
+        "type": "warmup_cosine_decay",
+        "min_learning_rate_scale": 0.001,
+        "monitor_train_loss_only": false,
+        "wcd_init_scale": 0.01,
+        "wcd_warmup_steps": 1000,
+        "wcd_decay_steps": 44000,
+        "wcd_end_scale": 0.0001
+      },
+      "equal": true
+    },
+    "seed": {
+      "original": 42,
+      "new": 42,
+      "equal": true
+    },
+    "batch_size": {
+      "original": 1,
+      "new": 1,
+      "equal": true
+    },
+    "precision": {
+      "original": "fp32",
+      "new": "fp32",
+      "equal": true
+    },
+    "max_epoch": {
+      "original": 3000,
+      "new": 3000,
+      "equal": true
+    },
+    "training_graph": {
+      "original": "/small_file/home/deeph/xDeepH/NiBr2/graph/NiBr2-mag.train-HSwithM.memory.npz",
+      "new": "/small_file/home/deeph/xDeepH/NiBr2/graph/NiBr2-mag.train-HSwithM.memory.npz",
+      "equal": true,
+      "sha256": "c3f9d2df701f249c1f3a6df449fa16d4a0e96185b8be388b5a1dc55cbc5fa754"
+    },
+    "split": {
+      "source": "/share/lws/projects/xdeeph/checkpoints/NiBr2/capacity-scan-gaussian-n96/dataset_split.json",
+      "sha256": "b378a55424183d4b0f0529d2e740ec6567d885937fe5500ca51be6678d36e005",
+      "new_sha256": "b378a55424183d4b0f0529d2e740ec6567d885937fe5500ca51be6678d36e005",
+      "equal": true
+    }
+  },
+  "num_blocks": {
+    "original": 3,
+    "new": 5
+  },
+  "operational_changes": [
+    "isolated input/cache path; graph symlink is identical",
+    "output directory",
+    "explicit original split path",
+    "checkpoint retention"
+  ],
+  "checkpoint_interval_epochs": 16,
+  "checkpoint_fraction": 0.1111111111111111,
+  "checkpoint_epochs": [
+    16,
+    32,
+    48,
+    64,
+    80,
+    96,
+    112,
+    128,
+    144
+  ],
+  "retain_all": true,
+  "best": true,
+  "expected_final_epoch": 144,
+  "parameters_3blocks": 15274088,
+  "parameters_5blocks": 22523498,
+  "parameter_count_method": "sum native Orbax parameter shapes; add two identical SO3 block shapes; native log verification pending",
+  "per_block_parameters": {
+    "other": 4399973,
+    "0": 3624705,
+    "1": 3624705,
+    "2": 3624705
+  },
+  "cache_limit_bytes": 8589934592,
+  "dry_run": "passed",
+  "slurm_test_only_passed": true
+}

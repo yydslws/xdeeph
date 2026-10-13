@@ -1,0 +1,31 @@
+{
+  "jobs": [
+    {
+      "role": "train",
+      "job_id": "20929",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/train.sbatch"
+      ],
+      "dependency": null,
+      "node_request": "qdd10nb24a03g1",
+      "submitted_at": "2026-10-13T15:06:44.955655+08:00"
+    },
+    {
+      "role": "pilot",
+      "job_id": "20930",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=depth5-pilot",
+        "/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/cpu.sbatch",
+        "control/evaluate.py",
+        "pilot"
+      ],
+      "dependency": null,
+      "node_request": "Slurm chooses; CPU only",
+      "submitted_at": "2026-10-13T15:06:44.993483+08:00"
+    }
+  ]
+}
