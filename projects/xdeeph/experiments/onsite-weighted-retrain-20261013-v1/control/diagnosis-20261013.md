@@ -639,3 +639,9 @@ exit_code=1
 - baseline 10–22 的对应 params 和 states 全部存在，排除所指 checkpoint 目录缺失；其各自应用 .log/.err、metrics 和 control/space 登记均不存在；站点共用 baseline .out/.err 为空。由于 sacct 不可用、历史 job 已不在 scontrol，无法确定各任务历史状态、节点和失败原因，不能推定为节点故障或其他暂时性问题。
 - 05–08 节点全部 down*，原因 Not responding。scontrol 验证 20940–20943 的 JobName 分别为 smoothness-probe-05/06/07/08；用户要求的 sacct 验证仍无法完成。
 - 按任务一“若诊断和推测不符，停在这里”的要求，发现 latest 计数与原 plan 假设不符且 baseline 原因无法核实，本轮停在诊断。任务二至四未执行：未补完成记录、未修改 train.py、未取消任何作业、未提交任何作业；因此没有 resubmission-20261013.json。未训练、未申请 GPU，原训练输出、配置、split、checkpoint 和判读规则未改动。
+
+## 经用户更正授权后的执行
+
+已补 train-completion.json 和 normalization-runtime.json；finish_train.py 只含原 cli() 后 bookkeeping，同样 split/Use-Best-Epoch 断言，不导入或调用训练 CLI。train.py 捕获成功 SystemExit，非零退出仍抛出。plan 跳过初始 epoch_1，保留目录及其余断言，说明保存到 checkpoints-note.txt。baseline 10–22 按用户明确指定的暂时性失败重交，未跳过点。指定 6 个作业经 squeue 名称核对后取消，取消后队列为空。plan 21889 已成功生成 11 点；evaluation 21890（0–10，afterok:21889），baseline 21891（10–22，无依赖），summary 21892（afterok:21890:21891）。全部 8 核/64G、--gres=none、CPU 环境，不设数组并发限制。stats-only/实测峰值加50%/90秒重查逻辑未改。
+
+提交后发现 evaluation 21890_10 在 qdd10nb24a01g1 启动时 FAILED（ExitCode=0:53，RaisedSignal:53）；21890_9 已不在队列且 scontrol 查不到，状态未确认；详情保存在 resubmission-20261013.json，未取消或改动任何其他作业。这意味着 summary 的 afterok 链仍有失败风险，当前不能宣称全链正常。
