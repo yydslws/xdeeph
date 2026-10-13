@@ -10,4 +10,5 @@ for kind in ['latest','best']:
   points.append(dict(id=f'weighted-{kind}-epoch{epoch}',source_model=str(model),epoch=epoch,kind=kind,trajectory='weighted-seed42',w=load(E/'control/weight.json')['w']))
 assert len([m for m in points if m['kind']=='latest'])==10
 save(E/'control/checkpoints.json',points)
+(E/'control/checkpoints-note.txt').write_text('latest/epoch_1 skipped: initial checkpoint saved at training start, not one of the 10 periodic checkpoints (66–660); original directory retained.\n')
 print('weighted checkpoints',len(points))
