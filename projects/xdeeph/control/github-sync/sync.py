@@ -121,10 +121,10 @@ class Sync:
     def project_prefix(self):
         return self.settings.get('project_relative_root', 'projects/xdeeph')
 
-    def summary_figure(self, path):
+    def project_figure(self, path):
         relative = path.relative_to(self.workspace).as_posix()
-        return (relative.startswith(self.project_prefix() + '/results/summaries/')
-                and path.suffix.lower() in {'.png', '.pdf', '.svg'})
+        return (relative.startswith(self.project_prefix() + '/')
+                and path.suffix.lower() in {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.pdf'})
 
     def per_run_result(self, path):
         relative = path.relative_to(self.workspace)
@@ -218,11 +218,15 @@ class Sync:
             raise ValueError('unstable')
         if len(data) > self.settings['max_file_bytes']:
             raise ValueError('oversize')
-        figure = self.summary_figure(path)
-        binary_figure = figure and path.suffix.lower() in {'.png', '.pdf'}
+        figure = self.project_figure(path)
+        binary_figure = figure and path.suffix.lower() != '.svg'
         if binary_figure:
-            signature = b'\x89PNG\r\n\x1a\n' if path.suffix.lower() == '.png' else b'%PDF-'
-            if not data.startswith(signature):
+            signatures = {'.png': (b'\x89PNG\r\n\x1a\n',),
+                          '.jpg': (b'\xff\xd8\xff',), '.jpeg': (b'\xff\xd8\xff',),
+                          '.gif': (b'GIF87a', b'GIF89a'), '.pdf': (b'%PDF-',),
+                          '.webp': (b'RIFF',)}
+            if (not data.startswith(signatures[path.suffix.lower()])
+                    or path.suffix.lower() == '.webp' and data[8:12] != b'WEBP'):
                 raise ValueError('invalid-figure')
         if b'\x00' in data and not binary_figure:
             raise ValueError('binary')
@@ -269,11 +273,11 @@ class Sync:
             if (result_relative.startswith(self.project_prefix() + '/results/')
                     and not result_relative.startswith(self.project_prefix() + '/results/summaries/')
                     and result_relative != self.project_prefix() + '/results/README.md'):
-                if not self.per_run_result(path) or not self.result_text(path):
+                if not self.per_run_result(path) or not (self.result_text(path) or self.project_figure(path)):
                     self.note(relative, 'not-small-scientific-result')
                     continue
             if (path.suffix.lower() not in self.settings['text_extensions']
-                    and path.name not in self.settings['text_names'] and not self.summary_figure(path)):
+                    and path.name not in self.settings['text_names'] and not self.project_figure(path)):
                 self.note(relative, 'not-allowlisted-text')
                 continue
             try:
@@ -357,7 +361,7 @@ class Sync:
             'Source: /share/lws. One-way snapshots every five minutes when files change.\n'
             'Workspace-relative paths are retained. Original development Git history is not imported.\n'
             'SYNC_MANIFEST.json records file hashes and link targets; links are not followed.\n'
-            'Small per-run CSV/JSON/TXT/Markdown scientific results are uploaded from their existing paths. '
+            'Small per-run CSV/JSON/TXT/Markdown scientific results and project images/PDF figures are uploaded from their existing paths. '
             'Weights, training states, datasets, Hamiltonian containers, large prediction arrays, logs, environments, '
             'caches, temporary files and credentials remain local.\n'
             'This repository is not a complete model or dataset backup.\n'

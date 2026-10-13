@@ -151,6 +151,31 @@ class SyncTests(unittest.TestCase):
                          {prefix + '/figure.' + suffix for suffix in ('png', 'pdf', 'svg')})
         self.assertEqual(self.task.counts['invalid-figure'], 1)
 
+    def test_project_images_include_experiments_and_per_run_results(self):
+        self.settings.update(recursive_roots=['projects/xdeeph'])
+        images = {'experiments/active/plot.png': b'\x89PNG\r\n\x1a\n\x00image',
+                  'control/analysis/photo.jpg': b'\xff\xd8\xff\x00image',
+                  'methods/diagram.gif': b'GIF89a\x00image',
+                  'code/assets/diagram.webp': b'RIFF1234WEBP\x00image',
+                  'results/CrI3/method/run/plot.pdf': b'%PDF-1.4\n\x00figure',
+                  'results/CrI3/method/run/plot.svg': b'<svg></svg>'}
+        excluded = {'tmp/plot.png': images['experiments/active/plot.png'],
+                    'checkpoints/plot.png': images['experiments/active/plot.png'],
+                    'experiments/active/inputs/plot.png': images['experiments/active/plot.png'],
+                    'experiments/active/invalid.jpg': b'not an image',
+                    'experiments/active/invalid.webp': b'RIFF1234FAKE\x00image',
+                    'experiments/active/large.png': b'\x89PNG\r\n\x1a\n' + b'x' * self.settings['max_file_bytes']}
+        for name, data in {**images, **excluded}.items():
+            path = self.source / 'projects/xdeeph' / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        payloads, _ = self.task.scan()
+        for name in images:
+            self.assertIn('projects/xdeeph/' + name, payloads)
+        for name in excluded:
+            self.assertNotIn('projects/xdeeph/' + name, payloads)
+        self.assertEqual(self.task.counts['invalid-figure'], 2)
+
     def test_snapshot_add_modify_delete_and_noop_preserves_source_git(self):
         service.run(['git', 'init', '-b', 'main', self.code])
         script = self.file('script.py', b'print(1)\n')

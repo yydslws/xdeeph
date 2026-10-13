@@ -19,7 +19,9 @@ those are included too. No second result directory is created.
 Use `results.csv` with `metrics-detail.csv` to check per-structure Taylor
 residuals, norms, SNR and reliability. Existing response curves and reports
 are included. Summary results remain in `results/summaries/`, including small
-PNG/PDF/SVG figures. Experiment interpretation remains in `experiments/.../results.md`.
+PNG/PDF/SVG figures. Images and PDF figures throughout included project directories
+(code, methods, experiments, control and per-run results) are also uploaded:
+PNG, JPG/JPEG, GIF, WebP, SVG and PDF, up to 5 MiB per file. Experiment interpretation remains in `experiments/.../results.md`.
 
 ## Server-Only Files
 
@@ -29,7 +31,7 @@ logs, caches, tmp and secrets remain on the server.
 Installed dependency trees and uv caches inside experiment directories are
 also excluded by their explicit workspace paths in settings.json.
 Runs/checkpoints/datasets expose their README and entries in the server file index. Result folders expose
-scientific text files, not job scripts or model/graph/input folders.
+scientific text files and figures; job scripts and model/graph/input folders remain excluded.
 The existing 5 MiB file limit, binary checks, numeric-parameter-array check
 and secret checks still apply. Link targets are recorded and never followed.
 Changing files defer the sync until a stable read is possible.
