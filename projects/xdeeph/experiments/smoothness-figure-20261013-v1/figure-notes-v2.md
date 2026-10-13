@@ -41,3 +41,5 @@ NiBr2-B16-long：MAE 30.29 μeV；9阶及以上逐分量RMS中位数 0.011419 μ
 {"material": "NiBr2", "comparison": "short Gaussian/Bessel", "numerator": "NiBr2-G160-short", "denominator": "NiBr2-B20-short", "first_3_consecutive_factor2_above10floor": null, "ratio_at_first": null, "ratios_at_5_10_20": {"5": 1.6136436776423788, "10": 1.4560425968597568, "20": 0.7408848026701932}}
 
 {"material": "NiBr2", "comparison": "long Gaussian/Bessel", "numerator": "NiBr2-G160-long", "denominator": "NiBr2-B16-long", "first_3_consecutive_factor2_above10floor": null, "ratio_at_first": null, "ratios_at_5_10_20": {"5": 0.8337480771445159, "10": 0.6420352047746232, "20": 0.7717417878619087}}
+
+补充比较口径：NiBr2 主图的 Bessel 短训练为20个基函数，长训练为16个基函数，因为它们分别与同训练长度的Gaussian最接近验证MAE。该Bessel long/short对比混合了basis变化，不能解释为固定basis的纯训练长度效应。固定basis的long/short比值已另存 spectrum-ratios-v2.csv。CrI3主图的Gaussian及Bessel各自short/long保持相同basis。
