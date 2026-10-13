@@ -142,23 +142,29 @@ def run(mi,si=0,pilot=False):
 
 def decompose(local,dest,m,si,sel):
  groups=[];amps={};onsite=None;be=[]
+ raw={f'edge_{v["edge_index"]:05d}':[] for v in sel['selected']}
+ for angle in range(360):
+  with np.load(local/f'{angle:03d}.npz') as z:
+   for key in raw:raw[key].append(z[key].copy())
+   if m['material']=='NiBr2':be.append(float(z['band_energy_eV']))
+ raw={key:np.stack(values) for key,values in raw.items()}
  for v in sel['selected']:
-  key=f'edge_{v["edge_index"]:05d}';y=np.stack([np.load(local/f'{a:03d}.npz')[key] for a in range(360)]);real=np.stack([y.real.reshape(360,-1),y.imag.reshape(360,-1)],axis=-1);f,a,p,total=transform(real);amps[key]=a.astype(np.float64)
+  key=f'edge_{v["edge_index"]:05d}';y=raw[key];real=np.stack([y.real.reshape(360,-1),y.imag.reshape(360,-1)],axis=-1);f,a,p,total=transform(real);amps[key]=np.sqrt(np.sum(a*a,axis=-1)).astype(np.float64)
   if v['edge_type']=='onsite':onsite=y
- np.savez_compressed(dest/'element-harmonics.npz',**amps,harmonic_order=np.arange(1,181),component=np.array(['real','imaginary']),unit=np.array('eV'))
+ np.savez_compressed(dest/'element-harmonics.npz',**amps,harmonic_order=np.arange(1,181),definition=np.array('quadrature sum of real and imaginary component amplitudes; amplitude squared/2 is complex element power except Nyquist amplitude squared'),unit=np.array('eV'))
  np.savez_compressed(dest/'onsite-audit.npz',onsite=onsite,angle_deg=np.arange(360),unit=np.array('eV'))
  for typ,shell in sorted(set((v['edge_type'],v['shell']) for v in sel['selected'])):
   vv=[v for v in sel['selected'] if v['edge_type']==typ and v['shell']==shell];ys=[]
   for v in vv:
-   key=f'edge_{v["edge_index"]:05d}';y=np.stack([np.load(local/f'{a:03d}.npz')[key].reshape(-1) for a in range(360)]);ys.append(np.stack([y.real,y.imag],axis=-1))
+   key=f'edge_{v["edge_index"]:05d}';y=raw[key].reshape(360,-1);ys.append(np.stack([y.real,y.imag],axis=-1))
   s=summary(np.concatenate(ys,axis=1));groups.append(dict(model=m['id'],material=m['material'],scan=si+1,edge_type=typ,shell=shell,edges=len(vv),high9_eV=s['high9'],high9_to_validation_mae=s['high9']/m['validation_mae'],floor_eV=s['floor'],floor_order=s['floor_hit'],platform20_40_eV=float(np.median(s['median'][19:40])),spectrum=s['median'].tolist()))
  save(dest/'group-summary.json',groups)
  if m['material']=='NiBr2':
-  be=np.array([float(np.load(local/f'{a:03d}.npz')['band_energy_eV']) for a in range(360)]);csvout(dest/'band-energy-curve.csv',[dict(angle_deg=a,band_energy_eV=float(v)) for a,v in enumerate(be)]);s=scalar(be);amp=s.pop('amp');tail=np.maximum.accumulate(amp[::-1])[::-1];floor75=float(np.quantile(amp[119:180],.75));hits=np.flatnonzero(tail<=floor75);s.update(floor_order=int(hits[0]+1) if len(hits) else None,spectrum=amp.tolist());save(dest/'energy-summary.json',s)
+  be=np.array(be);csvout(dest/'band-energy-curve.csv',[dict(angle_deg=a,band_energy_eV=float(v)) for a,v in enumerate(be)]);s=scalar(be);amp=s.pop('amp');tail=np.maximum.accumulate(amp[::-1])[::-1];floor75=float(np.quantile(amp[119:180],.75));hits=np.flatnonzero(tail<=floor75);s.update(floor_order=int(hits[0]+1) if len(hits) else None,spectrum=amp.tolist());save(dest/'energy-summary.json',s)
 
 def submit(name,command,array=None,dependency=None):
  p=C/(name+'.sbatch');p.write_text(f'#!/bin/bash\n#SBATCH --job-name=robustness-{name}\n#SBATCH --partition=gpu\n#SBATCH --cpus-per-task=4\n#SBATCH --mem=16G\n#SBATCH --time=12:00:00\n#SBATCH --chdir={R}\n#SBATCH --output={C}/{name}-%A_%a.out\n#SBATCH --error={C}/{name}-%A_%a.err\n'+(f'#SBATCH --array={array}\n' if array else '')+'set -euo pipefail\nexport CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg\n'+command+'\n')
- subprocess.run(['bash','-n',str(p)],check=True);args=['sbatch','--parsable']+([f'--dependency=afterok:{dependency}'] if dependency else [])+[str(p)];return subprocess.check_output(args,text=True).strip().split(';')[0]
+ subprocess.run(['bash','-n',str(p)],check=True);args=['sbatch','--parsable',f'--output={C}/{name}-%A_%a.out',f'--error={C}/{name}-%A_%a.err']+([f'--dependency=afterok:{dependency}'] if dependency else [])+[str(p)];return subprocess.check_output(args,text=True).strip().split(';')[0]
 
 if __name__=='__main__':
  mode=sys.argv[1]
