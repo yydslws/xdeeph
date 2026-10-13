@@ -3,7 +3,13 @@
     "job_id": 20557,
     "node": "qdd10nb24a10g1",
     "CPU_only": true,
-    "dependency": null
+    "dependency": null,
+    "reduction_job_id": 20560,
+    "gate_job_id": 20561,
+    "inference_job_status": "inference succeeded; reduction failed on shared ZIP handle",
+    "reduction_retry": "independent ZIP reader per process, original new scratch reused",
+    "J_ratio": 0.7241114917778041,
+    "agrees": true
   },
   "train": {
     "job_id": 20559,
@@ -11,7 +17,41 @@
     "gpu_count": 1,
     "dependency": null
   },
-  "evaluation_status": "await actual pilot agreement before submitting dependency chain",
+  "evaluation_status": "submitted with afterok; no array throttle or %N",
   "concurrency_cap": null,
-  "old_jobs_modified": false
+  "old_jobs_modified": false,
+  "plan": {
+    "job_id": 20563,
+    "dependency": "afterok:20559:20561",
+    "array": null,
+    "CPU_only": true,
+    "node": "Slurm allocation, no fixed CPU node",
+    "concurrency_cap": null
+  },
+  "evaluation": {
+    "job_id": 20565,
+    "dependency": "afterok:20563",
+    "array": "0-10",
+    "CPU_only": true,
+    "node": "Slurm allocation, no fixed CPU node",
+    "concurrency_cap": null
+  },
+  "baseline": {
+    "job_id": 20567,
+    "dependency": "afterok:20559:20561",
+    "array": "0-26",
+    "CPU_only": true,
+    "node": "Slurm allocation, no fixed CPU node",
+    "concurrency_cap": null
+  },
+  "summary": {
+    "job_id": 20569,
+    "dependency": "afterok:20565:20567",
+    "array": null,
+    "CPU_only": true,
+    "node": "Slurm allocation, no fixed CPU node",
+    "concurrency_cap": null
+  },
+  "predicted_weighted_checkpoints": 11,
+  "all_periodic_and_best_retained": true
 }

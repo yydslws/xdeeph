@@ -3,7 +3,7 @@ import subprocess
 pilot=load(E/'control/pilot-comparison.json');assert pilot['pilot_agrees']
 assert .45<=pilot['supervised_weighted_fraction16']<=.60
 record=load(E/'control/submission.json');assert 'evaluation' not in record
-train=record['train']['job_id'];pilotjob=int((E/'control/pilot-reduce-jobid.txt').read_text().split(';')[0]);record['pilot'].update(reduction_job_id=pilotjob,inference_job_status='inference succeeded; reduction failed on shared ZIP handle',reduction_retry='independent ZIP reader per process, original new scratch reused',J_ratio=pilot['J_ratio'],agrees=True)
+train=record['train']['job_id'];pilotjob=int((E/'control/pilot-gate-jobid.txt').read_text().split(';')[0]);record['pilot'].update(reduction_job_id=20560,gate_job_id=pilotjob,inference_job_status='inference succeeded; reduction failed on shared ZIP handle',reduction_retry='independent ZIP reader per process, original new scratch reused',J_ratio=pilot['J_ratio'],agrees=True)
 def submit(key,script,dependencies,array=None):
  dep='afterok:'+':'.join(map(str,dependencies));args=['sbatch','--parsable','--job-name=onsite-weight-'+key,'--dependency='+dep]
  if array is not None:args+=['--array='+array]
