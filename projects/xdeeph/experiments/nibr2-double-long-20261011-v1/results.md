@@ -1,13 +1,13 @@
-现在还不能判断，J13 能不能靠加长训练继续变准。两倍长训练和全部 checkpoint 的评估还没完成；这里先记录判读办法，完成后的汇总作业会写入曲线和结论。
+加长训练后，J13 仍停在原 long 的水平附近，末段也基本不涨了。这更支持模型或数据存在限制，继续堆训练时间未必能解决。DTR 单独看，不拿它判断 J。
 
-固定原 NiBr2 G96 long seed42 的数据、split、模型、优化器和 batch_size=1，只把衰减步数从 202000 加到 404000。每 89 epoch 保存一次，约 1335 epoch，保留全部 15 个周期 checkpoint 和 best。
+最终周期点 epoch 1246：J13 比值 0.633887，MAE 2.91645e-05，DTR 0.000261131；Br/Ni onsite gap 为 0.00954878 / 0.0248449。
 
-J13 明显更接近 1、最后仍在涨，支持此前训练不够；仍在原 long 水平且末段停住，支持模型或数据有限制。其余情况不硬下结论。DTR 单独报告，不用它判断 J。
+原 long 三条轨迹最后的 J13 比值为 [0.676283885928204, 0.5584038329886055, 0.6693972238912586]；本轮末三点斜率 0.000110993/epoch。描述性“明显”预定为距 1 的误差至少再缩小 0.05，“停住”预定为末三点变化不超过 0.02；这只是一轮 seed42 实验，不是统计显著性结论。
 
-图会同时按 epoch 和 epoch ÷ 实际总 epoch 对齐。旧 seed42 轨迹表中的 DTR 是 retained se-taylor-v1，不是本轮 wide；图上会注明，不直接比数值。seed43/44 的 wide 协议一致。
+本轮 DTR 从首个周期点的 0.00014841 变到 0.000261131。原 long 末点 DTR：NiBr2-existing-G96=0.000262416, NiBr2-G96-long-seed43=0.000168319, NiBr2-G96-long-seed44=0.000132538。
 
-全部新产物在本实验目录。旧数据、配置、checkpoint 和 HANDOFF 只读，开始/结束 SHA256 记录在 control/preservation-check.json。
+seed42 历史轨迹表的 DTR 标为 retained se-taylor-v1，与本轮 wide 不同，只作背景，不直接比数值；seed43/44 是相同 wide 协议。每点指标见 checkpoint-metrics.csv。两张图分别按 epoch 和 epoch ÷ 实际总 epoch 对齐；同 epoch 的学习率不同，不能直接当成同训练阶段。best 用红星单列。
 
-训练已提交：19000，a02 单 GPU。checkpoint 清单作业 19002，依赖 afterok:19000。五组 CPU 评估 19004/19006/19008/19010/19012，全部依赖 afterok:19000:19002，最多 9 个任务并行；汇总 19014 依赖这五组全部成功。
+Br/Ni onsite gap 的所有新旧轨迹均使用 v2 新敏感度；seed42 的5个参考点仅补测该项，不改旧结果。实际周期 checkpoint 为14，best为1322；下一周期1335晚于实际结束1322。
 
-Pilot 通过：wide 180 个字段完全相同；mechanism 300 个结构 3000 项最大差值 2×10⁻¹⁵。原 long best 价带 J13 比值 0.72411149，Br/Ni onsite gap 为 0.00123329 / 0.03977421。共享盘预计新增约 12.16 GiB，低于 20 GiB。
+原 long 末点 MAE：NiBr2-existing-G96=3.07905e-05, NiBr2-G96-long-seed43=3.17221e-05, NiBr2-G96-long-seed44=3.13295e-05。本轮最终 MAE 与这些值的差：NiBr2-existing-G96=-1.62598e-06, NiBr2-G96-long-seed43=-2.55762e-06, NiBr2-G96-long-seed44=-2.16504e-06。
