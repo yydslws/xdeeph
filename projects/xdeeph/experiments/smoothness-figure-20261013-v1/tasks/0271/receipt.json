@@ -1,0 +1,201 @@
+{
+  "task_id": "271",
+  "status": "done",
+  "scratch": "/tmp/storage-slim-21209-me5h3h7z",
+  "filesystem": {
+    "target": "/",
+    "source": "/dev/sda2",
+    "fstype": "ext4",
+    "stat_type": "ext2/ext3",
+    "free_bytes": 195443732480
+  },
+  "peak_reserve_bytes": 6442450944,
+  "slurm_mem_bytes": 17179869184,
+  "hostname": "qdd10nb24a03g1",
+  "environment": {
+    "SLURM_JOB_ID": "21209",
+    "SLURM_ARRAY_TASK_ID": "271",
+    "JAX_PLATFORMS": "cpu",
+    "JAX_ENABLE_X64": "1"
+  },
+  "cache_dir": "/share/lws/projects/xdeeph/control/storage-slim-20261011/shared-jax-cache",
+  "cache_limit_bytes": 8589934592,
+  "raw": [
+    {
+      "path": "/tmp/storage-slim-21209-me5h3h7z/outputs/2026-10-13_15-32-47/dft/10_9__magnitude-120/hamiltonian_pred.h5",
+      "state_id": "10_9__magnitude-120",
+      "name": "hamiltonian_pred.h5",
+      "bytes": 20745893,
+      "sha256": "64c2da1f47ce60520afa3772d463b3c294cd3b4eb7feffa838d39dc9bb40d401"
+    }
+  ],
+  "compact": [],
+  "storage_policy": {
+    "mode": "stats-only",
+    "models": [],
+    "structures": []
+  },
+  "model_id": "271",
+  "model": {
+    "source": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model",
+    "epoch": 74,
+    "mode": "best",
+    "runtime": "/tmp/storage-slim-21209-me5h3h7z/runtime-model",
+    "assembly": "copy selected epoch on scratch; source never writable by infer"
+  },
+  "configuration": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/storage-slim-21209-me5h3h7z/inputs",
+      "outputs_dir": "/tmp/storage-slim-21209-me5h3h7z/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "CrI3-smoothness",
+        "graph_type": "HwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/storage-slim-21209-me5h3h7z/runtime-model",
+      "load_model_type": "best",
+      "load_model_epoch": 74,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "graph": {
+    "path": "/tmp/storage-slim-21209-me5h3h7z/generated/graph/CrI3-smoothness.infer-HwithM.memory.npz",
+    "sha256": "6ee712747e896feb10aa813ba4ca8fadec635919d387643322b1bd9268166619",
+    "size": 9437119
+  },
+  "effective_cache_dir": "/tmp/storage-slim-21209-me5h3h7z/jax-cache",
+  "runtime": {
+    "started": "2026-10-13T07:32:47.570640+00:00",
+    "config": "/tmp/storage-slim-21209-me5h3h7z/config.toml",
+    "config_sha256": "fe6a9247cdd9b50bf9f0aef19f56f51cf7fadce1dfceb30ba0e19656efd3bbdc",
+    "node": "qdd10nb24a03g1",
+    "job_id": "21209",
+    "environment": {
+      "XLA_FLAGS": "unset",
+      "JAX_ENABLE_X64": "1",
+      "JAX_PLATFORMS": "cpu",
+      "JAX_PLATFORM_NAME": "unset",
+      "CUDA_VISIBLE_DEVICES": "",
+      "JAX_COMPILATION_CACHE_DIR": "/tmp/storage-slim-21209-me5h3h7z/jax-cache",
+      "JAX_PERSISTENT_CACHE_ENABLE_XLA_CACHES": "unset",
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "1",
+      "SLURM_JOB_ID": "21209",
+      "SLURM_JOB_NODELIST": "qdd10nb24a03g1",
+      "PYTHONPATH": "/share/lws/projects/xdeeph/control/energy-validation-20261009-v1/runtime-deps:/share/lws/projects/xdeeph/code"
+    },
+    "python": "/share/lws/environments/deeph-xlafix/bin/python",
+    "inference_source": "/share/lws/projects/xdeeph/code/evaluation/smoothness/noise_source.py",
+    "inference_source_sha256": "591a2d78dbf302a8ab95946e990be07eaf88f5ec8994ab668e3cc94c2564ad70",
+    "finished": "2026-10-13T07:37:10.661642+00:00",
+    "jax_version": "0.11.0",
+    "jax_enable_x64": true,
+    "jax_cache_dir": "/tmp/storage-slim-21209-me5h3h7z/inputs/.jax_jit_cache",
+    "devices": [
+      "cpu:0"
+    ],
+    "controller_python": "3.12.12",
+    "controller_numpy": "2.5.3",
+    "uname": "Linux-5.15.0-94-generic-x86_64-with-glibc2.35",
+    "cache_max_size_requested": 8589934592
+  },
+  "inference_log": "[do] Loading configuration from /tmp/storage-slim-21209-me5h3h7z/config.toml\n[info] Log at \n/tmp/storage-slim-21209-me5h3h7z/outputs/2026-10-13_15-32-47/deepx.log\n[do] Establishing network control ...\n[do] Inference started! Consult the log file for further details.\n\n  +-[sub-do] Infer | :   0%|          | 0/1 [00:00<?, ?step/s]\n  +-[sub-do] Infer | : 100%|██████████| 1/1 [00:36<00:00, 36.61s/step]\n  +-[sub-do] Infer | : 100%|██████████| 1/1 [00:36<00:00, 36.61s/step]\n[done] Inference completed! Farewell~\n",
+  "manifest": {
+    "records": [
+      {
+        "state_id": "10_9__magnitude-120",
+        "kind": "magnitude",
+        "index": 120,
+        "value": 4.316879940032959,
+        "source_id": "10_9"
+      }
+    ]
+  },
+  "measured_local_peak_bytes": 230608196,
+  "source_hashes": {
+    "/share/lws/projects/xdeeph/HANDOFF.md": "7734eb487096fdd6a43536c008224d1729548a69da9b828c5b2c406d1518730a",
+    "/share/lws/projects/xdeeph/datasets/CrI3-graph/CrI3-mag.train-HwithM.memory.npz": "759b886096ed21f2d2bf8df76dc651f8b0b670058e57c0830a311d3a98542d5e",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n96/dataset_split.json": "75eebbf2475c2c8a4da1eda02f3a8b4e22ed9034db03d69a200a9a0720122f48",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/train.toml": "5a6f3fc9b0e2b32e41f644ed740e0e98a99081e2b1532b33cf66169339371ae5",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/variables.json": "0682c24e387a83046da428bc0d8b049dca6c86ed723478e2064c218e0d0626d0",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/_CHECKPOINT_METADATA": "275669b9293732a189e280b64a32710ed4dc33f7568c35d591b4616cf525e122",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/_METADATA": "06a98dfce380c38094b21c002f9156e06517deb6707d977ac38db40fb08126d3",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/_sharding": "fd328c3bef2e757844c37769fa4146b5c559d624598660f115aa53547ca5ea05",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/manifest.ocdbt": "5a0da7a18150c5d87a052e22d48cc4f0442929991171e537deb3ff7526cff6b5",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/metrics/metrics": "d3d4713f25ff4a0ec8188e2df29f932e3fe6b467047d7342bcfb436ecedea048",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/array_metadatas/process_0": "a6cc22caa5c48dfe1a62daa6f84290abea6902b29fb1e991fba9c2add2b2d692",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/d/fa78390688b94462dda8be6c437896d1": "41b065633ce2db9d377fd15e03785b819d97e4f4c1190dfb086d8511141cde08",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/ocdbt.process_0/manifest.ocdbt": "5c9773f01fa99caae8f0e62fe6003e53126eff01d96576beb908c0f78c6d3f23",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/12fba898bd2397740cc4b63a4915b320": "04ea7a670fdffbb19e250fc8f82354d65c2eb11d9f837fc90866bc6abdfb7994",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/9decf1a15e4ccf2114a484dc7537bc02": "8e40b5eecfe2fc6de3e740debca95bd12fde79f4a62b18ba65f7624b61b56444",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/c2f73a26715fd7b57a5993014b86dc1c": "7aefa6968186dabfd94298e9754bccb6dc79d80da7b4a777bb3ea75fe43bcd2f",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/d45c11f39eeafeef735f8ad71f1dd37a": "8a9e367269d91221f12e75ddf3386ad3c1498b33a03bad7f2fad5ec68c42b65e",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/e8bf3f3bdb0bba8beaa7760b71874721": "6169a0ac75a55a85133c1de931e64ac11f68c7c39c3712ffc442ca92cb52b4ba",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/_CHECKPOINT_METADATA": "56c3dac7c29c13ddf7ebe926a1fa684828cd514c3517823e498b264b98fa3bdf",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/_METADATA": "e913c9ee4739c9ca74abbd44567e3709b9c9eb17bc275f95266ea2b8c614d687",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/_sharding": "5a8722de5bfd61da2e130c4a29627e3b3d314c080f62c745a17213ce6ef09141",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/manifest.ocdbt": "feb1e3d222d15eecb3dec79ec8622badfaeff5046b19d2a4b6b8b2ca90d2cd1c",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/metrics/metrics": "d3d4713f25ff4a0ec8188e2df29f932e3fe6b467047d7342bcfb436ecedea048",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/array_metadatas/process_0": "8888d809371a80cecd5908f41f5b9818c9255b3222c49d459c46bb286abe8605",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/d/3135602e060e281131d8a5dc21ed1a96": "fc7681d505682a9f6a6e504d1ab00bcedc3ddfd3e4618b6351645de27ea53f22",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/ocdbt.process_0/manifest.ocdbt": "3901b230488dfa7aba6f988d342cc402a4d67c3ecfa83f78e86c15de28157094",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/06211711cd12616843a4e0201789838d": "b5c69cebff5ca81b77954f08b99b9bb2695ee7ec7b33ba1089c62ce3fbb71b2c",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/98a370610500ebb63b2278ae18a414e6": "114ae44a10428be287b70e482b90f5b7bd0066ac1054a80161888ef987a86b25",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/ba381f6a0500267f777876b54d0c5ee8": "c2b134b1d8f7eeeebb1c6ec85c46c8627dcca9187363672a4641ab00ecea03a0",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/d4bcf5d16a9de10b28aa5731c49d141d": "c8bd6fe37e2088a0a09062707929acb25f9db98444dc6318fd98081580842654",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n20/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/e811ecce300c13022c1a486266b80c87": "17706d60b48183d8a8dedc0a45b216ee52a233932e23ae96ee6090b73bd4f2f3",
+    "/tmp/storage-slim-21209-me5h3h7z/generated/graph/CrI3-smoothness.infer-HwithM.memory.npz": "6ee712747e896feb10aa813ba4ca8fadec635919d387643322b1bd9268166619"
+  },
+  "statistics": [
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/tasks/0271/10_9__magnitude-120.npz",
+      "bytes": 8912,
+      "sha256": "a98066909e65c88fd47d0ef8e396d5641effeaa0a08fad8c5c1dc39c2fa1d0ee"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/tasks/0271/completion.json",
+      "bytes": 181,
+      "sha256": "69c6a8f464f1adc418a1a1beac9b90c500f41364dcfa39d6819bfe3b5490d139"
+    }
+  ],
+  "source_unchanged": true,
+  "scratch_deleted": true
+}
