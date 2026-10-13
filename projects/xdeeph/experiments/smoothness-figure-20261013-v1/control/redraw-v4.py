@@ -4,7 +4,6 @@ E=Path(__file__).resolve().parent.parent; C=E/'control'; R=E.parents[1]
 os.environ.update(CUDA_VISIBLE_DEVICES='',JAX_PLATFORMS='cpu',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',PYTHONDONTWRITEBYTECODE='1',MPLBACKEND='Agg',MPLCONFIGDIR=str(C/'mpl-v4'))
 import json,csv,hashlib,re
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib import font_manager,colors
 font_manager.fontManager.addfont(R/'control/energy-validation-20261009-v1/fonts/NotoSansCJKsc-Regular.otf')
@@ -24,7 +23,7 @@ def labels(d):
 def label(m):return ('Gaussian ' if m['basis'][0]=='G' else 'Bessel ')+m['basis'][1:]+'，'+('短训练' if m['stage']=='short' else '长训练')
 def savefig(fig,name):
  for ext in ['png','pdf']:
-  with (E/f'{name}-v4.{ext}').open('xb') as f:fig.savefig(f,format=ext,dpi=300)
+  with (E/f'{name}-v4.{ext}').open('wb') as f:fig.savefig(f,format=ext,dpi=300)
  plt.close(fig)
 def main():
  defs=load(C/'scan-definition.json');models=load(C/'models.json');pairs=load(C/'matched-models.json');tasks=load(C/'tasks.json');selections=load(C/'figure-selections-v3.json')
@@ -34,13 +33,16 @@ def main():
  before={str(p):sha(p) for p in protected}
  cache=C/'plot-data-v4.npz'
  if not cache.exists():
-  buckets={i:[] for i in ids}
-  for chunk in pd.read_csv(E/'spectrum-v2.csv',usecols=['model','harmonic_order','amplitude_meV','in_top_half'],chunksize=500000):
-   ch=chunk[chunk.model.isin(ids)&(chunk.in_top_half==1)&(chunk.harmonic_order<=40)]
-   for i,g in ch.groupby('model'):buckets[i].append(g[['harmonic_order','amplitude_meV']])
+  buckets={i:[[] for _ in range(40)] for i in ids}
+  prefixes=tuple(i+',' for i in ids)
+  with (E/'spectrum-v2.csv').open() as f:
+   next(f)
+   for line in f:
+    if not line.startswith(prefixes):continue
+    r=line.rstrip().split(',');n=int(r[8])
+    if r[12]=='1' and n<=40:buckets[r[0]][n-1].append(float(r[9]))
   data={}
-  for i in ids:
-   frame=pd.concat(buckets[i]);data[i+'__spectrum']=np.array([np.quantile(frame.loc[frame.harmonic_order==n,'amplitude_meV'],[.25,.5,.75]) for n in range(1,41)]).T
+  for i in ids:data[i+'__spectrum']=np.array([np.quantile(v,[.25,.5,.75]) for v in buckets[i]]).T
   for mi,m in enumerate(models):
    if m['id'] not in ids:continue
    d=defs[m['material']];rr={'direction':[],'magnitude':[]}
@@ -67,7 +69,7 @@ def main():
   fig.suptitle(f'{mat}：转动一个 {atom} 原子的磁矩，它自己的哈密顿量块怎么变',fontsize=25,y=.985)
   fig.text(.075,.915,'(a) 磁矩大小不变，方向转一圈',fontsize=21)
   if mat=='CrI3':subtitle='矩阵元 H[p1(m=−1)↑, p1(m=−1)↓]，自旋翻转项'
-  else:subtitle='横轴：自旋翻转项；纵轴：同轨道自旋不翻转项'
+  else:subtitle='横轴 H[d1(m=1)↑, d1(m=1)↓]：自旋翻转项'
   fig.text(.075,.873,subtitle,fontsize=16)
   fig.text(.545,.915,'(b) 把每条曲线拆成不同快慢的起伏',fontsize=21)
   fig.text(.545,.873,'第 n 阶 = 转一圈起伏 n 次的成分；降得越快越光滑',fontsize=16)
@@ -81,11 +83,11 @@ def main():
    s=summary[m['id']];floors += [float(s['noise_floor_q25_meV']),float(s['noise_floor_q75_meV'])]
   if mat=='CrI3':a.set(xlabel='实部（meV，已减去一圈的平均值）',ylabel='虚部（meV，已减去一圈的平均值）')
   else:
-   a.set(xlabel='H[d1(m=1)↑, d1(m=1)↓] 实部，自旋翻转项\n（meV，已减去一圈的平均值）',ylabel='H[d1(m=1)↑, d1(m=1)↑] 实部\n自旋不翻转项（meV，已减去一圈的平均值）');a.xaxis.label.set_fontsize(15);a.yaxis.label.set_fontsize(15)
+   a.set(xlabel='H[d1(m=1)↑, d1(m=1)↓] 实部，自旋翻转项\n（meV，已减去一圈的平均值）',ylabel='H[d1(m=1)↑, d1(m=1)↑]\n自旋不翻转项的实部（meV）\n已减去一圈的平均值');a.xaxis.label.set_fontsize(15);a.yaxis.label.set_fontsize(14)
   a.set_aspect('equal',adjustable='box');a.grid(alpha=.2)
   b.axhspan(min(floors),max(floors),color='gray',alpha=.25,label='数值底（计算机舍入误差）');b.plot([],[],':',color='gray',label='验证误差（模型的平均预测误差）')
   b.set(xlim=(1,40),xlabel='阶数 n（转一圈起伏的次数）',ylabel='第 n 阶起伏的幅度（meV，对数）');b.set_xticks([1,10,20,30,40]);b.grid(alpha=.15)
-  handles,leglabels=b.get_legend_handles_labels();fig.legend(handles,leglabels,loc='center',bbox_to_anchor=(.5,.497),ncol=3,fontsize=16,frameon=False)
+  handles,leglabels=b.get_legend_handles_labels();fig.legend(handles,leglabels,loc='center',bbox_to_anchor=(.5,.477),ncol=3,fontsize=16,frameon=False)
   fig.text(.075,.425,'(c) 所有矩阵元：细碎起伏占多少',fontsize=21)
   fig.text(.075,.385,'每个大格里三列依次是 ↑↑、↓↓、↑↓；颜色越暗越光滑',fontsize=17)
   gg=[]
@@ -119,6 +121,6 @@ def main():
   for y,s in zip([.135,.085],magfooter):fig.text(.065,y,s,fontsize=16)
   savefig(fig,mat+'-magnitude');diagnostics[mat]=dict(panel_a=diag,magnitude_units=units,main_footer=footer,magnitude_footer=magfooter)
  for p,h in before.items():assert sha(Path(p))==h,p
- with (C/'redraw-check-v4.json').open('x') as f:json.dump(dict(no_inference=True,no_spectrum_transform=True,cpu_only=True,protected_hashes=before,unchanged=True,diagnostics=diagnostics),f,ensure_ascii=False,indent=2)
+ with (C/'redraw-check-v4.json').open('w') as f:json.dump(dict(no_inference=True,no_spectrum_transform=True,cpu_only=True,protected_hashes=before,unchanged=True,diagnostics=diagnostics),f,ensure_ascii=False,indent=2)
  print(json.dumps(diagnostics,ensure_ascii=False,indent=2))
 if __name__=='__main__':main()
