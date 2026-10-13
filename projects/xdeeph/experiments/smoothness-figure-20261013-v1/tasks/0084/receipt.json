@@ -1,6 +1,6 @@
 {
   "task_id": "84",
-  "status": "running",
+  "status": "done",
   "scratch": "/tmp/storage-slim-21098-to8ebwl2",
   "filesystem": {
     "target": "/",
@@ -20,12 +20,183 @@
   },
   "cache_dir": "/share/lws/projects/xdeeph/control/storage-slim-20261011/shared-jax-cache",
   "cache_limit_bytes": 8589934592,
-  "raw": [],
+  "raw": [
+    {
+      "path": "/tmp/storage-slim-21098-to8ebwl2/outputs/2026-10-13_17-22-57/dft/10_9__magnitude-120/hamiltonian_pred.h5",
+      "state_id": "10_9__magnitude-120",
+      "name": "hamiltonian_pred.h5",
+      "bytes": 20745994,
+      "sha256": "a94497dff4700240dd19f7efa1e76277ee405a7470e411f944b4986bdba0d9ab"
+    }
+  ],
   "compact": [],
   "storage_policy": {
     "mode": "stats-only",
     "models": [],
     "structures": []
   },
-  "model_id": "84"
+  "model_id": "84",
+  "model": {
+    "source": "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model",
+    "epoch": 74,
+    "mode": "best",
+    "runtime": "/tmp/storage-slim-21098-to8ebwl2/runtime-model",
+    "assembly": "copy selected epoch on scratch; source never writable by infer"
+  },
+  "configuration": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 43,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/storage-slim-21098-to8ebwl2/inputs",
+      "outputs_dir": "/tmp/storage-slim-21098-to8ebwl2/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "CrI3-smoothness",
+        "graph_type": "HwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/storage-slim-21098-to8ebwl2/runtime-model",
+      "load_model_type": "best",
+      "load_model_epoch": 74,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "graph": {
+    "path": "/tmp/storage-slim-21098-to8ebwl2/generated/graph/CrI3-smoothness.infer-HwithM.memory.npz",
+    "sha256": "cdad0b0ccffb13640fad351abe4ed8d76787498443e5db4199526618d2798172",
+    "size": 9437119
+  },
+  "effective_cache_dir": "/tmp/storage-slim-21098-to8ebwl2/jax-cache",
+  "runtime": {
+    "started": "2026-10-13T09:22:57.168705+00:00",
+    "config": "/tmp/storage-slim-21098-to8ebwl2/config.toml",
+    "config_sha256": "91804ae0508644af59f8588b37fc7c606b05d3f9aca3b319213383fa85cc1c0f",
+    "node": "qdd10nb24a10g1",
+    "job_id": "21098",
+    "environment": {
+      "XLA_FLAGS": "unset",
+      "JAX_ENABLE_X64": "1",
+      "JAX_PLATFORMS": "cpu",
+      "JAX_PLATFORM_NAME": "unset",
+      "CUDA_VISIBLE_DEVICES": "",
+      "JAX_COMPILATION_CACHE_DIR": "/tmp/storage-slim-21098-to8ebwl2/jax-cache",
+      "JAX_PERSISTENT_CACHE_ENABLE_XLA_CACHES": "unset",
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "1",
+      "SLURM_JOB_ID": "21098",
+      "SLURM_JOB_NODELIST": "qdd10nb24a10g1",
+      "PYTHONPATH": "/share/lws/projects/xdeeph/control/energy-validation-20261009-v1/runtime-deps:/share/lws/projects/xdeeph/code"
+    },
+    "python": "/share/lws/environments/deeph-xlafix/bin/python",
+    "inference_source": "/share/lws/projects/xdeeph/code/evaluation/smoothness/noise_source.py",
+    "inference_source_sha256": "591a2d78dbf302a8ab95946e990be07eaf88f5ec8994ab668e3cc94c2564ad70",
+    "finished": "2026-10-13T09:26:33.845497+00:00",
+    "jax_version": "0.11.0",
+    "jax_enable_x64": true,
+    "jax_cache_dir": "/tmp/storage-slim-21098-to8ebwl2/inputs/.jax_jit_cache",
+    "devices": [
+      "cpu:0"
+    ],
+    "controller_python": "3.12.12",
+    "controller_numpy": "2.5.3",
+    "uname": "Linux-5.15.0-94-generic-x86_64-with-glibc2.35",
+    "cache_max_size_requested": 8589934592
+  },
+  "inference_log": "[do] Loading configuration from /tmp/storage-slim-21098-to8ebwl2/config.toml\n[info] Log at \n/tmp/storage-slim-21098-to8ebwl2/outputs/2026-10-13_17-22-57/deepx.log\n[do] Establishing network control ...\n[do] Inference started! Consult the log file for further details.\n\n  +-[sub-do] Infer | :   0%|          | 0/1 [00:00<?, ?step/s]\n  +-[sub-do] Infer | : 100%|██████████| 1/1 [00:29<00:00, 29.53s/step]\n  +-[sub-do] Infer | : 100%|██████████| 1/1 [00:29<00:00, 29.53s/step]\n[done] Inference completed! Farewell~\n",
+  "manifest": {
+    "records": [
+      {
+        "state_id": "10_9__magnitude-120",
+        "kind": "magnitude",
+        "index": 120,
+        "value": 4.316879940032959,
+        "source_id": "10_9"
+      }
+    ]
+  },
+  "measured_local_peak_bytes": 230583991,
+  "source_hashes": {
+    "/share/lws/projects/xdeeph/HANDOFF.md": "7734eb487096fdd6a43536c008224d1729548a69da9b828c5b2c406d1518730a",
+    "/share/lws/projects/xdeeph/datasets/CrI3-graph/CrI3-mag.train-HwithM.memory.npz": "759b886096ed21f2d2bf8df76dc651f8b0b670058e57c0830a311d3a98542d5e",
+    "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n96/dataset_split.json": "75eebbf2475c2c8a4da1eda02f3a8b4e22ed9034db03d69a200a9a0720122f48",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/train.toml": "dff1306f542acaf7eba78e931997674d0272225d1badbda9c8323b71adfc5555",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/variables.json": "5887bfa69e7c713a65de0bf197307076aef72221d977fd2accbcc4579ac5e2af",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/_CHECKPOINT_METADATA": "eb9ed58d20552bf919ecff908830efce20d5442a84d54bd67b8b3721618639e7",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/_METADATA": "e92b0662cdd797cfcd42d4e7a1b0186bc4287feffe41c0e8c67e99735b927263",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/_sharding": "fd328c3bef2e757844c37769fa4146b5c559d624598660f115aa53547ca5ea05",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/manifest.ocdbt": "2bb34a9acaa8e8c47ef48a325dd03774091e50b333bf93d0c69ec64cd0d099f1",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/metrics/metrics": "f5ea2156c8b4e5ac876286793a26aa77a974e9eddf5d5fc613240b630caf3489",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/array_metadatas/process_0": "b9b85a03aa866cebedbf10563badd8cdf5fc3c6fff4a242f56b1f37dede8134a",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/d/6fc570169d42cf8b011dc787eba59e97": "562a8c5d5de7c151bdef7f05614d87db5afb0649435fba047d60e17de158d0d6",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/ocdbt.process_0/manifest.ocdbt": "7480e1c444dd88ecc80aef3d9254b1b9361d3ef7950144b7aaf6054081e4fa86",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/81122755bd073b48c4e6e77e4e40402a": "82eb6ae1cc3e0568d8c9740ae1aea1f5415389c75bf5ed827cf3bd42bbd81ba5",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/8a393c5e561edf04d0c1a0bc1c0582b7": "87cf642bcea9b396c82f6d5ab3c752f57903431fb7fceca7a349946480f06013",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/903d69150fbd0a6d0a64a20f7895edc7": "6169a0ac75a55a85133c1de931e64ac11f68c7c39c3712ffc442ca92cb52b4ba",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/a641af772330f195e05e48c01720ed9c": "11d2224bf72449e925637ab28b1a59c7b7a6595f04769a57419c58d74e228179",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/params/best.pytree/epoch_74/default/ocdbt.process_0/d/cf044ca43f5302cb44906332cb426411": "2da0a5a7fb19d56b72a629bc8f70447d204610191375b898e3fefdffb324d6b2",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/_CHECKPOINT_METADATA": "e1330439715f76360477038d3ae87a84b997dd22341d7f1c9d072f6f87e2ab4b",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/_METADATA": "77322e9c0a5f3ec7f3ca8353705211742ccbaeda49dd5ec2ea39ad404636a935",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/_sharding": "5a8722de5bfd61da2e130c4a29627e3b3d314c080f62c745a17213ce6ef09141",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/manifest.ocdbt": "9b612292dc7eeea14b559b68142d10ef04d4a1ff9c1f948431cb7956648343cc",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/metrics/metrics": "f5ea2156c8b4e5ac876286793a26aa77a974e9eddf5d5fc613240b630caf3489",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/array_metadatas/process_0": "798d11640dff8e539c6818af94beb61950aafb6db968e3c80d094e941a56fa65",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/d/2b9aa68b224d92b9c41e35aa2804a103": "e1431242351e8034b234b181087b5e112e7571e33250e9d934bcf8c0d356554c",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/ocdbt.process_0/manifest.ocdbt": "de12ac078dc73e2494c2cf5ecca8646a16b06c101e6a45a765e43efe4d2398f7",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/049f72481e8e2ee4b86e976c1629ad8a": "cf014d228b5205cd6e4fac625a182a3c47de74de5c4139c502141cf5ea5a83ef",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/6960608abe2fa32c96254a40e0adebe9": "2f7f041861ef1c30fc7053716c51e84e4073ab616deee30a29bfc570dcb63dbe",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/8d51b8fee228cf8d05b2b03d45231e0b": "c2b134b1d8f7eeeebb1c6ec85c46c8627dcca9187363672a4641ab00ecea03a0",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/dce0f62dea9c0f7375d685d7255af20f": "19c2dbb6e01dbb15a9aa8318b9b709b430129daba6ab6d687fff3c918355f424",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/f47b5d575e44278640c3e739c050c135": "2a220f3a30c784c6c9b9f3358d56805ed22186c53055a3f1c58ae5183e753079",
+    "/share/lws/projects/xdeeph/control/basis-seeds-followup-20261010-v1/seed-resumption-20261010/CrI3-B12-short-seed43/outputs/2026-10-10_20-00-25/model/states/best.pytree/epoch_74/default/ocdbt.process_0/d/fbfc91d535a51830dd257e22be4eadcc": "05d61d650e215e2fedfc6e39942fe71c1cc696f702278cfc506a4c0e33bfb6bc",
+    "/tmp/storage-slim-21098-to8ebwl2/generated/graph/CrI3-smoothness.infer-HwithM.memory.npz": "cdad0b0ccffb13640fad351abe4ed8d76787498443e5db4199526618d2798172"
+  },
+  "statistics": [
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/tasks/0084/10_9__magnitude-120.npz",
+      "bytes": 8893,
+      "sha256": "7558c6bb9cd4a450aaed16a45ef4b4df1361dd70723e5259147b21aea7ec11bf"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/tasks/0084/completion.json",
+      "bytes": 181,
+      "sha256": "667d2efd016ec20e62f05f922a7548debd475c4a01e20c62cd162637a67d664c"
+    }
+  ],
+  "source_unchanged": true,
+  "scratch_deleted": true
 }
