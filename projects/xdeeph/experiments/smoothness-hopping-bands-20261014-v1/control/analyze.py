@@ -24,7 +24,7 @@ def summary(y):
 
 def scalar(y):
  f,amp,power,total=transform(y);floor=float(np.median(amp[119:180]));floor75=float(np.quantile(amp[119:180],.75));high=float(np.sqrt(power[2:].sum()));low=float(np.sqrt(power[:2].sum()))
- return dict(amplitude1=float(amp[0]),amplitude2=float(amp[1]),high3=high,high3_over_low12=high/low if low else None,floor=floor,high3_above_floor=bool(high>10*floor75*np.sqrt(178/2)),amp=amp)
+ return dict(amplitude1=float(amp[0]),amplitude2=float(amp[1]),high3=high,high3_over_low12=high/low if low else None,floor=floor,high9=float(np.sqrt(power[8:].sum())),high3_above_floor=bool(high>10*floor75*np.sqrt(178/2)),amp=amp)
 
 def figsaving(fig,name):
  for ext in ['png','pdf']:fig.savefig(E/f'{name}.{ext}',dpi=300,bbox_inches='tight')
@@ -59,8 +59,9 @@ def main():
     s=scalar(per_k[:,k]*1e6);ks.append(dict(model=m['id'],k_index=k,k_fractional=energy.POINTS[k].tolist(),high3_microeV=s['high3'],amplitude1_microeV=s['amplitude1'],amplitude2_microeV=s['amplitude2'],minimum_lower_window_boundary_gap_eV=float(lowergap[:,k].min()),minimum_upper_occupied_boundary_gap_eV=float(uppergap[:,k].min())))
    f,a,p,total=transform(ev*1e6);bh=np.sqrt(p[2:].sum(0))
    for k in range(16):
-    for b in np.argsort(bh[k])[::-1][:10]:bandstats.append(dict(model=m['id'],k_index=k,band_1based=int(b+1),high3_microeV=float(bh[k,b]),in_valence_window=bool(108<=b<288)))
-   energies.append(dict(model=m['id'],material=m['material'],amplitude1_microeV=en['amplitude1'],amplitude2_microeV=en['amplitude2'],high3_microeV=en['high3'],high3_over_low12=en['high3_over_low12'],noise_floor_microeV=en['floor'],high3_above_noise_floor=en['high3_above_floor'],minimum_global_gap_eV=float(gap.min()),minimum_lower_window_boundary_gap_eV=float(lowergap.min()),minimum_upper_boundary_gap_eV=float(uppergap.min()),worst_k_high3=int(np.argmax([v['high3_microeV'] for v in ks if v['model']==m['id']])),sorted_band_crossings_interior_cancel_in_window_sum=True))
+    for b in (np.argsort(bh[k,108:288])[::-1][:10]+108):
+     gaps=np.minimum(ev[:,k,b]-ev[:,k,b-1],ev[:,k,b+1]-ev[:,k,b]);angle=int(np.argmin(gaps));bandstats.append(dict(model=m['id'],k_index=k,band_1based=int(b+1),high3_microeV=float(bh[k,b]),in_valence_window=True,minimum_adjacent_sorted_band_gap_eV=float(gaps[angle]),closest_approach_angle_deg=angle,near_degeneracy_below_1microeV=bool(gaps[angle]<=1e-6)))
+   energies.append(dict(model=m['id'],material=m['material'],amplitude1_microeV=en['amplitude1'],amplitude2_microeV=en['amplitude2'],high3_microeV=en['high3'],high9_microeV=en['high9'],high3_over_low12=en['high3_over_low12'],noise_floor_microeV=en['floor'],high3_above_noise_floor=en['high3_above_floor'],minimum_global_gap_eV=float(gap.min()),minimum_lower_window_boundary_gap_eV=float(lowergap.min()),minimum_upper_boundary_gap_eV=float(uppergap.min()),worst_k_high3=int(np.argmax([v['high3_microeV'] for v in ks if v['model']==m['id']])),minimum_internal_sorted_valence_gap_eV=float(np.diff(ev[:,:,108:288],axis=2).min()),sorted_band_crossings_interior_cancel_in_window_sum=True))
    tab.update(energy_amplitude1_microeV=en['amplitude1'],energy_amplitude2_microeV=en['amplitude2'],energy_high3_microeV=en['high3'])
    csvout(E/(m['id']+'-energy-curve.csv'),[dict(angle_deg=i,band_energy_eV=float(be[i]),centered_band_energy_microeV=float((be[i]-be.mean())*1e6),highest_occupied_eV=float(oc[i]),lowest_unoccupied_eV=float(un[i])) for i in range(360)])
   tables.append(tab);curves[m['id']]=dict(groups=gs,energy=en,be=np.array(be))
@@ -99,7 +100,7 @@ def main():
  for mat in ['CrI3','NiBr2']:
   rr=[r for r in groups if r['material']==mat and r['edge_type']!='onsite'];rat=[r['high9_to_validation_mae'] for r in rr];notes.append(f'{mat} 各跳跃组第9阶及以上起伏为 {min(r["high9_microeV"] for r in rr):.4g}–{max(r["high9_microeV"] for r in rr):.4g} μeV，占验证误差 {min(rat):.4g}–{max(rat):.4g}；这只代表所选结构与抽样边。')
  for r in energies:
-  notes.append(f'{r["model"]}：能量第1阶 {r["amplitude1_microeV"]:.5g} μeV，第2阶 {r["amplitude2_microeV"]:.5g} μeV，第3阶以上均方根 {r["high3_microeV"]:.5g} μeV，占低阶均方根 {r["high3_over_low12"]:.4g}。'+('高阶明显大于数值底，不能把能量称为仅含一、二阶；' if r['high3_above_noise_floor'] else '高阶接近数值底；')+f'最大高阶k点序号为 {r["worst_k_high3"]}，窗口下边界最小间隔 {r["minimum_lower_window_boundary_gap_eV"]:.5g} eV，上边界最小间隔 {r["minimum_upper_boundary_gap_eV"]:.5g} eV。窗口内部能带交叉在总和中相互抵消，边界间隔与逐k、逐带诊断另存CSV；高阶不是仅凭排序折角即可解释，也不等于不光滑。')
+  notes.append(f'{r["model"]}：能量第1阶 {r["amplitude1_microeV"]:.5g} μeV，第2阶 {r["amplitude2_microeV"]:.5g} μeV，第3阶以上均方根 {r["high3_microeV"]:.5g} μeV，占低阶均方根 {r["high3_over_low12"]:.4g}。'+('高阶明显大于数值底，不能把能量称为仅含一、二阶；' if r['high3_above_noise_floor'] else '高阶接近数值底；')+f'最大高阶k点序号为 {r["worst_k_high3"]}，窗口下边界最小间隔 {r["minimum_lower_window_boundary_gap_eV"]:.5g} eV，上边界最小间隔 {r["minimum_upper_boundary_gap_eV"]:.5g} eV。窗口内部最小排序能带间隔 {r['minimum_internal_sorted_valence_gap_eV']:.5g} eV，第9阶以上能量均方根 {r['high9_microeV']:.5g} μeV。窗口内部能带交叉在总和中相互抵消，边界间隔与逐k、逐带诊断另存CSV；高阶不是仅凭排序折角即可解释，也不等于不光滑。')
  maxratio=max(r['high9_to_validation_mae'] for r in groups if r['edge_type']!='onsite');notes.append('\n与光滑性主图是否一致：主图结论是被转动原子的onsite极光滑，高阶起伏比模型误差小几千到几十万倍，基函数和训练长度差别可以忽略。'+f'本次跳跃组最大的高阶/误差比为 {maxratio:.4g}，对应误差/高阶约 {1/maxratio:.4g} 倍。是否同样可忽略，应以这次各壳层曲线和这组实际比值为准；不同边类型和远近壳层不强行沿用onsite的倍数范围。能带能量是另一个指标，窗口求和与本征值解法可能带来物理高阶响应；有超出数值底的第3阶以上项时已逐模型报告。单个结构与4个模型不能推出普适规律或统计显著差异。')
  (E/'figure-notes.md').write_text('\n\n'.join(notes)+'\n')
  p=load(E/'preservation-check.json');p['end']={q:st.sha(q) for q in p['start']};p['unchanged']=p['start']==p['end'];save(E/'preservation-check.json',p);assert p['unchanged']
