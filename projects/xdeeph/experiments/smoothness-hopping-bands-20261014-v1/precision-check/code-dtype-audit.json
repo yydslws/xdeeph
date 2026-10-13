@@ -1,0 +1,142 @@
+{
+  "raw_audit_files_found": [],
+  "hdf5_dtype_evidence": "workflow.py line 141 asserts entries complex128 (same entries dataset for onsite and hopping); no raw HDF5 survives in either allowed experiment",
+  "sources": [
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/smoothness-hopping-bands-20261014-v1/control/workflow.py",
+      "sha256": "1c6fd9f9292be90817dbd6dfa25f630011788f6b846ded74035d02bfbb6bb0ec",
+      "relevant_lines": [
+        {
+          "line": 141,
+          "text": "     assert h['entries'].dtype==np.complex128;keys=h['atom_pairs'][:];bounds=h['chunk_boundaries'][:];shapes=h['chunk_shapes'][:];entries=h['entries'][:]"
+        },
+        {
+          "line": 142,
+          "text": "     blocks={f'edge_{v[\"edge_index\"]:05d}':entries[bounds[v['edge_index']]:bounds[v['edge_index']+1]].reshape(tuple(shapes[v['edge_index']])) for v in sel['selected']}"
+        }
+      ]
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/workflow.py",
+      "sha256": "6ddae7948a67a4a88dae24dce9e1f58503b8295f773f1268c4b95d92e38eafbc",
+      "relevant_lines": [
+        {
+          "line": 82,
+          "text": " with zipfile.ZipFile(g,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:"
+        },
+        {
+          "line": 160,
+          "text": "     edge=int(sel[0]);a,b=h['chunk_boundaries'][edge:edge+2];block=np.asarray(h['entries'][int(a):int(b)]).reshape(tuple(h['chunk_shapes'][edge]));assert block.dtype==np.complex128 and block.shape[0]==block.shape[1] and np.isfinite(block).all();blocks.append(block)"
+        }
+      ]
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/control/storage-slim-20261011/v2/storage_slim.py",
+      "sha256": "f545b1b2e92ed5b844c723172dfacda0275eafd45c28095a11bbce6f2c8a6397",
+      "relevant_lines": [
+        {
+          "line": 82,
+          "text": " def infer(self,config,graph,preserve_precision=False,runner=None):"
+        },
+        {
+          "line": 104,
+          "text": " def compact(self,graph,records,sid,pred,graph_indices=None,allow_complex64=False):"
+        },
+        {
+          "line": 118,
+          "text": "  if allow_complex64 and data.dtype==np.complex64:data=data.astype(np.complex128)"
+        },
+        {
+          "line": 119,
+          "text": "  assert data.dtype==np.complex128 and np.isfinite(data).all()"
+        }
+      ]
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/control/storage-slim-20261011/storage_slim.py",
+      "sha256": "23120172e6d1a4a50ae46f0e5db08a1f50063c25e2789f8779a2519df11afe78",
+      "relevant_lines": [
+        {
+          "line": 76,
+          "text": " def infer(self,config,graph,preserve_precision=False,runner=None):"
+        },
+        {
+          "line": 97,
+          "text": " def compact(self,graph,records,sid,pred,graph_indices=None,allow_complex64=False):"
+        },
+        {
+          "line": 110,
+          "text": "  if allow_complex64 and data.dtype==np.complex64:data=data.astype(np.complex128)"
+        },
+        {
+          "line": 111,
+          "text": "  assert data.dtype==np.complex128 and np.isfinite(data).all()"
+        }
+      ]
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/control/se-taylor-wide-v1/infer_compressed.py",
+      "sha256": "7c132a55a67bb0481993811416cc12332b66ab15dc3648320c4817868d7795d2",
+      "relevant_lines": [
+        {
+          "line": 9,
+          "text": "original=h5py.Group.create_dataset"
+        },
+        {
+          "line": 10,
+          "text": "def create_dataset(group,name,*args,**kwargs):"
+        },
+        {
+          "line": 12,
+          "text": "    if str(group.file.filename).startswith(str(scratch)+'/outputs/') and data is not None and np.asarray(data).ndim>0 and np.asarray(data).size>128 and 'compression' not in kwargs:"
+        },
+        {
+          "line": 13,
+          "text": "        kwargs['compression']='lzf'"
+        },
+        {
+          "line": 15,
+          "text": "h5py.Group.create_dataset=create_dataset"
+        }
+      ]
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/code/evaluation/smoothness/noise_source.py",
+      "sha256": "591a2d78dbf302a8ab95946e990be07eaf88f5ec8994ab668e3cc94c2564ad70",
+      "relevant_lines": [
+        {
+          "line": 16,
+          "text": "import runpy"
+        },
+        {
+          "line": 88,
+          "text": "            'max_abs_difference':float(np.max(np.abs(a.astype(np.complex128)-b.astype(np.complex128)))) if a.dtype.kind not in 'US' and a.shape==b.shape else None,"
+        },
+        {
+          "line": 167,
+          "text": "            with zipfile.ZipFile(graph) as a,zipfile.ZipFile(revised,'w',compression=zipfile.ZIP_STORED) as b:"
+        },
+        {
+          "line": 249,
+          "text": "def infer(config,receipt):"
+        },
+        {
+          "line": 256,
+          "text": "    try:runpy.run_path(DEEPh,run_name='__main__')"
+        },
+        {
+          "line": 266,
+          "text": "    values=values.astype(np.complex128 if np.iscomplexobj(values) else np.float64)"
+        },
+        {
+          "line": 306,
+          "text": "                np.savez_compressed(artifact,std=std,mean=np.mean(selected_values.astype(np.complex128),axis=0),"
+        },
+        {
+          "line": 310,
+          "text": "                means[sid,kind,partition]=np.mean(selected_values.astype(np.complex128),axis=0)"
+        }
+      ]
+    }
+  ]
+}
