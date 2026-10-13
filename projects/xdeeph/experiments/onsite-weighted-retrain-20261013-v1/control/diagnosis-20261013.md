@@ -407,3 +407,235 @@ scontrol_print_job error: Invalid job id specified
 
 exit_code=1
 ```
+
+## scontrol 20940（sacct 不可用时的只读补充）
+
+```text
+JobId=20940 JobName=smoothness-probe-05
+   UserId=lws(1003) GroupId=lws(1004) MCS_label=N/A
+   Priority=1 Nice=0 Account=deeph QOS=normal WCKey=*
+   JobState=PENDING Reason=ReqNodeNotAvail,_UnavailableNodes:qdd10nb24a05g1 Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:00 TimeLimit=1-00:00:00 TimeMin=N/A
+   SubmitTime=2026-10-13T15:21:17 EligibleTime=2026-10-13T15:21:17
+   AccrueTime=2026-10-13T15:21:17
+   StartTime=Unknown EndTime=Unknown Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-13T21:42:00 Scheduler=Main
+   Partition=gpu AllocNode:Sid=qdd10nbj06c04:2759793
+   ReqNodeList=qdd10nb24a05g1 ExcNodeList=(null)
+   NodeList=
+   NumNodes=1 NumCPUs=4 NumTasks=1 CPUs/Task=4 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=4,mem=16G,node=1,billing=4
+   AllocTRES=(null)
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=4 MinMemoryNode=16G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)
+   Command=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-05.sh
+   WorkDir=/share/lws/projects/xdeeph
+   StdErr=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-05-20940.err
+   StdIn=/dev/null
+   StdOut=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-05-20940.out
+   Power=
+   TresPerTask=cpu:4
+   
+
+
+```
+
+## scontrol 20941（sacct 不可用时的只读补充）
+
+```text
+JobId=20941 JobName=smoothness-probe-06
+   UserId=lws(1003) GroupId=lws(1004) MCS_label=N/A
+   Priority=1 Nice=0 Account=deeph QOS=normal WCKey=*
+   JobState=PENDING Reason=ReqNodeNotAvail,_UnavailableNodes:qdd10nb24a06g1 Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:00 TimeLimit=1-00:00:00 TimeMin=N/A
+   SubmitTime=2026-10-13T15:21:17 EligibleTime=2026-10-13T15:21:17
+   AccrueTime=2026-10-13T15:21:17
+   StartTime=Unknown EndTime=Unknown Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-13T21:42:00 Scheduler=Main
+   Partition=gpu AllocNode:Sid=qdd10nbj06c04:2759793
+   ReqNodeList=qdd10nb24a06g1 ExcNodeList=(null)
+   NodeList=
+   NumNodes=1 NumCPUs=4 NumTasks=1 CPUs/Task=4 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=4,mem=16G,node=1,billing=4
+   AllocTRES=(null)
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=4 MinMemoryNode=16G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)
+   Command=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-06.sh
+   WorkDir=/share/lws/projects/xdeeph
+   StdErr=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-06-20941.err
+   StdIn=/dev/null
+   StdOut=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-06-20941.out
+   Power=
+   TresPerTask=cpu:4
+   
+
+
+```
+
+## scontrol 20942（sacct 不可用时的只读补充）
+
+```text
+JobId=20942 JobName=smoothness-probe-07
+   UserId=lws(1003) GroupId=lws(1004) MCS_label=N/A
+   Priority=1 Nice=0 Account=deeph QOS=normal WCKey=*
+   JobState=PENDING Reason=ReqNodeNotAvail,_UnavailableNodes:qdd10nb24a07g1 Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:00 TimeLimit=1-00:00:00 TimeMin=N/A
+   SubmitTime=2026-10-13T15:21:17 EligibleTime=2026-10-13T15:21:17
+   AccrueTime=2026-10-13T15:21:17
+   StartTime=Unknown EndTime=Unknown Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-13T21:42:00 Scheduler=Main
+   Partition=gpu AllocNode:Sid=qdd10nbj06c04:2759793
+   ReqNodeList=qdd10nb24a07g1 ExcNodeList=(null)
+   NodeList=
+   NumNodes=1 NumCPUs=4 NumTasks=1 CPUs/Task=4 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=4,mem=16G,node=1,billing=4
+   AllocTRES=(null)
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=4 MinMemoryNode=16G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)
+   Command=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-07.sh
+   WorkDir=/share/lws/projects/xdeeph
+   StdErr=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-07-20942.err
+   StdIn=/dev/null
+   StdOut=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-07-20942.out
+   Power=
+   TresPerTask=cpu:4
+   
+
+
+```
+
+## scontrol 20943（sacct 不可用时的只读补充）
+
+```text
+JobId=20943 JobName=smoothness-probe-08
+   UserId=lws(1003) GroupId=lws(1004) MCS_label=N/A
+   Priority=1 Nice=0 Account=deeph QOS=normal WCKey=*
+   JobState=PENDING Reason=ReqNodeNotAvail,_UnavailableNodes:qdd10nb24a08g1 Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:00 TimeLimit=1-00:00:00 TimeMin=N/A
+   SubmitTime=2026-10-13T15:21:17 EligibleTime=2026-10-13T15:21:17
+   AccrueTime=2026-10-13T15:21:17
+   StartTime=Unknown EndTime=Unknown Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-10-13T21:42:00 Scheduler=Main
+   Partition=gpu AllocNode:Sid=qdd10nbj06c04:2759793
+   ReqNodeList=qdd10nb24a08g1 ExcNodeList=(null)
+   NodeList=
+   NumNodes=1 NumCPUs=4 NumTasks=1 CPUs/Task=4 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=4,mem=16G,node=1,billing=4
+   AllocTRES=(null)
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=4 MinMemoryNode=16G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)
+   Command=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-08.sh
+   WorkDir=/share/lws/projects/xdeeph
+   StdErr=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-08-20943.err
+   StdIn=/dev/null
+   StdOut=/share/lws/projects/xdeeph/experiments/smoothness-figure-20261013-v1/control/probe-08-20943.out
+   Power=
+   TresPerTask=cpu:4
+   
+
+
+```
+
+## /share/lws/slurm/onsite-weight-train-20559.out 最后 50 行
+
+```text
+
+file_bytes=0
+```
+
+## /share/lws/slurm/onsite-weight-train-20559.err 最后 50 行
+
+```text
+
+file_bytes=0
+```
+
+## /share/lws/slurm/onsite-weight-plan-20563.out 最后 50 行
+
+```text
+
+file_bytes=0
+```
+
+## /share/lws/slurm/onsite-weight-plan-20563.err 最后 50 行
+
+```text
+
+file_bytes=0
+```
+
+## /share/lws/slurm/onsite-weight-baseline-20567.out 最后 30 行
+
+```text
+
+file_bytes=0
+```
+
+## /share/lws/slurm/onsite-weight-baseline-20567.err 最后 30 行
+
+```text
+
+file_bytes=0
+```
+
+## baseline 10-22 逐项缺失结果核对
+
+```text
+20567_10: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_11: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_12: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_13: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_14: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_15: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_16: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_17: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_18: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_19: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_20: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_21: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+20567_22: application log/err absent; metrics directory=False; space registration directory=False; params/states both exist; historical state/node unknown because sacct unavailable.
+```
+
+## sacct 最后重试完整输出
+
+```text
+sacct: error: slurm_persist_conn_open: Something happened with the receiving/processing of the persistent connection init message to qdd10nbj06c04:6819: Unable to connect to database
+sacct: error: Sending PersistInit msg: Unable to connect to database
+sacct: error: Problem talking to the database: Unable to connect to database
+
+exit_code=1
+```
+
+## 停止时 squeue -u lws
+
+```text
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+             20943       gpu smoothne      lws PD       0:00      1 (ReqNodeNotAvail, UnavailableNodes:qdd10nb24a08g1)
+             20942       gpu smoothne      lws PD       0:00      1 (ReqNodeNotAvail, UnavailableNodes:qdd10nb24a07g1)
+             20941       gpu smoothne      lws PD       0:00      1 (ReqNodeNotAvail, UnavailableNodes:qdd10nb24a06g1)
+             20940       gpu smoothne      lws PD       0:00      1 (ReqNodeNotAvail, UnavailableNodes:qdd10nb24a05g1)
+             20569       gpu onsite-w      lws PD       0:00      1 (DependencyNeverSatisfied)
+      20565_[0-10]       gpu onsite-w      lws PD       0:00      1 (DependencyNeverSatisfied)
+
+```
+
+## 结论及停止理由
+
+- 文件证据确认训练正常完成：最后训练 epoch=661，Use-Best-Epoch=661，best 的 params/states 均有 epoch_661；latest 的 params/states 均有 epoch_66,132,198,264,330,396,462,528,594,660 十个周期 checkpoint，另有 epoch_1，合计 11 个。
+- plan 20563 的确切直接失败原因：读取 control/train-completion.json 时 FileNotFoundError。原 train.py 直接 cli()，后续完成记录不存在，训练正常结束，现象符合 SystemExit(0) 假说；但 accounting 数据库连接失败，无法确认训练退出码，不能把推测记为已完全验证。
+- 新发现的第二个 plan 问题：plan_evaluation.py 遍历全部 latest epoch_*，随后断言 latest 数量等于 10；现有 11 个目录将使补记录后的 plan 仍然失败。epoch_1 是额外初始 checkpoint，不是缺失周期 checkpoint。未改动或删除任何 checkpoint。
+- baseline 10–22 的对应 params 和 states 全部存在，排除所指 checkpoint 目录缺失；其各自应用 .log/.err、metrics 和 control/space 登记均不存在；站点共用 baseline .out/.err 为空。由于 sacct 不可用、历史 job 已不在 scontrol，无法确定各任务历史状态、节点和失败原因，不能推定为节点故障或其他暂时性问题。
+- 05–08 节点全部 down*，原因 Not responding。scontrol 验证 20940–20943 的 JobName 分别为 smoothness-probe-05/06/07/08；用户要求的 sacct 验证仍无法完成。
+- 按任务一“若诊断和推测不符，停在这里”的要求，发现 latest 计数与原 plan 假设不符且 baseline 原因无法核实，本轮停在诊断。任务二至四未执行：未补完成记录、未修改 train.py、未取消任何作业、未提交任何作业；因此没有 resubmission-20261013.json。未训练、未申请 GPU，原训练输出、配置、split、checkpoint 和判读规则未改动。
