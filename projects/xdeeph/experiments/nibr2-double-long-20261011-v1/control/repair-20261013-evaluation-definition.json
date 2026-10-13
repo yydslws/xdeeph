@@ -1,0 +1,68 @@
+{
+  "wide": {
+    "protocol": "se-taylor-wide-v1",
+    "structures": [
+      "111",
+      "123",
+      "17",
+      "176",
+      "181",
+      "184",
+      "187",
+      "19",
+      "211",
+      "220",
+      "256",
+      "26",
+      "265",
+      "276",
+      "409",
+      "429",
+      "448",
+      "56",
+      "78",
+      "92"
+    ],
+    "magnetic_atoms": 9,
+    "azimuths": [
+      0,
+      45,
+      90,
+      135
+    ],
+    "angular_steps": [
+      5,
+      10,
+      20
+    ],
+    "states_per_structure": 219,
+    "scores_per_model": 720,
+    "precision": "N3 fp64 bs=1 float64 magnetic inputs",
+    "source_graph": "/share/lws/projects/xdeeph/datasets/NiBr2-graph/NiBr2-mag.train-HSwithM.memory.npz",
+    "source_graph_sha256": "c3f9d2df701f249c1f3a6df449fa16d4a0e96185b8be388b5a1dc55cbc5fa754",
+    "split_sha256": "b378a55424183d4b0f0529d2e740ec6567d885937fe5500ca51be6678d36e005"
+  },
+  "mechanism": {
+    "exchange": "all300 Huber direction-only J13 model/DFT, sorted occupied valence bands109-288,16 k points",
+    "onsite_gap": "shared-total-first-order-Huber-weight J13 error contribution; Br onsite; Ni semicore-touch + Ni valence onsite",
+    "Ni_separate_components": true,
+    "exact_Huber_ratio_and_first_order_gap_distinct": true,
+    "precision": "N3 fp64 bs1 float64 magmom",
+    "old_protocol_DTR_not_mixed_with_wide": true
+  },
+  "mode": "stats-only",
+  "wide_tasks": 300,
+  "mechanism_tasks": 15,
+  "checkpoint_count": 15,
+  "local_only": true,
+  "concurrency": null,
+  "mechanism_after_wide_to_limit_local_disk": false,
+  "parallel_plan": "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel-plan.json",
+  "periodic_count": 14,
+  "array_throttle": null,
+  "onsite_sensitivity": "experiments/j-error-decomposition-20261012-v2/sensitivities",
+  "reference_seed42_gap_remeasure_points": 5,
+  "node_local_admission": "measured peak/raw plus cache ceiling, 50% margin; wait 90 seconds; only admitted records reserve space",
+  "training_end_epoch": 1322,
+  "next_periodic_epoch": 1335
+}

@@ -1,0 +1,159 @@
+{
+  "timestamp": "2026-10-13T10:46:47.258870+08:00",
+  "training_job": 19000,
+  "training_already_complete": true,
+  "root_dependency": null,
+  "CPU_only": true,
+  "concurrency_cap": null,
+  "array_throttle": null,
+  "actual_checkpoints": 15,
+  "wide_tasks": 300,
+  "mechanism_tasks": 15,
+  "v2_tasks": 20,
+  "reference_only_v2_tasks": 5,
+  "jobs": [
+    {
+      "role": "plan",
+      "job_id": "20571",
+      "dependency": null,
+      "array": null,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-repair-plan",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-plan-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-plan-%A-%a.err",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/plan.sh"
+      ]
+    },
+    {
+      "role": "eval-0",
+      "job_id": "20573",
+      "dependency": "afterok:20571",
+      "array": "0-314:5",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-repair-eval-0",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-0-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-0-%A-%a.err",
+        "--dependency=afterok:20571",
+        "--array=0-314:5",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ]
+    },
+    {
+      "role": "eval-1",
+      "job_id": "20575",
+      "dependency": "afterok:20571",
+      "array": "1-314:5",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-repair-eval-1",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-1-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-1-%A-%a.err",
+        "--dependency=afterok:20571",
+        "--array=1-314:5",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ]
+    },
+    {
+      "role": "eval-2",
+      "job_id": "20577",
+      "dependency": "afterok:20571",
+      "array": "2-314:5",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-repair-eval-2",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-2-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-2-%A-%a.err",
+        "--dependency=afterok:20571",
+        "--array=2-314:5",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ]
+    },
+    {
+      "role": "eval-3",
+      "job_id": "20579",
+      "dependency": "afterok:20571",
+      "array": "3-314:5",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-repair-eval-3",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-3-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-3-%A-%a.err",
+        "--dependency=afterok:20571",
+        "--array=3-314:5",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ]
+    },
+    {
+      "role": "eval-4",
+      "job_id": "20581",
+      "dependency": "afterok:20571",
+      "array": "4-314:5",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-repair-eval-4",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-4-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-eval-4-%A-%a.err",
+        "--dependency=afterok:20571",
+        "--array=4-314:5",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/parallel.sh"
+      ]
+    },
+    {
+      "role": "j-v2",
+      "job_id": "20583",
+      "dependency": "afterok:20571",
+      "array": "0-19",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-repair-j-v2",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-j-v2-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-j-v2-%A-%a.err",
+        "--dependency=afterok:20571",
+        "--array=0-19",
+        "/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/double-long-repair.sbatch",
+        "worker"
+      ]
+    },
+    {
+      "role": "j-reduce",
+      "job_id": "20585",
+      "dependency": "afterok:20583",
+      "array": null,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-repair-j-reduce",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-j-reduce-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-j-reduce-%A-%a.err",
+        "--dependency=afterok:20583",
+        "/share/lws/projects/xdeeph/experiments/j-error-decomposition-20261012-v2/control/double-long-repair.sbatch",
+        "reduce"
+      ]
+    },
+    {
+      "role": "summary",
+      "job_id": "20587",
+      "dependency": "afterok:20573:20575:20577:20579:20581:20585",
+      "array": null,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=nibr2-double-repair-summary",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-summary-%A-%a.out",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/repair-summary-%A-%a.err",
+        "--dependency=afterok:20573:20575:20577:20579:20581:20585",
+        "/share/lws/projects/xdeeph/experiments/nibr2-double-long-20261011-v1/control/summary.sh"
+      ]
+    }
+  ],
+  "summary_job": "20587"
+}

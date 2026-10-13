@@ -1,5 +1,6 @@
 #!/bin/bash
 #SBATCH --partition=gpu
+#SBATCH --exclude=qdd10nb24a01g1
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4

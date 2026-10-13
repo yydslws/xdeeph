@@ -33,6 +33,7 @@ def install(slim):
    self.registration_dest=C/'space-20261013'/key;self.registration_dest.mkdir(parents=True,exist_ok=False)
    registry=Path('/tmp/nibr2-double-long-20261013-space');registry.mkdir(exist_ok=True)
    self.registration_file=(registry/(key+'.json')).open('w+');fcntl.flock(self.registration_file,fcntl.LOCK_EX)
+   json.dump(dict(reserve_bytes=0,scratch=None,waiting=True),self.registration_file);self.registration_file.flush()
    events=[]
    while True:
     with (registry/'registration.lock').open('a') as gate:
