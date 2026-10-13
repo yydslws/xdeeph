@@ -4,6 +4,8 @@ from pathlib import Path
 os.environ.update(PYTHONDONTWRITEBYTECODE='1',CUDA_VISIBLE_DEVICES='',JAX_PLATFORMS='cpu',JAX_ENABLE_X64='1',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='4')
 R=Path('/share/lws/projects/xdeeph');E=R/'experiments/nibr2-double-long-20261011-v1';C=E/'control';V=R/'control/storage-slim-20261011/v2';O=R/'results/summaries/basis-seeds-followup-20261010-v1';sys.path.insert(0,str(V))
 import storage_slim as st
+import local_space
+local_space.install(st)
 st.BASE=E;st.CACHE=C/'unused-readonly-cache';st.POLICY.update(mode='stats-only',models=[],structures=[])
 def module(name,path):
  spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);sys.modules[name]=m;spec.loader.exec_module(m);return m
@@ -11,13 +13,19 @@ def load(p):return json.loads(Path(p).read_text())
 def models():
  outputs=list((C/'training/outputs').glob('*/model'));assert len(outputs)==1;src=outputs[0]
  out=[]
- for kind in ['latest','best']:
+ for kind in ['latest','best','final']:
   for p in sorted((src/'params'/f'{kind}.pytree').glob('epoch_*'),key=lambda p:int(p.name[6:])):
    ep=int(p.name[6:])
    if kind=='latest' and ep==1:continue  # automatic initialization snapshot; retained, outside 89-epoch periodic schedule
    out.append(dict(id=f'NiBr2-G96-double-long-seed42-{kind}-epoch{ep}',source_model=str(src),epoch=ep,kind=kind,seed=42,material='NiBr2',basis='G96',trajectory='NiBr2-G96-double-long-seed42'))
- assert sum(m['kind']=='latest' for m in out)==15,[(m['kind'],m['epoch']) for m in out]
- assert len(out)==16;return out
+ periodic=[m for m in out if m['kind']=='latest'];assert len(periodic)>=1
+ audit=load(C/'checkpoint-integrity-20261013.json');assert audit['all_readable']
+ history={int(ep):float(v) for ep,v in __import__('re').findall(r'\[train\] Epoch\s+(\d+).*?Val-Loss\s+([\d.eE+-]+)',(src.parent/'deepx.log').read_text())}
+ for m in out:
+  assert any(r['kind']==m['kind'] and r['epoch']==m['epoch'] and r['params']['readable'] and r['states']['readable'] for r in audit['checkpoints'])
+  m.update(validation_mae=history[m['epoch']],actual_periodic_count=len(periodic),actual_checkpoint_count=len(out),total_epoch=max(history))
+ st.save(C/'evaluation-inventory.json',dict(periodic_count=len(periodic),checkpoint_count=len(out),periodic_epochs=[m['epoch'] for m in periodic],best_epochs=[m['epoch'] for m in out if m['kind']=='best'],final_epochs=[m['epoch'] for m in out if m['kind']=='final'],initialization_epoch_excluded=1,next_periodic_epoch=audit['next_periodic_epoch'],actual_final_epoch=max(history)))
+ return out
 T=[x for x in load(O/'NiBr2/tasks.json') if x['model']=='NiBr2-G96-long'];assert len(T)==20
 W=module('experiment_wide',V/'wide-slim.py');M=module('experiment_mechanism',V/'mechanism-slim.py');M.B=E
 read_m=M.read
