@@ -28,7 +28,7 @@
       "dependency": null,
       "node_request": "Slurm chooses; CPU only",
       "submitted_at": "2026-10-13T15:06:44.993483+08:00",
-      "state_at_check": "RUNNING",
+      "state_at_check": "COMPLETED",
       "allocated_nodes": "qdd10nb24a10g1"
     },
     {
@@ -37,6 +37,89 @@
       "dependency": "afterok:20930",
       "node_request": "CPU; Slurm chooses",
       "action": "verify pilot completed receipt, then submit official plan/evaluation/baselines/summary afterok chain",
+      "state_at_check": "COMPLETED",
+      "allocated_nodes": "qdd10nb24a10g1"
+    },
+    {
+      "role": "plan",
+      "job_id": "20947",
+      "dependency": "afterok:20929:20931",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=depth5-plan",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/%x-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/%x-%A-%a.err",
+        "--dependency=afterok:20929:20931",
+        "/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/cpu.sbatch",
+        "control/plan_evaluation.py"
+      ],
+      "node_request": "Slurm chooses; CPU only",
+      "submitted_at": "2026-10-13T15:22:16.413959+08:00",
+      "state_at_check": "PENDING",
+      "allocated_nodes": ""
+    },
+    {
+      "role": "evaluation",
+      "job_id": "20949",
+      "dependency": "afterok:20947",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=depth5-evaluation",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/%x-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/%x-%A-%a.err",
+        "--array=0-1",
+        "--dependency=afterok:20947",
+        "/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/cpu.sbatch",
+        "control/evaluate.py",
+        "depth5",
+        "${SLURM_ARRAY_TASK_ID}"
+      ],
+      "node_request": "Slurm chooses; CPU only",
+      "submitted_at": "2026-10-13T15:22:16.481315+08:00",
+      "state_at_check": "PENDING",
+      "allocated_nodes": ""
+    },
+    {
+      "role": "baselines",
+      "job_id": "20951",
+      "dependency": "afterok:20947",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=depth5-baselines",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/%x-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/%x-%A-%a.err",
+        "--array=1-2",
+        "--dependency=afterok:20947",
+        "/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/cpu.sbatch",
+        "control/evaluate.py",
+        "baseline",
+        "${SLURM_ARRAY_TASK_ID}"
+      ],
+      "node_request": "Slurm chooses; CPU only",
+      "submitted_at": "2026-10-13T15:22:16.598537+08:00",
+      "state_at_check": "PENDING",
+      "allocated_nodes": ""
+    },
+    {
+      "role": "summary",
+      "job_id": "20953",
+      "dependency": "afterok:20949:20951",
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=depth5-summary",
+        "--output=/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/%x-%A-%a.log",
+        "--error=/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/%x-%A-%a.err",
+        "--dependency=afterok:20949:20951",
+        "/share/lws/projects/xdeeph/experiments/nibr2-depth5-short-20261013-v1/control/cpu.sbatch",
+        "control/report.py",
+        "--final"
+      ],
+      "node_request": "Slurm chooses; CPU only",
+      "submitted_at": "2026-10-13T15:22:16.688481+08:00",
       "state_at_check": "PENDING",
       "allocated_nodes": ""
     }

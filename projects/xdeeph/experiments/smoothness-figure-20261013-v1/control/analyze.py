@@ -2,6 +2,7 @@ import os
 os.environ.update(MPLBACKEND='Agg',PYTHONDONTWRITEBYTECODE='1',OPENBLAS_NUM_THREADS='1')
 import sys,json,csv
 from pathlib import Path
+os.environ['MPLCONFIGDIR']=str(Path(__file__).resolve().parent/'mpl')
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import font_manager,colors
@@ -61,7 +62,7 @@ def analyze():
   for k in [4,8,12,16]:
    group=[s for s in sensitivity if s['material']==mat and s['K']==k]
    for metric in ['direction_median_meV','direction_p90_meV','direction_relative_median']:
-    g=lambda stage,fam:[s[metric] for s in group if s['stage']==stage and s['basis'].startswith(fam)]
+    g=lambda stage,fam:[float(np.mean([s[metric] for s in group if s['stage']==stage and s['basis']==basis])) for basis in sorted(set(s['basis'] for s in group if s['stage']==stage and s['basis'].startswith(fam)))]
     short=np.mean(g('short','G')+g('short','B'));long=np.mean(g('long','G')+g('long','B'))
     relation.append(dict(material=mat,K=k,metric=metric,long_over_short=float(long/short) if short else None,short_gaussian_over_bessel=float(np.mean(g('short','G'))/np.mean(g('short','B'))) if np.mean(g('short','B')) else None,long_gaussian_over_bessel=float(np.mean(g('long','G'))/np.mean(g('long','B'))) if np.mean(g('long','B')) else None))
  write(E/'K-conclusion-sensitivity.csv',relation)
@@ -124,6 +125,17 @@ def notes(models,defs,matched,relation,summary,unit):
    ids=matched[mat][stage];mm=[next(m for m in models if m['id']==i) for i in ids];lines.append('主图精度配对：'+ '；'.join(label(m)+f' MAE={m["validation_mae"]*unit["native_to_meV"]:.6g} meV' for m in mm))
   for metric in ['direction_median_meV','direction_p90_meV','direction_relative_median']:
    rr=[r for r in relation if r['material']==mat and r['metric']==metric];r=next(r for r in rr if r['K']==8);lines.append(f'{metric}：K=8 的 long/short={r["long_over_short"]:.4g}，short Gaussian/Bessel={r["short_gaussian_over_bessel"]:.4g}，long Gaussian/Bessel={r["long_gaussian_over_bessel"]:.4g}。K=4/8/12/16 分别为 '+str([{k:v for k,v in row.items() if k not in ['material','metric']} for row in rr]))
+ for mat in defs:
+  rr=[r for r in relation if r['material']==mat and r['metric']=='direction_p90_meV'];r=next(r for r in rr if r['K']==8)
+  lines.append(f'与旧结论逐项比较（按方向毛刺90%分位、先种子平均再basis等权）：{mat} long/short={r["long_over_short"]:.4g}，与旧约2倍数值见此直接比较；short Gaussian/Bessel={r["short_gaussian_over_bessel"]:.4g}，'+('支持旧Gaussian更光滑的方向。' if r['short_gaussian_over_bessel']<1 else '不支持旧short中Gaussian更光滑的方向。')+f' long Gaussian/Bessel={r["long_gaussian_over_bessel"]:.4g}；是否没有差别无法由单结构确立。')
+  for field in ['long_over_short','short_gaussian_over_bessel','long_gaussian_over_bessel']:
+   vals=[x[field] for x in rr];lines.append(f'{mat} {field} 的 K 敏感性：'+('跨越1，比较方向随K改变。' if min(vals)<1<max(vals) else '没有跨越1；仍应检查具体倍数变化。'))
+  best={}
+  for stage in ['short','long']:
+   for k in [4,8,12,16]:
+    samples=[x for x in w.rows(E/'K-sensitivity.csv') if x['material']==mat and x['stage']==stage and int(x['K'])==k]
+    means={basis:np.mean([float(x['direction_p90_meV']) for x in samples if x['basis']==basis]) for basis in set(x['basis'] for x in samples)};best[f'{stage}-K{k}']=min(means,key=means.get)
+  lines.append(f'{mat} 各训练长度与K下毛刺90%分位最低的basis：{best}。'+('本路径所有设置相同，但不能据此建立普遍最光滑basis。' if len(set(best.values()))==1 else '最优basis不稳定，与旧结论方向一致。'))
  lines+=['','与旧结论的关系：旧结果是5/10/20度的局部三次拟合、块范数和多结构聚合，本次是1度完整大圆、逐元素周期残差与单结构，两个数不能直接当作同一个指标的重复测量。上面的 long/short 比值可检查“约2倍”的描述是否仍出现；Gaussian/Bessel 小于1才支持同方向的 Gaussian 更光滑描述。long 比值接近1只是描述，不能宣称统计上没有差别。K 改变时比值方向或 basis 排名变化都记录在 K 表，必须如实报告，不能据单路径挑选普遍最光滑 basis。旧局部结论不自动继承。','', '单位核验：'+json.dumps(unit,ensure_ascii=False),'所有单位换算在分析时执行，npz 保留原生复数值。没有制作 PPT。']
  (E/'figure-notes.md').write_text('\n'.join(lines)+'\n')
 if __name__=='__main__':analyze()

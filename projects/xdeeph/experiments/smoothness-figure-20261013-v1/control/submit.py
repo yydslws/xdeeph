@@ -18,8 +18,8 @@ def plan():
 def submit():
  assert w.load(C/'pilot-check.json')['passed'];assert w.load(E/'pilot/completion.json')['done'];assert w.load(E/'pilot/receipt.json')['status']=='done';assert not (C/'submission.json').exists()
  estimate=w.load(C/'space-estimate.json');print('BEFORE SUBMISSION /share upper bytes=',estimate['share_upper_bytes'],'GiB=',estimate['share_upper_bytes']/2**30,flush=True);assert estimate['share_upper_bytes']<=20*2**30
- tasks=w.load(C/'tasks.json');jobs=[];nodes=subprocess.check_output(['scontrol','show','hostnames',subprocess.check_output(['sinfo','-h','-p','gpu','-o','%N'],text=True).strip()],text=True).splitlines();assert len(nodes)==10
- result=dict(pilot=w.load(C/'pilot-submission.json')['job'],inference=[],array_throttle=None,cores=4,mem='16G',GPU_requested=False,all_nodes=nodes)
+ tasks=w.load(C/'tasks.json');jobs=[];nodes=subprocess.check_output(['scontrol','show','hostnames',subprocess.check_output(['sinfo','-h','-p','gpu','-o','%N'],text=True).strip()],text=True).splitlines();all_nodes=nodes;nodes=[n for n in nodes if n in ['qdd10nb24a02g1','qdd10nb24a03g1','qdd10nb24a04g1','qdd10nb24a09g1','qdd10nb24a10g1']];assert len(nodes)==5
+ result=dict(pilot=w.load(C/'pilot-submission.json')['job'],inference=[],array_throttle=None,cores=4,mem='16G',GPU_requested=False,eligible_nodes=nodes,all_cluster_nodes=all_nodes,excluded_nodes_reason={'01':'two startup failures RaisedSignal53 before script execution','05-08':'DOWN Not responding'})
  for i,node in enumerate(nodes):
   indices=list(range(i,len(tasks),len(nodes)));name=f'scan-node{i+1:02d}';p=C/(name+'.sh')
   p.write_text(f'#!/bin/bash\nset -euo pipefail\nexport PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg\n/share/lws/environments/deeph-xlafix/bin/python {C}/workflow.py run "$SLURM_ARRAY_TASK_ID"\n')

@@ -108,18 +108,26 @@ class Task(st.Task):
     for p in registry.glob('*.json'):
      r=load(p)
      # A reservation expires only if its owning process is no longer alive on this node.
-     try:os.kill(r['pid'],0);reserved+=r['bytes']
+     try:
+      if r['pid']==-1:reserved+=r['bytes'];continue
+      os.kill(r['pid'],0);reserved+=r['bytes']
      except ProcessLookupError:pass
     local=st.fs('/tmp');share=st.fs('/share');assert local['fstype'] in {'ext4','xfs','btrfs','ext3','ext2'} and local['source']!=share['source']
     if local['free_bytes']-reserved>=peak+2*2**30:
      save(self.reservation,dict(pid=os.getpid(),job=os.environ['SLURM_JOB_ID'],bytes=peak,node=socket.gethostname(),time=time.time()));break
    print('WAIT_LOCAL_SPACE',peak,flush=True);time.sleep(90)
   super().__init__(task_id,dest,peak_bytes=peak,storage_mode='stats-only')
- def __exit__(self,*args):
-  # Persist failures only inside this experiment; successful new scratch is removed by stats-only finish.
-  result=super().__exit__(*args)
-  if self.reservation.exists():self.reservation.unlink()
-  return result
+ def __exit__(self,typ,err,tb):
+  import signal
+  for sig,handler in self.handlers.items():signal.signal(sig,handler)
+  if typ or self.receipt.get('status')!='done':
+   self.receipt.update(status='failed',reason=repr(err) if err else 'finish not called',local_scratch_preserved=True,source_hashes=self.hashes)
+   save(self.dest/'receipt.json',self.receipt)
+   # Failed task reserves its actual retained disk, rather than forgetting preserved local data.
+   actual=sum(p.stat().st_size for p in self.scratch.rglob('*') if p.is_file() and not p.is_symlink())
+   save(self.reservation,dict(pid=-1,job=os.environ['SLURM_JOB_ID'],bytes=actual,node=socket.gethostname(),retained_failed_scratch=str(self.scratch),time=time.time()))
+  elif self.reservation.exists():self.reservation.unlink()
+  return False
 
 def run(index,pilot=False):
  models=load(C/'models.json');m=next(m for m in models if m['id']=='CrI3-G96-short-seed42') if pilot else models[load(C/'tasks.json')[index]['model_index']]
@@ -133,7 +141,12 @@ def run(index,pilot=False):
   stop=threading.Event();measure={'peak_bytes':0}
   def monitor():
    while not stop.is_set():
-    measure['peak_bytes']=max(measure['peak_bytes'],sum(p.stat().st_size for p in t.scratch.rglob('*') if p.is_file() and not p.is_symlink()));stop.wait(1)
+    total=0
+    for p in t.scratch.rglob('*'):
+     try:
+      if p.is_file() and not p.is_symlink():total+=p.stat().st_size
+     except FileNotFoundError:pass # runtime temporary probe files can disappear during enumeration
+    measure['peak_bytes']=max(measure['peak_bytes'],total);stop.wait(1)
   th=threading.Thread(target=monitor,daemon=True);th.start()
   try:
    graph,rr=graph_build(m['material'],points,t.scratch);model=t.model(m['source'],m['epoch'],ensure_vr_focus=True)
@@ -141,18 +154,19 @@ def run(index,pilot=False):
    pred=t.infer(cfg,graph);assert set(pred)=={r['state_id'] for r in rr}
    import h5py
    blocks=[]
-   for r in rr:
+   for point_number,r in enumerate(rr):
     with h5py.File(pred[r['state_id']],'r') as h:
      pairs=h['atom_pairs'][:];sel=np.flatnonzero((pairs[:,:3]==0).all(1)&(pairs[:,3]==d['target_atom_0based'])&(pairs[:,4]==d['target_atom_0based']));assert len(sel)==1
      edge=int(sel[0]);a,b=h['chunk_boundaries'][edge:edge+2];block=np.asarray(h['entries'][int(a):int(b)]).reshape(tuple(h['chunk_shapes'][edge]));assert block.dtype==np.complex128 and block.shape[0]==block.shape[1] and np.isfinite(block).all();blocks.append(block)
-    p=dest/(r['state_id']+'.npz');np.savez_compressed(p,onsite=block,kind=np.array(r['kind']),index=np.array(r['index']),value=np.array(r['value']),magmom=np.array(d['base_magmom']) if r['kind']=='direct' else np.array([]),unit=np.array('meV'))
+    with zipfile.ZipFile(graph) as input_zip: point_magmom=npy(input_zip,f'{point_number}:magmom.npy')
+    p=dest/(r['state_id']+'.npz');np.savez_compressed(p,onsite=block,kind=np.array(r['kind']),index=np.array(r['index']),value=np.array(r['value']),magmom=point_magmom,unit=np.array('meV'))
     with np.load(p) as z:assert np.array_equal(z['onsite'],block)
    save(dest/'completion.json',dict(done=True,model=m['id'],points=len(rr),input_readback_passed=True,full_onsite_shape=list(blocks[0].shape),local_peak_bytes=measure['peak_bytes']))
    if pilot:
     error=float(np.max(np.abs(blocks[0]-blocks[1])));save(C/'pilot-check.json',dict(passed=error<=1e-10,zero_vs_direct_max_abs_native=error,tolerance=1e-10,input_readback_passed=True,checked_points=rr));assert error<=1e-10
     # Scale observed complete pilot disk peak to chunk size, plus 50%; include Ni's larger historical raw size.
     estimate['pilot_measured_peak_bytes']=measure['peak_bytes'];estimate['local_reserve_bytes']=int(np.ceil(max(estimate['local_initial_reserve_bytes'],measure['peak_bytes']*30/len(points)*1.15)*1.5));save(C/'space-estimate.json',estimate)
-   t.receipt['manifest']=dict(records=rr);t.receipt['measured_local_peak_bytes']=measure['peak_bytes'];t.finish()
+   stop.set();th.join();t.receipt['manifest']=dict(records=rr);t.receipt['measured_local_peak_bytes']=measure['peak_bytes'];t.finish()
   finally:stop.set();th.join()
 
 def script(name,command,node=None,dependency=None):

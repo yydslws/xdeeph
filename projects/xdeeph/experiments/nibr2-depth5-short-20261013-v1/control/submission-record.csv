@@ -1,0 +1,8 @@
+role,job_id,dependency,allocated_nodes,node_request,state_at_check
+train,20929,,qdd10nb24a03g1,qdd10nb24a03g1,RUNNING
+pilot,20930,,qdd10nb24a10g1,Slurm chooses; CPU only,COMPLETED
+pilot-gate-and-submit,20931,afterok:20930,qdd10nb24a10g1,CPU; Slurm chooses,COMPLETED
+plan,20947,afterok:20929:20931,,Slurm chooses; CPU only,PENDING
+evaluation,20949,afterok:20947,,Slurm chooses; CPU only,PENDING
+baselines,20951,afterok:20947,,Slurm chooses; CPU only,PENDING
+summary,20953,afterok:20949:20951,,Slurm chooses; CPU only,PENDING
