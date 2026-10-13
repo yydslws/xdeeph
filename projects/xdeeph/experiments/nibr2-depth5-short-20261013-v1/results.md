@@ -1,21 +1,19 @@
-5 层还在训练或评估，Ni d 有没有改善还不能下结论。训练慢了多少也要等稳定 epoch 的记录；现在不提交长训练。
+5 层的 Ni d：其他情况；相对三个 3 层种子的平均误差，一阶贡献绝对值上升了 3.8%，能级学到比例从平均 63.2% 变为 65.1%。稳定 epoch 耗时从 60.3 秒变为 61.6 秒，慢了 2.2%。指标没有同时达到预先定的条件，先按实际结果看，不能直接说加层有效。
 
-原 seed42 short 配置已核对，只改层数、输出位置和保存安排；图、split、G96、seed42、fp32、batch=1、Muon、学习率和 44,000 衰减步数都一致。参数量：15,274,088 → 22,523,498。每 16 epoch 保存，全部保留，另存 best。
+主要看 Ni d，不拿 J 当成胜负依据。5 层只跑了一个种子（42）；三个 3 层种子给出自然差异范围，bootstrap 只覆盖结构采样，不覆盖训练种子不确定性。判读使用 best，final 单独列出。
 
-`/share` 新增占用上界 18.69 GiB；原图用只读链接，不复制。评估原始输出只留节点本地临时盘，完成后只清理本任务生成的可重算文件。没有数组并发上限。
+|模型|Ni d 贡献|Br p 贡献|Ni d 斜率|Br p 斜率|Ni d 对角 MAE|Br p MAE|全矩阵 MAE|J 比值及 95% 区间|验证 MAE(日志)|
+|---|---|---|---|---|---|---|---|---|---|
+|3L s42|0.0270539|0.0669496|0.6308|0.3844|0.00311005|0.000737037|5.631e-05|-0.0387 [-0.0810, -0.0010]|5.94206e-05|
+|3L s43|0.0295|0.0542109|0.6310|0.5039|0.00311654|0.000697465|5.63994e-05|0.0783 [0.0441, 0.1200]|5.94939e-05|
+|3L s44|0.0290343|0.053731|0.6342|0.4191|0.00309986|0.000754905|7.09461e-05|0.0832 [0.0404, 0.1211]|7.40056e-05|
+|5L best|0.0296248|0.0670198|0.6507|0.5208|0.00300515|0.000660916|5.05773e-05|-0.0709 [-0.1154, -0.0250]|5.33489e-05|
+|5L final|0.0294248|0.0670154|0.6573|0.5208|0.00300095|0.000660877|5.06091e-05|-0.0681 [-0.1134, -0.0223]|5.34074e-05|
 
-pilot：已通过，见 control/pilot-comparison.json。
+![Ni d / Br p 对比](Ni-d-Br-p-comparison.png)
 
-|任务|作业号|依赖|节点要求|
-|---|---|---|---|
-|train|20929|无|qdd10nb24a03g1|
-|pilot|20930|无|Slurm chooses; CPU only|
-|pilot-gate-and-submit|20931|afterok:20930|CPU; Slurm chooses|
-|plan|20947|afterok:20929:20931|Slurm chooses; CPU only|
-|evaluation|20949|afterok:20947|Slurm chooses; CPU only|
-|baselines|20951|afterok:20947|Slurm chooses; CPU only|
-|summary|20953|afterok:20949:20951|Slurm chooses; CPU only|
+评估全部用 CPU、N3 fp64、bs=1、float64 磁矩、complex128、diffusion=2，300 个原 seed42 训练结构、109–288 价带、16 k 点、纯方向 Huber。各模型仍按原 seed42 的 300 结构比较（seed43/44 的训练 split 不同），所以这是固定集合上的种子对照，不是三个模型各自训练集的误差。Ni d 与 Br p 指各自同原子子块全部自旋矩阵元；v2 的整块 Ni valence / Br onsite 贡献也写在 CSV 中，不能把它们混为纯 d / p。贡献使用 v2 修正敏感度、对总一阶误差拟合得到的共同 Huber 权重，bootstrap 每次重拟合。能级用 h0 对同原子 S 子空间的投影、逐位点去均值，结构 bootstrap 内也重新去均值；每个模型 CSV 包括斜率、相关系数及区间。矩阵 MAE 用复数模，保留原单位；验证 MAE 直接读 checkpoint 所在 epoch 的训练日志。
 
-判读先定：5 层 best 的 Ni d 贡献绝对值比三个 3 层种子都小、比三者平均至少小 30%，且 Ni d 能级斜率比三个都高，才建议做 5 层长训练。末周期是补充核对，J 只作参考。Ni d / Br p 贡献用对应 onsite 子块和 v2 的总误差 Huber 共同权重；同时附 v2 整块 onsite gap。5 层只有 seed42，不能据此说多种子稳定成立。
+原 3 层 short pilot 已复现 v2 的 J 比值和 onsite-magnetic-dependence 的能级斜率；详见 control/pilot-comparison.json。训练配置逐项核对和参数量见 control/preflight.json。每个模型指标及区间见 model-metrics.csv 和各模型 metrics CSV；epoch 原始记录及对比见 epoch-times*.csv 和 control/timing-comparison.json。所有周期 checkpoint 保留，未提交长训练。
 
-日志路径例外：初次训练和 pilot 提交受继承的 SBATCH_OUTPUT/ERROR 影响，Slurm 日志位于 /share/lws/slurm/；没有移动、删除或改动运行作业。后续提交显式指定本目录日志。其他新持久文件均位于本目录。
+HANDOFF、原训练图、原 short/long checkpoint 和配置开始/结束 SHA256 校验通过，见 preservation-check.json。onsite 加权训练和评估链没有修改。初次两个作业的 Slurm 日志受继承环境影响位于 /share/lws/slurm/，该例外保留在 control/submission.json；后续日志均显式写到本目录。
