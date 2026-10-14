@@ -202,6 +202,26 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(state['state'], 'local-ready')
         self.assertTrue((self.task.repo / 'code/script.py').is_file())
 
+    def test_push_tries_remaining_fallback_addresses(self):
+        self.settings['github_fallback_addresses'] = ['first', 'second']
+        transport = type('Transport', (), {})()
+        transport.github_address = lambda addresses: None
+        @contextlib.contextmanager
+        def proxy(address):
+            yield 'http://' + address
+        transport.github_proxy = proxy
+        spec = type('Spec', (), {'loader': type('Loader', (), {'exec_module': lambda self, module: None})()})()
+        def git(*args):
+            if args[0] == 'push' or 'http://first' in args[1]:
+                raise RuntimeError('connection failed')
+            return 'uploaded'
+        with patch.object(service.importlib.util, 'spec_from_file_location', return_value=spec), \
+             patch.object(service.importlib.util, 'module_from_spec', return_value=transport), \
+             patch.object(self.task, 'git', side_effect=git) as calls:
+            self.assertEqual(self.task.push(), 'uploaded')
+        self.assertEqual(calls.call_count, 3)
+        self.assertIn('http://second', calls.call_args.args[1])
+
     def test_network_failure_keeps_commit_for_retry(self):
         self.remote()
         self.file('script.py', b'print(1)\n')

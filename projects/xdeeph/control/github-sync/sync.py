@@ -400,10 +400,16 @@ class Sync:
                 return self.git('push', 'origin', 'HEAD:refs/heads/main')
             except RuntimeError:
                 # A TLS probe can succeed while the subsequent Git connection fails.
-                address = fallbacks[0]
-        with transport.github_proxy(address) as proxy:
-            return self.git('-c', f'http.https://github.com/.proxy={proxy}',
-                            'push', 'origin', 'HEAD:refs/heads/main')
+                pass
+        addresses = list(dict.fromkeys(([address] if address else []) + fallbacks))
+        for address in addresses:
+            try:
+                with transport.github_proxy(address) as proxy:
+                    return self.git('-c', f'http.https://github.com/.proxy={proxy}',
+                                    'push', 'origin', 'HEAD:refs/heads/main')
+            except RuntimeError as error:
+                last_error = error
+        raise last_error
 
     def connect(self):
         owner = self.gh_json('user')['login']
