@@ -269,6 +269,24 @@ class SyncTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'ownership'):
             self.task.sync()
 
+    def test_other_remote_branches_do_not_block_or_get_modified(self):
+        bare = self.remote()
+        script = self.file('script.py', b'print(1)\n')
+        first = self.task.sync()['commit']
+        branch = 'refs/heads/claude/project-thread-fixture'
+        service.run(['git', '--git-dir', bare, 'update-ref', branch, first])
+        script.write_bytes(b'print(2)\n')
+        second = self.task.sync()['commit']
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.task.git('ls-remote', 'origin', branch).split()[0], first)
+        self.assertEqual(self.task.git('ls-remote', 'origin', 'refs/heads/main').split()[0], second)
+        service.run(['git', '--git-dir', bare, 'update-ref', 'refs/heads/main', first])
+        with self.assertRaisesRegex(RuntimeError, 'Independent remote changes'):
+            self.task.sync()
+        service.run(['git', '--git-dir', bare, 'update-ref', '-d', 'refs/heads/main'])
+        with self.assertRaisesRegex(RuntimeError, 'disappeared'):
+            self.task.sync()
+
     def test_missing_remote_branch_pauses(self):
         self.remote()
         self.file('script.py', b'print(1)\n')

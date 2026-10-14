@@ -63,7 +63,8 @@ The upload mirror is repository-reviewed/. The older repository/ is kept
 locally. Both are excluded from scanning, along with credentials and service
 state. Current snapshot files are uploaded; source Git history stays local.
 Network failures keep local commits for retry. Independent remote changes
-pause uploads for review. The service checks repository ownership and the
+on `main` pause uploads for review. Other branches do not block synchronization
+and are left untouched. The service checks repository ownership and the
 expected visibility in connection.json each cycle
 and never force-pushes or pulls edits into the source project.
 

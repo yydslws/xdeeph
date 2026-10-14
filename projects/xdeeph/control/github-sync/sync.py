@@ -456,9 +456,9 @@ class Sync:
             if info['private'] != connection.get('private', True) or info['owner']['login'] != connection['owner']:
                 raise RuntimeError('Repository ownership or visibility changed; upload paused')
             branches = self.gh_json(f"repos/{connection['owner']}/{connection['repository']}/branches?per_page=100")
-            if any(branch['name'] != 'main' for branch in branches):
-                raise RuntimeError('Unexpected remote branches; upload paused')
-            remote_head = branches[0]['commit']['sha'] if branches else None
+            # Other branches belong to independent work and are never pushed.
+            remote_head = next((branch['commit']['sha'] for branch in branches
+                                if branch['name'] == 'main'), None)
             remote_state_path = self.base / 'remote-state.json'
             remote_state = json.loads(remote_state_path.read_text()) if remote_state_path.exists() else {}
             if not remote_head and remote_state.get('commit'):
