@@ -1,0 +1,372 @@
+{
+  "tag": "C-07-k4-c1",
+  "job_id": "22578",
+  "runtime": {
+    "jax_enable_x64": true,
+    "devices": [
+      "cpu:0"
+    ],
+    "elapsed_seconds": 132.86986231803894,
+    "inject": true,
+    "corrected": true,
+    "preserves_original_predict": true
+  },
+  "config": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/storage-slim-22578-1fblzzyd/C-07-k4-c1/inputs",
+      "outputs_dir": "/tmp/storage-slim-22578-1fblzzyd/C-07-k4-c1/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "C-07-k4-c1",
+        "graph_type": "HSwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 4,
+        "multi_way_jit_num": 1,
+        "edge_budget": 32768,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/storage-slim-22578-1fblzzyd/runtime-model",
+      "load_model_type": "best",
+      "load_model_epoch": 661,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "elapsed_seconds": 138.5376579761505,
+  "output_structure_ids": [
+    "4",
+    "382",
+    "391",
+    "397",
+    "359",
+    "416",
+    "380",
+    "409"
+  ],
+  "raw": [
+    {
+      "structure_id": "4",
+      "bytes": 21108168,
+      "sha256": "9e36e355bdf6b2c267168d204bcae55ce3a957472ab643ed82a9eb45fe456db6"
+    },
+    {
+      "structure_id": "382",
+      "bytes": 21108168,
+      "sha256": "bace50612db3fe6d0bfee26c97bf33b65e66a56f54a20efb85397c2c8240c8c9"
+    },
+    {
+      "structure_id": "391",
+      "bytes": 21108168,
+      "sha256": "4ad6eef81b88da4ebce1e457a6b489cfa438ad25d9a2f264f1a27a1e1b35be98"
+    },
+    {
+      "structure_id": "397",
+      "bytes": 21108168,
+      "sha256": "6098b4463f56e9f2836ac406e530185e9c6e3267365b50361ff74576271eeee4"
+    },
+    {
+      "structure_id": "359",
+      "bytes": 21108168,
+      "sha256": "262859c8ba6b701db421534b1b98d387b6ae1cb92a0d952265f60b748ce338aa"
+    },
+    {
+      "structure_id": "416",
+      "bytes": 21108168,
+      "sha256": "d57a1c1f15ddeec0c3b9e9dec561eb640161c40ac48a5109bb5aebd69eaf5f33"
+    },
+    {
+      "structure_id": "380",
+      "bytes": 21108168,
+      "sha256": "138e2880163454fb3a84bfd8a2934a2d373f10b9cb4c3e1741b17e032e96141c"
+    },
+    {
+      "structure_id": "409",
+      "bytes": 21108168,
+      "sha256": "0b8ec586aff49d009c789a88f3d61c697f89ad5ee52023a8e20ce67fba0d0de9"
+    }
+  ],
+  "norm_calls": [
+    {
+      "batch_number": 0,
+      "actual_structures": [
+        {
+          "structure_id": "409",
+          "start": 0,
+          "nodes": 27
+        },
+        {
+          "structure_id": "397",
+          "start": 27,
+          "nodes": 27
+        },
+        {
+          "structure_id": "416",
+          "start": 54,
+          "nodes": 27
+        },
+        {
+          "structure_id": "391",
+          "start": 81,
+          "nodes": 27
+        }
+      ],
+      "batch_shapes": {
+        "x": [
+          110
+        ],
+        "batch": [
+          110
+        ],
+        "edge_index": [
+          2,
+          4322
+        ],
+        "edge_attr": [
+          4322,
+          4
+        ],
+        "label": [
+          4322,
+          1444
+        ],
+        "mask": [
+          4322,
+          1444
+        ],
+        "edge_key": [
+          4322,
+          5
+        ],
+        "overlap": [
+          4322,
+          361
+        ],
+        "magmom": [
+          110,
+          4
+        ],
+        "global_batch": [
+          110
+        ],
+        "edge_batch": [
+          4322
+        ],
+        "global_edges_batch": [
+          4322
+        ],
+        "edge_sort_index": [
+          4322
+        ],
+        "edge_sort_recover_index": [
+          4322
+        ]
+      },
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "rows": 4212,
+          "reference_rows": 1053,
+          "c": 4.0,
+          "input_shape": [
+            4212,
+            1380
+          ],
+          "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO",
+          "S_per_row": {
+            "E": 104425552.7644152,
+            "O": 2092574.5749377
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "rows": 4212,
+          "reference_rows": 1053,
+          "c": 4.0,
+          "input_shape": [
+            4212,
+            1380
+          ],
+          "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO",
+          "S_per_row": {
+            "E": 6327.219468753759,
+            "O": 38929.26776757522
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "rows": 4212,
+          "reference_rows": 1053,
+          "c": 4.0,
+          "input_shape": [
+            4212,
+            2888
+          ],
+          "irreps": "45x0eE+45x0eO+101x1eE+96x2eE+56x3eE+20x4eE+4x5eE+101x1eO+96x2eO+56x3eO+20x4eO+4x5eO",
+          "S_per_row": {
+            "E": 1932.478137976939,
+            "O": 257.5878684456361
+          }
+        }
+      ]
+    },
+    {
+      "batch_number": 1,
+      "actual_structures": [
+        {
+          "structure_id": "380",
+          "start": 0,
+          "nodes": 27
+        },
+        {
+          "structure_id": "382",
+          "start": 27,
+          "nodes": 27
+        },
+        {
+          "structure_id": "359",
+          "start": 54,
+          "nodes": 27
+        },
+        {
+          "structure_id": "4",
+          "start": 81,
+          "nodes": 27
+        }
+      ],
+      "batch_shapes": {
+        "x": [
+          110
+        ],
+        "batch": [
+          110
+        ],
+        "edge_index": [
+          2,
+          4322
+        ],
+        "edge_attr": [
+          4322,
+          4
+        ],
+        "label": [
+          4322,
+          1444
+        ],
+        "mask": [
+          4322,
+          1444
+        ],
+        "edge_key": [
+          4322,
+          5
+        ],
+        "overlap": [
+          4322,
+          361
+        ],
+        "magmom": [
+          110,
+          4
+        ],
+        "global_batch": [
+          110
+        ],
+        "edge_batch": [
+          4322
+        ],
+        "global_edges_batch": [
+          4322
+        ],
+        "edge_sort_index": [
+          4322
+        ],
+        "edge_sort_recover_index": [
+          4322
+        ]
+      },
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "rows": 4212,
+          "reference_rows": 1053,
+          "c": 4.0,
+          "input_shape": [
+            4212,
+            1380
+          ],
+          "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO",
+          "S_per_row": {
+            "E": 104425552.7644152,
+            "O": 2092574.5749377
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "rows": 4212,
+          "reference_rows": 1053,
+          "c": 4.0,
+          "input_shape": [
+            4212,
+            1380
+          ],
+          "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO",
+          "S_per_row": {
+            "E": 6327.219468753759,
+            "O": 38929.26776757522
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "rows": 4212,
+          "reference_rows": 1053,
+          "c": 4.0,
+          "input_shape": [
+            4212,
+            2888
+          ],
+          "irreps": "45x0eE+45x0eO+101x1eE+96x2eE+56x3eE+20x4eE+4x5eE+101x1eO+96x2eO+56x3eO+20x4eO+4x5eO",
+          "S_per_row": {
+            "E": 1932.478137976939,
+            "O": 257.5878684456361
+          }
+        }
+      ]
+    }
+  ],
+  "batch_actual_sizes": [
+    4,
+    4
+  ]
+}
