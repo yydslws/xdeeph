@@ -1,6 +1,8 @@
 import os,sys,json,runpy,inspect,re
 from pathlib import Path
 import numpy as np
+os.environ['JAX_PERSISTENT_CACHE_MIN_COMPILE_TIME_SECS']='0'
+os.environ['JAX_PERSISTENT_CACHE_MIN_ENTRY_SIZE_BYTES']='0'
 import jax,jax.numpy as jnp
 from flax import nnx
 from types import SimpleNamespace
@@ -25,7 +27,7 @@ def attrs(m):
  for k,v in vars(m).items():
   if k.startswith('_') or isinstance(v,(nnx.Module,nnx.Variable)):continue
   if isinstance(v,(str,int,float,bool,type(None))):out[k]=v
-  elif not leaves(v):out[k]=str(v)[:2000]
+  elif not leaves(v):out[k]=str(v)
  return out
 class Tap:
  def __init__(self,fn,kw):self.fn=fn;self.kw=kw
@@ -33,7 +35,7 @@ class Tap:
   global batchnum
   bn=batchnum;batchnum+=1
   np.savez(scratch/f'batch-{bn}.npz',**{k:np.asarray(v) for k,v in b.items() if hasattr(v,'shape') and (k not in ['label','mask','overlap','shape_mask'])})
-  preview=original_merge(g,s);classes={type(m) for p,m in nnx.iter_modules(preview) if not opt.get('norms_only') or type(m).__name__=='TRLayerNorm'};del preview
+  preview=original_merge(g,s);(Path(__file__).parent/(config.parent.name+'-model-inventory.json')).write_text(json.dumps([dict(path='/'.join(map(str,p)),class_name=type(m).__name__,attributes=attrs(m),signature=str(inspect.signature(type(m).__call__)),has_learnable_parameters=bool(nnx.state(m,nnx.Param).flat_state())) for p,m in nnx.iter_modules(preview)],indent=2));classes={type(m) for p,m in nnx.iter_modules(preview) if not opt.get('norms_only') or type(m).__name__=='TRLayerNorm'};del preview
   records=[]; paths={};counter=[0];originals={c:c.__call__ for c in classes}
   def merge(*a,**kw):
    model=original_merge(*a,**kw)
