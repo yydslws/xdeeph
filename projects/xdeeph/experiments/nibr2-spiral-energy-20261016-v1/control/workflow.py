@@ -87,7 +87,7 @@ def pilot():
  started=time.time();assert os.environ.get('SLURM_JOB_ID');assert socket.gethostname()!='qdd10nb24a01g1';assert int(os.environ.get('SLURM_CPUS_PER_TASK'))==8
  est=load(C/'space-estimate.json')
  if est['share_estimated_bytes']>20*2**30 and '--confirm-over-20gib' not in sys.argv:raise RuntimeError('requires --confirm-over-20gib')
- reg=C/'pilot-reservation';reg.mkdir();reservation=Reservation(est['pilot_local_reserve_bytes'],reg);scratch=Path(tempfile.mkdtemp(prefix='nibr2-spiral-'+os.environ['SLURM_JOB_ID']+'-',dir='/tmp'));token=os.urandom(16).hex();(scratch/'.owned-task').write_text(token);(scratch/'jax-cache').mkdir();reservation.start(scratch);mon=Monitor(scratch);status='running';reason=None
+ reg=C/('pilot-reservation-'+os.environ['SLURM_JOB_ID']);reg.mkdir();reservation=Reservation(est['pilot_local_reserve_bytes'],reg);scratch=Path(tempfile.mkdtemp(prefix='nibr2-spiral-'+os.environ['SLURM_JOB_ID']+'-',dir='/tmp'));token=os.urandom(16).hex();(scratch/'.owned-task').write_text(token);(scratch/'jax-cache').mkdir();reservation.start(scratch);mon=Monitor(scratch);status='running';reason=None
  save(C/'scratch.json',dict(path=str(scratch),hostname=socket.gethostname(),job_id=os.environ['SLURM_JOB_ID']))
  try:
   with zipfile.ZipFile(GRAPH) as z:
@@ -117,6 +117,10 @@ def pilot():
     err=abs(rr[k0]['energy_meV_per_Ni']-rr[k1]['energy_meV_per_Ni']);check=dict(model=mid,test=test,q_fractional=[1/3,0,0],energies={str(k):v for k,v in rr.items()},difference_meV_per_Ni=err,threshold=1e-4,passed=err<=1e-4);checks['consistency'].append(check);save(E/'checks.json',checks)
     if not check['passed']:raise StopExperiment(mid+' 螺旋一致性检查'+str(test)+'未通过')
    shutil.rmtree(model)
+  # Largest allowed cell, measured inside this same pilot allocation.
+  m=MODELS[2];model=model_copy(m);pref=load(C/('padding-reference-'+m['id']+'.json'))['reference']
+  sample=one(m,model,base,(36,1),[1/36,0,0],m['id']+'-resource-108atoms',pref,(1,12))
+  save(C/'pilot-largest-cell.json',sample);shutil.rmtree(model)
   status='pilot_checks_passed'
  except StopExperiment as ex:status='stopped_precondition';reason=str(ex)
  except BaseException as ex:status='failed';reason=repr(ex);save(C/'failure.json',dict(error=repr(ex),traceback=traceback.format_exc()))
