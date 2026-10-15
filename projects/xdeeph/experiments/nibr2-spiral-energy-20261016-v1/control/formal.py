@@ -73,7 +73,12 @@ def energy_points(g,points):
  return dict(energy_meV_per_Ni=float(np.mean(energies)*1000/n),seconds=time.time()-started,k_count=len(points),occupied=32*n,Ni=n,gap_eV=float(gaps[:,1].min()-gaps[:,0].max()),hermitian_max_abs_eV=maxherm)
 
 def task(stage,index):
- gate();t=load(C/(stage+'-tasks.json'))[index];resources=load(C/'formal-resources.json');job=os.environ['SLURM_JOB_ID'];dest=E/'tasks'/(stage+'-'+str(index).zfill(4));dest.mkdir(parents=True);reg=dest/'reservation';reg.mkdir();res=w.Reservation(resources['scratch_reserve_bytes'],reg);scratch=Path(tempfile.mkdtemp(prefix='nibr2-spiral-'+job+'-',dir='/tmp'));(scratch/'.owned-task').write_text(job);(scratch/'jax-cache').mkdir();w.scratch=scratch;w.started=time.time();w.mon=w.Monitor(scratch);res.start(scratch);started=time.time();result=dict(status='running',task=t,job_id=job,hostname=__import__('socket').gethostname())
+ gate();t=load(C/(stage+'-tasks.json'))[index];resources=load(C/'formal-resources.json');job=os.environ['SLURM_JOB_ID'];dest=E/'tasks'/(stage+'-'+str(index).zfill(4));dest.mkdir(parents=True,exist_ok=True)
+ if (dest/'completion.json').exists():
+  previous=load(dest/'completion.json')
+  if previous['status']=='done':return
+  save(dest/('attempt-'+previous['job_id']+'.json'),previous)
+ reg=dest/('reservation-'+job);reg.mkdir();res=w.Reservation(resources['scratch_reserve_bytes'],reg);scratch=Path(tempfile.mkdtemp(prefix='nibr2-spiral-'+job+'-',dir='/tmp'));(scratch/'.owned-task').write_text(job);(scratch/'jax-cache').mkdir();w.scratch=scratch;w.started=time.time();w.mon=w.Monitor(scratch);res.start(scratch);started=time.time();result=dict(status='running',task=t,job_id=job,hostname=__import__('socket').gethostname())
  try:
   with zipfile.ZipFile(w.GRAPH) as z:
    w.meta=w.geo.metadata(z);ids=list(map(str,w.geo.rd(z,'__info__:all_structure_id')));base=w.geo.payload(z,ids.index('103'))
@@ -174,6 +179,7 @@ def finish(allrows):
  completion['elapsed_wall_seconds_from_source_manifest']=time.time()-(C/'sha256-before.json').stat().st_mtime
  completion['pilot_attempts']=load(C/'submissions.json')['pilot_attempts']
  completion['initial_submission']=load(C/'initial-submission.json')
+ completion['retry_submissions']=[load(p) for p in sorted(C.glob('*-retry*-submission.json'))]
  completion['array_task_job_ids']=sorted({r['job_id'] for r in allrows})
  assert all(p.parent==E/'audit-one-structure' for p in E.rglob('*.h5'))
  save(E/'completion.json',completion)

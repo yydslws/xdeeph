@@ -1,0 +1,145 @@
+{
+  "tag": "identity-84_4",
+  "runtime": {
+    "success": true,
+    "devices": [
+      "cpu:0"
+    ],
+    "x64": true,
+    "seconds": 122.90281105041504,
+    "mode": "identity",
+    "original_postprocessing": true
+  },
+  "config": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 v3-batch-4-2026-09-24_15-24-36 test",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/bs4-fix-22658-74tz3and/010-identity-84_4/inputs",
+      "outputs_dir": "/tmp/bs4-fix-22658-74tz3and/010-identity-84_4/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "identity-84_4",
+        "graph_type": "HwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": true,
+        "num_workers": 4,
+        "buffer_size": 16,
+        "grid_edge_budget": 4096,
+        "triad_budget": 4096,
+        "third_center_rcut": 6.0,
+        "augment_inversion": false,
+        "augment_time_reversal": false
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/bs4-fix-22658-74tz3and/model",
+      "load_model_type": "best",
+      "load_model_epoch": 293,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "batches": [
+    {
+      "batch": 0,
+      "indices": [
+        0
+      ],
+      "structure_ids": [
+        "84_4"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 37411665.27821719,
+              "Qpad": 1009.7350349773081
+            },
+            "O": {
+              "Qreal": 1029757143.8992075,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 115049.85866436663,
+              "Qpad": 4.912386764751913
+            },
+            "O": {
+              "Qreal": 1724723.843281987,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 830128.4003932002,
+              "Qpad": 5.338808988186857
+            },
+            "O": {
+              "Qreal": 51431.02787246583,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "inventory": [
+    {
+      "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+      "irreps": "64x0eE+64x0eO+48x1eE+16x2eE+8x3eE+8x4eE+4x5eE+48x1eO+16x2eO+8x3eO+8x4eO+4x5eO"
+    },
+    {
+      "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+      "irreps": "64x0eE+64x0eO+48x1eE+16x2eE+8x3eE+8x4eE+4x5eE+48x1eO+16x2eO+8x3eO+8x4eO+4x5eO"
+    },
+    {
+      "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+      "irreps": "45x0eE+45x0eO+101x1eE+96x2eE+56x3eE+20x4eE+4x5eE+101x1eO+96x2eO+56x3eO+20x4eO+4x5eO"
+    }
+  ],
+  "raw": [
+    {
+      "id": "84_4",
+      "bytes": 20870152,
+      "sha256": "fae51cc24b925b4ab2b1d8847b2870fa03217fed7f6900ca9155baacf7d64588"
+    }
+  ],
+  "elapsed_seconds": 127.66555094718933
+}

@@ -135,6 +135,10 @@ def formal(index):
 
 def submit_formal():
  p=load(E/'pilot/completion.json');assert p['status']=='passed';assert load(E/'pilot/checks.json')['passed'];resources={};ids=[]
+ import re
+ pilot_receipts=[load(q) for q in (E/'pilot').glob('*-receipt.json')]
+ step_samples=[float(v) for q in (E/'pilot').glob('*-inference.log') for v in re.findall(r'([0-9.]+)s/step',q.read_text())];assert step_samples
+ worst_batch_seconds=max(step_samples);worst_setup_seconds=max(r['runtime']['seconds'] for r in pilot_receipts)-min(step_samples)
  basebytes=sum(Path(q).stat().st_size for q in load(C/'sha256-before.json') if '/checkpoints/CrI3/batch-4/model/' in q)
  for i,m in enumerate(D['models']):
   modelbytes=sum(Path(q).stat().st_size for q in load(C/'sha256-before.json') if str(Path(m['model_path']))+'/' in q);ratio=max(1.,modelbytes/basebytes)
@@ -142,8 +146,8 @@ def submit_formal():
   # Bound linear graph/retained-vector growth explicitly, then add the requested 50% margin.
   memory=math.ceil((p['peak_rss_bytes']*ratio+3*graphbytes)*1.5/2**20)
   scratch=math.ceil((p['peak_scratch_bytes']*ratio+3*graphbytes)*1.5)
-  perstructure=max(x['seconds']/x['structures'] for x in p['timings']);seconds=math.ceil((196*5+64+12)*perstructure*ratio*1.5)
-  resource=dict(cpus=12,memory_MiB=memory,time_seconds=seconds,scratch_reserve_bytes=scratch,model_bytes_ratio=ratio,extrapolation='pilot peak * model checkpoint size ratio + 3 * 196-structure graph bytes; then x1.5. Time: pilot worst observed seconds/structure * (980 test +64 calibration +12 check) * model ratio *1.5. CPU: pilot 8 x1.5.');resources[m['name']]=resource
+  inference_runs=5+1+(0 if i==0 else 8);batch_count=49*2+196*3+16+(0 if i==0 else 8);seconds=math.ceil((inference_runs*worst_setup_seconds+batch_count*worst_batch_seconds)*ratio*1.5)
+  resource=dict(cpus=12,memory_MiB=memory,time_seconds=seconds,scratch_reserve_bytes=scratch,model_bytes_ratio=ratio,pilot_worst_batch_seconds=worst_batch_seconds,pilot_worst_setup_seconds=worst_setup_seconds,extrapolated_batch_count=batch_count,extrapolated_inference_runs=inference_runs,extrapolation='pilot peak * model checkpoint size ratio + 3 * 196-structure graph bytes; then x1.5. Time: pilot maximum observed setup + first-batch seconds from official progress log, extrapolated to actual inference runs and batch counts (conservatively charging compilation to every batch), * model ratio *1.5. CPU: pilot 8 x1.5.');resources[m['name']]=resource
  save(C/'formal-resources.json',resources)
  for i,m in enumerate(D['models']):
   resource=resources[m['name']];script=C/(m['name']+'.sbatch');script.write_text('#!/bin/bash\nset -euo pipefail\nexport CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1\nexport OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"\ncd '+str(R)+'\nexec '+PY+' -B '+str(C/'workflow.py')+' formal '+str(i)+'\n')
