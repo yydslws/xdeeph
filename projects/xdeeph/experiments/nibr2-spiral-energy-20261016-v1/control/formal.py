@@ -49,8 +49,11 @@ def initial():
 
 def make_spiral(base,t):
  a=matrix_graph(base,t['matrix'],'z',1.3833400011062622)[0];plat=np.array(load(w.geo.OLD/'preflight.json')['primitive_lattice_A']);b=2*np.pi*np.linalg.inv(plat).T;q=np.array(t['q_fractional'])@b
- normal=np.cross(plat[0],plat[1]);normal/=np.linalg.norm(normal);direction=np.array([1,0,0]) if t['direction']=='GM' else np.array([2,-1,0]);e1=direction@b;e1-=np.dot(e1,normal)*normal;e1/=np.linalg.norm(e1);u=e1 if t['plane']=='cycloidal' else np.cross(normal,e1)
- ni=a['x']==28;phase=(a['pos'][ni]-base['pos'][0])@q;v=np.cos(phase)[:,None]*u+np.sin(phase)[:,None]*normal;a['magmom']=np.zeros((len(a['x']),4));a['magmom'][ni,0]=1;a['magmom'][ni,1]=1.3833400011062622;a['magmom'][ni,2]=np.rad2deg(np.arccos(np.clip(v[:,2],-1,1)));a['magmom'][ni,3]=np.rad2deg(np.arctan2(v[:,1],v[:,0]));a['structure_id']=np.array('spiral')
+ normal=np.cross(plat[0],plat[1]);normal/=np.linalg.norm(normal);direction=np.array([1,0,0]) if t['direction']=='GM' or Fraction(t['fraction'])==0 else np.array([2,-1,0]);e1=direction@b;e1-=np.dot(e1,normal)*normal;e1/=np.linalg.norm(e1);u=e1 if t['plane']=='cycloidal' else np.cross(normal,e1)
+ ni=a['x']==28;phase=(a['pos'][ni]-base['pos'][0])@q;vnormal=normal
+ if t['plane']=='proper_screw':
+  assert np.linalg.norm(q)>0;qhat=q/np.linalg.norm(q);u=np.cross(normal,qhat);u/=np.linalg.norm(u);vnormal=np.cross(qhat,u);assert abs(np.dot(u,qhat))<1e-12 and abs(np.dot(vnormal,qhat))<1e-12
+ v=np.cos(phase)[:,None]*u+np.sin(phase)[:,None]*vnormal;a['magmom']=np.zeros((len(a['x']),4));a['magmom'][ni,0]=1;a['magmom'][ni,1]=1.3833400011062622;a['magmom'][ni,2]=np.rad2deg(np.arccos(np.clip(v[:,2],-1,1)));a['magmom'][ni,3]=np.rad2deg(np.arctan2(v[:,1],v[:,0]));a['structure_id']=np.array('spiral')
  assert len(a['x'])<=108 and abs(np.linalg.det(np.array(t['matrix']))-sum(ni))<1e-8
  assert np.max(abs(np.exp(1j*(a['lattice'].reshape(3,3)@q))-1))<1e-9
  return a,q,float(2*np.pi/(np.linalg.norm(q)*np.linalg.norm(plat[0]))) if np.linalg.norm(q)>1e-15 else None
@@ -132,9 +135,9 @@ def finish(allrows):
  import matplotlib.pyplot as plt
  from matplotlib.font_manager import FontProperties,fontManager
  font=R/'control/energy-validation-20261009-v1/fonts/NotoSansCJKsc-Regular.otf';fontManager.addfont(str(font));fp=FontProperties(fname=str(font));plt.rcParams.update({'font.family':fp.get_name(),'font.size':20,'axes.unicode_minus':False,'pdf.fonttype':42})
- cycl=[r for r in allrows if r['task']['plane']=='cycloidal'];zero={(r['model'],r['task']['direction']):r['energy']['energy_meV_per_Ni'] for r in cycl if Fraction(r['task']['fraction'])==0};rows=[]
+ cycl=[r for r in allrows if r['task']['plane']=='cycloidal'];zero={r['model']:r['energy']['energy_meV_per_Ni'] for r in cycl if Fraction(r['task']['fraction'])==0 and r['task']['direction']=='GM'};rows=[]
  for r in cycl:
-  t=r['task'];rel=r['energy']['energy_meV_per_Ni']-zero[r['model'],t['direction']];r['relative_energy_meV_per_Ni']=rel
+  t=r['task'];rel=r['energy']['energy_meV_per_Ni']-zero[r['model']];r['relative_energy_meV_per_Ni']=rel
   rows.append(dict(model=r['model'],direction=t['direction'],fraction=t['fraction'],q_primitive_fractional=json.dumps(t['q_fractional']),q_cartesian_per_A=json.dumps(r['q_cartesian_per_A']),supercell=json.dumps(t['matrix']),atoms=t['atoms'],Ni=r['energy']['Ni'],primitive_k_grid=json.dumps(r['sampling']['primitive_grid']),folded_k_count=r['sampling']['folded_k_count'],energy_meV_per_Ni=r['energy']['energy_meV_per_Ni'],relative_energy_meV_per_Ni=rel,period_lattice_constants=r['period_lattice_constants'],stage=t['stage'],plane=t['plane']))
  def csvout(path,values):
   if not values:return
@@ -168,7 +171,7 @@ def finish(allrows):
  save(E/'completion.json',completion)
  lines=['# 结论','', '以下最低波矢是两个方向及局部加密后的已计算点中的最低值，不是连续波矢上的严格全局最小值。螺旋周期按λ=2π/|q|计算，再除以原胞面内晶格常数|a₁|；铁磁态的周期为无穷。能量降低量为E(0)−E(q)，单位meV/Ni。','', '|模型|方向|原胞倒易分数波矢|周期（晶格常数）|相对铁磁态能量（meV/Ni）|','|---|---|---|---:|---:|']
  for r in minima:lines.append(f'|{r["model"]}|{r["task"]["direction"]}|{r["task"]["q_fractional"]}|{r["period_lattice_constants"] if r["period_lattice_constants"] is not None else "∞"}|{r["relative_energy_meV_per_Ni"]:.10g}|')
- lines += ['', '**没有DFT螺旋对照；训练数据分不开第一、第三近邻。** 训练仅用3×3胞，第一、第三近邻是同一原子的不同周期像，方向从未独立。因此下面独立J1/J3及最低螺旋波矢属于模型外推，不能视为已验证的DFT物理结论。这里的能量是占据带本征值和，不是包含全部DFT项的磁性总能量。','', '## 能量与结构定义','', '每个k点占据32×Ni数条spinor能带，求本征值之和，在k点平均、除以Ni数，再从eV乘1000得到meV/Ni。E(q)−E(0)在同一模型、同一扫描方向的铁磁参考上计算。Γ–M采用倒易分数坐标(s,0)，0≤s≤1/2；Γ–K采用(2t,−t)，0≤t≤1/3。两个方向的铁磁参考分别沿其q→0的面内方向。所有实际波矢、超胞矩阵、原胞采样密度见E-q.csv。','', '螺旋为cos(q·r)e1+sin(q·r)e3，e1沿面内q，e3为原胞面法向；Ni模长固定1.3833400011062622 μB。通过Br检查后Br设零。既约分数p/d分别用[[d,0],[0,1]]及[[1,2],[0,d]]的最小超胞，行列式d≤36，至多108原子。按7.5 Å枚举邻居、用原3×3 DFT边的几何集合过滤，overlap按几何复制。','', '## 交换常数与残差','', '两个方向全部摆线点联合做无截距最小二乘：ΔE=−S²ΣₙJₙΣδ[cos(q·δ)−1]，每壳取全部6个向量，S=1.3833400011062622 μB。正J偏好平行。下表J按此全有向壳层公式给出，单位meV/μB²。旧analyze.py按无向键计数，比较时J旧约定(eV/μB²)=2×J本表/1000；DFT J13沿用给定−0.094167，不能把两种计数直接相除。残差为每个点实际ΔE减拟合ΔE的均方根，单位meV/Ni。','', '|模型|J1|J2|J3|J1+J3|转换为旧约定J13|与DFT J13之比|拟合残差均方根|','|---|---:|---:|---:|---:|---:|---:|---:|']
+ lines += ['', '**没有DFT螺旋对照；训练数据分不开第一、第三近邻。** 训练仅用3×3胞，第一、第三近邻是同一原子的不同周期像，方向从未独立。因此下面独立J1/J3及最低螺旋波矢属于模型外推，不能视为已验证的DFT物理结论。这里的能量是占据带本征值和，不是包含全部DFT项的磁性总能量。','', '## 能量与结构定义','', '每个k点占据32×Ni数条spinor能带，求本征值之和，在k点平均、除以Ni数，再从eV乘1000得到meV/Ni。E(q)−E(0)统一减去同一模型、磁矩沿Γ–M面内方向的铁磁参考，以便直接比较两个方向。Γ–M采用倒易分数坐标(s,0)，0≤s≤1/2；Γ–K采用(2t,−t)，0≤t≤1/3。q=0处磁矩都取相同的Γ–M面内方向；q非零时e1沿各自q方向。所有实际波矢、超胞矩阵、原胞采样密度见E-q.csv。','', '螺旋为cos(q·r)e1+sin(q·r)e3，e1沿面内q，e3为原胞面法向；Ni模长固定1.3833400011062622 μB。通过Br检查后Br设零。既约分数p/d分别用[[d,0],[0,1]]及[[1,2],[0,d]]的最小超胞，行列式d≤36，至多108原子。按7.5 Å枚举邻居、用原3×3 DFT边的几何集合过滤，overlap按几何复制。','', '## 交换常数与残差','', '两个方向全部摆线点联合做无截距最小二乘：ΔE=−S²ΣₙJₙΣδ[cos(q·δ)−1]，每壳取全部6个向量，S=1.3833400011062622 μB。正J偏好平行。下表J按此全有向壳层公式给出，单位meV/μB²。旧analyze.py按无向键计数，比较时J旧约定(eV/μB²)=2×J本表/1000；DFT J13沿用给定−0.094167，不能把两种计数直接相除。残差为每个点实际ΔE减拟合ΔE的均方根，单位meV/Ni。','', '|模型|J1|J2|J3|J1+J3|转换为旧约定J13|与DFT J13之比|拟合残差均方根|','|---|---:|---:|---:|---:|---:|---:|---:|']
  for r in fitrows:lines.append('|'+r['model']+'|'+ '|'.join(f'{r[k]:.9g}' for k in ['J1_meV_per_muB2','J2_meV_per_muB2','J3_meV_per_muB2','J1_plus_J3_meV_per_muB2','J13_legacy_eV_per_muB2','J13_ratio_to_DFT','residual_RMSE_meV_per_Ni'])+'|')
  lines += ['', '独立J1/J3只描述这批模型螺旋点的有效参数；有磁各向异性或非海森堡项时，残差反映这三壳双线性形式不能表达的变化。逐点残差见fit-residuals.csv。','', '## 三项一致性检查','', '所有比较都将同一12×12原胞网格严格折叠。铁磁3×3、6×1、4×1分别为4×4、2×12、3×12；q=(1/3,0)的3×3正式不注入路径、3×1及6×1校正路径分别用4×4、4×12、2×12。阈值均为1e-4 meV/Ni。','']
  for r in checks['consistency']:lines.append(f'- {r["model"]} 检查{r["test"]}：{r.get("maximum_difference_meV_per_Ni",r.get("difference_meV_per_Ni")):.8g} meV/Ni，通过={r["passed"]}。')

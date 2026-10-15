@@ -45,13 +45,13 @@ def model_copy(m):
 
 def infer(m,model,records,tag,reference=None,observe=True):
  d=scratch/tag;d.mkdir();graph=geo.write_graph(d/'inputs/graph'/f'{tag}.infer-HSwithM.memory.npz',meta,records)
- geo.MODEL=m;cfg=geo.config(model,1);cfg['data'].update(inputs_dir=str(d/'inputs'),outputs_dir=str(d/'outputs'));cfg['data']['graph']['dataset_name']=tag
+ geo.MODEL=m;cfg=geo.config(model,1);cfg['data'].update(inputs_dir=str(d/'inputs'),outputs_dir=str(d/'outputs'));cfg['data']['graph']['dataset_name']=tag;cfg['system']['note']='NiBr2 spiral energy CPU fp64 batch_size=1'
  (d/'inputs/.jax_jit_cache').symlink_to(scratch/'jax-cache',target_is_directory=True);(d/'config.toml').write_text(tomli_w.dumps(cfg));save(d/'options.json',dict(observe=observe,corrected=reference is not None,padding_reference=reference))
  env={**os.environ,'TMPDIR':str(scratch),'TMP':str(scratch),'TEMP':str(scratch),'XDG_CACHE_HOME':str(scratch/'cache'),'MPLCONFIGDIR':str(scratch/'mpl'),'JAX_COMPILATION_CACHE_DIR':str(scratch/'jax-cache'),'JAX_COMPILATION_CACHE_MAX_SIZE':str(8*2**30),'PYTHONPATH':str(R/'control/energy-validation-20261009-v1/runtime-deps')+':'+str(R/'code')}
  print('INFER',tag,flush=True);save(C/'progress.json',dict(job_id=os.environ['SLURM_JOB_ID'],current=tag,elapsed_seconds=time.time()-started));t=time.time()
  with (C/(tag+'.log')).open('w') as f:subprocess.run([PY,'-B',str(C/'runner.py'),str(d/'config.toml'),str(d/'runtime.json'),str(d/'options.json')],stdout=f,stderr=subprocess.STDOUT,env=env,check=True)
  runtime=load(d/'runtime.json');assert runtime['x64'] and all('cpu' in v.lower() for v in runtime['devices']);pred={p.parent.name:p for p in (d/'outputs').rglob('hamiltonian_pred.h5')};assert set(pred)=={str(a['structure_id']) for a in records}
- receipt=dict(tag=tag,model=m['id'],job_id=os.environ['SLURM_JOB_ID'],seconds=time.time()-t,runtime=runtime,configuration=cfg,graph_sha256=sha(graph),raw=[dict(structure=sid,bytes=p.stat().st_size,sha256=sha(p)) for sid,p in pred.items()]);save(C/(tag+'-receipt.json'),receipt);timings.append(dict(tag=tag,seconds=receipt['seconds'],structures=len(records),max_atoms=max(len(a['x']) for a in records)));mon.sample()
+ receipt=dict(code_sha256={name:sha(C/name) for name in ['runner.py','workflow.py','geometry.py']},tag=tag,model=m['id'],job_id=os.environ['SLURM_JOB_ID'],seconds=time.time()-t,runtime=runtime,configuration=cfg,graph_sha256=sha(graph),raw=[dict(structure=sid,bytes=p.stat().st_size,sha256=sha(p)) for sid,p in pred.items()]);save(C/(tag+'-receipt.json'),receipt);timings.append(dict(tag=tag,seconds=receipt['seconds'],structures=len(records),max_atoms=max(len(a['x']) for a in records)));mon.sample()
  return d,graph,pred,runtime
 
 def discard(d):
