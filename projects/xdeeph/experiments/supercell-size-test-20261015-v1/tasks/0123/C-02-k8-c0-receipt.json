@@ -1,0 +1,222 @@
+{
+  "tag": "C-02-k8-c0",
+  "job_id": "22352",
+  "runtime": {
+    "jax_enable_x64": true,
+    "devices": [
+      "cpu:0"
+    ],
+    "elapsed_seconds": 134.55430483818054,
+    "inject": false,
+    "corrected": false,
+    "preserves_original_predict": true
+  },
+  "config": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/storage-slim-22352-8_8jiclf/C-02-k8-c0/inputs",
+      "outputs_dir": "/tmp/storage-slim-22352-8_8jiclf/C-02-k8-c0/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "C-02-k8-c0",
+        "graph_type": "HSwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 8,
+        "multi_way_jit_num": 1,
+        "edge_budget": 65536,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/storage-slim-22352-8_8jiclf/runtime-model",
+      "load_model_type": "best",
+      "load_model_epoch": 143,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "elapsed_seconds": 139.31468749046326,
+  "output_structure_ids": [
+    "17",
+    "183",
+    "176",
+    "184",
+    "169",
+    "182",
+    "175",
+    "181"
+  ],
+  "raw": [
+    {
+      "structure_id": "17",
+      "bytes": 21108168,
+      "sha256": "6f1a1b3cf44e4f9f41a92c300da7a026c277ba027fdc4603602ea4d653db59a7"
+    },
+    {
+      "structure_id": "183",
+      "bytes": 21108168,
+      "sha256": "bd8c75e5114299e2af1f6d9ed86edaf772ff3a341531fff2b27e4984ced13bee"
+    },
+    {
+      "structure_id": "176",
+      "bytes": 21108168,
+      "sha256": "892e31f187677d67e609f3cdc2752b96095c24c71cf804d41a12ec6b5b9c4b24"
+    },
+    {
+      "structure_id": "184",
+      "bytes": 21108168,
+      "sha256": "1f686a7e375847a217c26725b25f2e7b35662e19ee8f9e647938516b9845a986"
+    },
+    {
+      "structure_id": "169",
+      "bytes": 21108168,
+      "sha256": "4d101c4f3aa3790a5bf43e5f36bcd2e86dbf4e30e60a6a3ab8d2e0957507b98b"
+    },
+    {
+      "structure_id": "182",
+      "bytes": 21108168,
+      "sha256": "e0316a7c762d27f69bd102df3a0f854d3c4168f2cb7eaac5e10c192442461f9f"
+    },
+    {
+      "structure_id": "175",
+      "bytes": 21108168,
+      "sha256": "1b1eb8d95879af302fabca058887eb88e31d1fef8daae6ef1b788323de4612ec"
+    },
+    {
+      "structure_id": "181",
+      "bytes": 21108168,
+      "sha256": "6222229b9e4afce737aea94cc10622d5fdf7e1fb47ced510807bcbbb612f700e"
+    }
+  ],
+  "norm_calls": [
+    {
+      "batch_number": 0,
+      "actual_structures": [
+        {
+          "structure_id": "183",
+          "start": 0,
+          "nodes": 27
+        },
+        {
+          "structure_id": "181",
+          "start": 27,
+          "nodes": 27
+        },
+        {
+          "structure_id": "184",
+          "start": 54,
+          "nodes": 27
+        },
+        {
+          "structure_id": "176",
+          "start": 81,
+          "nodes": 27
+        },
+        {
+          "structure_id": "17",
+          "start": 108,
+          "nodes": 27
+        },
+        {
+          "structure_id": "175",
+          "start": 135,
+          "nodes": 27
+        },
+        {
+          "structure_id": "169",
+          "start": 162,
+          "nodes": 27
+        },
+        {
+          "structure_id": "182",
+          "start": 189,
+          "nodes": 27
+        }
+      ],
+      "batch_shapes": {
+        "x": [
+          218
+        ],
+        "batch": [
+          218
+        ],
+        "edge_index": [
+          2,
+          8642
+        ],
+        "edge_attr": [
+          8642,
+          4
+        ],
+        "label": [
+          8642,
+          1444
+        ],
+        "mask": [
+          8642,
+          1444
+        ],
+        "edge_key": [
+          8642,
+          5
+        ],
+        "overlap": [
+          8642,
+          361
+        ],
+        "magmom": [
+          218,
+          4
+        ],
+        "global_batch": [
+          218
+        ],
+        "edge_batch": [
+          8642
+        ],
+        "global_edges_batch": [
+          8642
+        ],
+        "edge_sort_index": [
+          8642
+        ],
+        "edge_sort_recover_index": [
+          8642
+        ]
+      },
+      "layers": []
+    }
+  ],
+  "batch_actual_sizes": [
+    8
+  ]
+}
