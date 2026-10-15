@@ -6,6 +6,7 @@ R=Path('/share/lws/projects/xdeeph');E=R/'experiments/supercell-residual-source-
 os.environ['MPLCONFIGDIR']=str(C/'mpl')
 spec=importlib.util.spec_from_file_location('prior',OLD/'control/workflow.py');w=importlib.util.module_from_spec(spec);spec.loader.exec_module(w);w.E=E;w.C=C;os.environ['MPLCONFIGDIR']=str(C/'mpl')
 import numpy as np,tomli_w
+with zipfile.ZipFile(w.GRAPH) as z:meta=w.metadata(z)
 save=w.save;start=time.time();scratch=Path(w.load(C/'scratch.json')['path']);peak=0
 sha=w.slim.sha
 source=(C/'fixstage.py').read_text();source=source.replace("tag='fix-'", "tag='refined-'")
@@ -17,7 +18,7 @@ source=source.replace("'formal-'+mid", "'refined-formal-'+mid").replace("'refere
 # C uses mean padding reference across 16 individually measured k=1 structures.
 source=source.replace("for k in [1,4]:", "for k in [1,4]:")
 # Preserve prior checks, retain all 48 refined checks in final deliverable.
-shutil.copy2(E/'fix-check.csv',E/'fix-check-initial.csv')
+# Initial checks already archived.
 try:
  exec(compile(source,str(C/'fixstage.py'),'exec'),globals())
  save(C/'refined-done.json',dict(done=True,peak=peak,elapsed_seconds=time.time()-start))

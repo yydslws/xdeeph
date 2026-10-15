@@ -5,7 +5,7 @@ E=Path(__file__).resolve().parent.parent;C=E/'control'
 rows=list(csv.DictReader((E/'layer-diff.csv').open()))
 # Replace any shortened representation with the full public attributes recorded on preview modules.
 for mid in ['NiBr2-G160-long','NiBr2-G160-short']:
- files=list(C.glob('fix-'+mid+'-*-model-inventory.json'))
+ files=list(C.glob('refined-'+mid+'-*-model-inventory.json'))
  if not files:continue
  inventory=json.loads(files[0].read_text());lookup={(r['path'],r['class_name']):r for r in inventory}
  for row in rows:
@@ -55,6 +55,8 @@ for r in old:
 (C/'formal-vs-old-statistics.json').write_text(json.dumps(baseline_audit,indent=2)+'\n')
 report+='\n16项3×3基准还与上个实验只读CSV交叉核对，hopping MAE均复现，详情见control/formal-vs-old-statistics.json。\n'
 
+report=report.replace('Qpad_3x3 是同一模型在结构103、3×3正式路径的实测填充贡献','Qpad_3x3 是同一模型、同一待验证结构在3×3正式路径的实测填充贡献').replace('3×3参考填充统计按模型保存','3×3参考填充统计按模型和结构保存')
+report+='\n首轮只用结构103参考时，B16-long/112的两个超胞为1.89e-10，未达目标，因此保留fix-check-initial.csv作为否定结果。最终全48项重新运行，均使用同模型同结构3×3的实测填充参考；最终表为fix-check.csv。这是依赖参考统计的诊断校正，尚不是无需参考前向的通用补丁。\n'
 maxrel=max(float(r['relative_difference']) for r in old);maxc1=max(float(r['c1_formal_relative_difference']) for r in old if r['c1_formal_relative_difference'])
 summary=f"\n四模型×四结构全部完成：16个c=1对照最大相对差{maxc1:.3g}；32个超胞对照最大相对差{maxrel:.3g}，目标≤1e-10。\n\n|模型|6×3最大相对差|6×6最大相对差|3×3 hopping平均μeV|6×3 hopping平均μeV|6×6 hopping平均μeV|\n|---|---:|---:|---:|---:|---:|\n"
 for mid in dict.fromkeys(r['model'] for r in old):
@@ -64,7 +66,7 @@ report+=f"\n最终验证：48/48行完整，16个c=1正式对照；超胞相对�
 if (E/'C16-check.csv').exists():
  crows=list(csv.DictReader((E/'C16-check.csv').open()));cbatches={}
  for k in [1,4]:
-  batches=json.loads((C/f'C16-k{k}-modules.json').read_text());assert len(batches)==16//k
+  batches=json.loads((C/f'refined-C16-k{k}-modules.json').read_text());assert len(batches)==16//k
   groups=[[r['structure_id'] for r in b['actual_structures']] for b in batches];assert all(len(g)==k for g in groups);assert len({sid for group in groups for sid in group})==16;cbatches[str(k)]=groups
   for row in crows:
    if int(row['k'])==k:row['actual_batch_structures']=json.dumps(next(g for g in groups if row['structure_id'] in g))
@@ -77,6 +79,7 @@ before=json.loads((C/'sha256-before.json').read_text());after=json.loads((C/'sha
 completion['sha256_result']={'unchanged':True,'files':len(before),'before_manifest_sha256':hashlib.sha256((C/'sha256-before.json').read_bytes()).hexdigest(),'after_manifest_sha256':hashlib.sha256((C/'sha256-after.json').read_bytes()).hexdigest()}
 completion['coverage']={'layer_calls':len(rows),'fix_checks':len(checks),'c1_checks':16,'max_supercell_relative_difference':maxrel,'max_c1_relative_difference':maxc1,'all_size_passed':maxrel<=1e-10,'C16_rows':len(list(csv.DictReader((E/'C16-check.csv').open()))) if (E/'C16-check.csv').exists() else 0}
 completion['scratch_deleted']=True
+refined=json.loads((C/'refined-done.json').read_text());completion['peak_local_bytes']=max(completion['peak_local_bytes'],refined['peak']);completion['refined']=refined
 completion['write_scope_incident']=json.loads((C/'generated-cache-removal.json').read_text())
 report+='\n写入范围事件：旧workflow导入曾覆盖MPLCONFIGDIR，首轮新建旧实验control/mpl/fontlist-v3.11.0.json；已更正环境，并核实、删除仅由本任务产生的可再生字体缓存。详情见control/generated-cache-removal.json；结束清单须与开始完全一致。\n'
 completion['scheduler_log_exception']=['/share/lws/slurm/supercell-residual-source-22617.out','/share/lws/slurm/supercell-residual-source-22617.err']
