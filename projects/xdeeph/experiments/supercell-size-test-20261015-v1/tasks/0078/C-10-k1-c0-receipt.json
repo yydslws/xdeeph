@@ -1,0 +1,141 @@
+{
+  "tag": "C-10-k1-c0",
+  "job_id": "22307",
+  "runtime": {
+    "started": "2026-10-15T10:09:37.430230+00:00",
+    "config": "/tmp/storage-slim-22307-zea8eji5/C-10-k1-c0/config.toml",
+    "config_sha256": "a0e79c47a8609f3bdef29ac7b57343fba7959b32e1997fc518b2262c9a2ec19b",
+    "node": "qdd10nb24a03g1",
+    "job_id": "22307",
+    "environment": {
+      "XLA_FLAGS": "unset",
+      "JAX_ENABLE_X64": "1",
+      "JAX_PLATFORMS": "cpu",
+      "JAX_PLATFORM_NAME": "unset",
+      "CUDA_VISIBLE_DEVICES": "",
+      "JAX_COMPILATION_CACHE_DIR": "/tmp/storage-slim-22307-zea8eji5/jax-cache",
+      "JAX_PERSISTENT_CACHE_ENABLE_XLA_CACHES": "unset",
+      "OMP_NUM_THREADS": "12",
+      "OPENBLAS_NUM_THREADS": "1",
+      "SLURM_JOB_ID": "22307",
+      "SLURM_JOB_NODELIST": "qdd10nb24a03g1",
+      "PYTHONPATH": "/share/lws/projects/xdeeph/control/energy-validation-20261009-v1/runtime-deps:/share/lws/projects/xdeeph/code"
+    },
+    "python": "/share/lws/environments/deeph-xlafix/bin/python",
+    "inference_source": "/share/lws/projects/xdeeph/code/evaluation/smoothness/noise_source.py",
+    "inference_source_sha256": "591a2d78dbf302a8ab95946e990be07eaf88f5ec8994ab668e3cc94c2564ad70",
+    "finished": "2026-10-15T10:11:46.789531+00:00",
+    "jax_version": "0.11.0",
+    "jax_enable_x64": true,
+    "jax_cache_dir": "/tmp/storage-slim-22307-zea8eji5/C-10-k1-c0/inputs/.jax_jit_cache",
+    "devices": [
+      "cpu:0"
+    ]
+  },
+  "config": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/storage-slim-22307-zea8eji5/C-10-k1-c0/inputs",
+      "outputs_dir": "/tmp/storage-slim-22307-zea8eji5/C-10-k1-c0/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "C-10-k1-c0",
+        "graph_type": "HSwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/storage-slim-22307-zea8eji5/runtime-model",
+      "load_model_type": "best",
+      "load_model_epoch": 143,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "elapsed_seconds": 133.37357449531555,
+  "output_structure_ids": [
+    "50",
+    "66",
+    "52",
+    "60",
+    "480",
+    "482",
+    "487",
+    "56"
+  ],
+  "raw": [
+    {
+      "structure_id": "50",
+      "bytes": 21108168,
+      "sha256": "0a27f77aadcafa027ee4c95dae8ece467a24ad2692f46f8aee17d6d56631045a"
+    },
+    {
+      "structure_id": "66",
+      "bytes": 21108168,
+      "sha256": "5a6f4b470e55c4ad6dc9546867e5dfda562bf7e19376bc892cc3a58508dc7f3f"
+    },
+    {
+      "structure_id": "52",
+      "bytes": 21108168,
+      "sha256": "b7e59ff8cb5123475c0ab137bc11c9b62f05200432b511f5feb65bad53c6698f"
+    },
+    {
+      "structure_id": "60",
+      "bytes": 21108168,
+      "sha256": "074abb9e470ab25212dfdd196ca6a17cb9f34599b235b2faa3a3555738620dc0"
+    },
+    {
+      "structure_id": "480",
+      "bytes": 21108168,
+      "sha256": "1d5dceb0c69448fdd6434ceed249ed9dfb175c1ad2c54e61967bcebd5fa216a4"
+    },
+    {
+      "structure_id": "482",
+      "bytes": 21108168,
+      "sha256": "2b35d412f382080e662c473bd97024e3210942d026c0cd4f9e9c4d2732e471d4"
+    },
+    {
+      "structure_id": "487",
+      "bytes": 21108168,
+      "sha256": "9d2e59d44bc4958dbde362cb689c29904a72d208ea40c9041bf85405c4a7ac6d"
+    },
+    {
+      "structure_id": "56",
+      "bytes": 21108168,
+      "sha256": "ca31c5d85035f9d184cde7cbdcd5e0635e03c623740f1e30778fc1d97c23cf65"
+    }
+  ]
+}
