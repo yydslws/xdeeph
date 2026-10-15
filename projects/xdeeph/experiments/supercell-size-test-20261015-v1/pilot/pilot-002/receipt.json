@@ -1,6 +1,6 @@
 {
   "task_id": "pilot-002",
-  "status": "failed",
+  "status": "done",
   "scratch": "/tmp/storage-slim-22207-o1r4s9w7",
   "filesystem": {
     "target": "/",
@@ -22,9 +22,44 @@
   "cache_limit_bytes": 8589934592,
   "raw": [
     {
-      "structure_id": "103__6x3",
-      "bytes": 42212232,
-      "sha256": "a67bf0828490aa042b25f26e37beebc60397d9dea8455e819ea43ea631127060"
+      "structure_id": "103",
+      "bytes": 21108168,
+      "sha256": "e3806269b5c388dcdce94dab7527976af702a668087dd4b6e2982342105e75ca"
+    },
+    {
+      "structure_id": "112",
+      "bytes": 21108168,
+      "sha256": "57af832fd713fdb1babbadeb1ede3559f1ceb104be034a1ab998d9d1c31f64fa"
+    },
+    {
+      "structure_id": "117",
+      "bytes": 21108168,
+      "sha256": "231e6527505419692bed06e69c7ce522e1490b3ade005097dd7fde90d394fda5"
+    },
+    {
+      "structure_id": "115",
+      "bytes": 21108168,
+      "sha256": "69ecd0e473677d0d56e9d1232afe445e73ec98d79aca5835be5324a2a24d2ab6"
+    },
+    {
+      "structure_id": "118",
+      "bytes": 21108168,
+      "sha256": "5080ea6bbdff3cf11306522255f926e4c88d773c7e17933006daad76232a8ebe"
+    },
+    {
+      "structure_id": "11",
+      "bytes": 21108168,
+      "sha256": "eccaad71c7edb1b6852c1b51b2f85f678edbbc88e7b4826a201017227e373ffd"
+    },
+    {
+      "structure_id": "111",
+      "bytes": 21108168,
+      "sha256": "29d892677060dadcc0dd3058951ec719ad12b7756c9c706c550315487841989f"
+    },
+    {
+      "structure_id": "116",
+      "bytes": 21108168,
+      "sha256": "db3155a41922f966ce328d8fffe00bc80ee488f91ec52e0dc93973ba7f054735"
     }
   ],
   "compact": [],
@@ -49,14 +84,14 @@
       "jax_memory_preallocate_percent": 75
     },
     "data": {
-      "inputs_dir": "/tmp/storage-slim-22207-o1r4s9w7/AB-103-6x3-1/inputs",
-      "outputs_dir": "/tmp/storage-slim-22207-o1r4s9w7/AB-103-6x3-1/outputs",
+      "inputs_dir": "/tmp/storage-slim-22207-o1r4s9w7/pilot-C8/inputs",
+      "outputs_dir": "/tmp/storage-slim-22207-o1r4s9w7/pilot-C8/outputs",
       "dft": {
         "data_dir_depth": 0,
         "validation_check": false
       },
       "graph": {
-        "dataset_name": "AB-103-6x3-1",
+        "dataset_name": "pilot-C8",
         "graph_type": "HSwithM",
         "storage_type": "memory",
         "disk_shards_num": 1,
@@ -67,9 +102,9 @@
       },
       "dataloader": {
         "sampler_type": "by_structure",
-        "batch_size": 1,
+        "batch_size": 8,
         "multi_way_jit_num": 1,
-        "edge_budget": 8192,
+        "edge_budget": 65536,
         "budget_structure_num": 1024,
         "async_loading": false,
         "num_workers": 0,
@@ -93,15 +128,15 @@
     }
   },
   "graph": {
-    "path": "/tmp/storage-slim-22207-o1r4s9w7/AB-103-6x3-1/inputs/graph/AB-103-6x3-1.infer-HSwithM.memory.npz",
-    "sha256": "2c926e5b4f586bd80763809b4321dc5c3bab5c8ddd0624197ed5e10de595df60"
+    "path": "/tmp/storage-slim-22207-o1r4s9w7/pilot-C8/inputs/graph/pilot-C8.infer-HSwithM.memory.npz",
+    "sha256": "066c5501072e0af9b8fe4c810b2cd74e0a258f223a4eb697b355cb3e9c1de22d"
   },
   "runtime": {
     "jax_enable_x64": true,
     "devices": [
       "cpu:0"
     ],
-    "elapsed_seconds": 123.71369934082031,
+    "elapsed_seconds": 140.86100482940674,
     "inject": true,
     "corrected": true,
     "preserves_original_predict": true
@@ -109,7 +144,28 @@
   "manifest": {
     "records": [
       {
-        "state_id": "103__6x3"
+        "state_id": "103"
+      },
+      {
+        "state_id": "112"
+      },
+      {
+        "state_id": "117"
+      },
+      {
+        "state_id": "115"
+      },
+      {
+        "state_id": "118"
+      },
+      {
+        "state_id": "11"
+      },
+      {
+        "state_id": "111"
+      },
+      {
+        "state_id": "116"
       }
     ]
   },
@@ -146,5 +202,100 @@
     "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-gaussian-n160-long-model/states/best.pytree/epoch_661/metrics/metrics": "0b33d902fbcf3bcf62470c95d6a321ad00bb646e67ccb10aa5d36c470a2a005a",
     "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-gaussian-n160-long-model/train.toml": "d5e603efac0410f3c0d035cbebff477014ea6cb6872a9863b143e191973c7142",
     "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-gaussian-n160-long-model/variables.json": "ca528559a89c9d0c77393412fa67a403974039fbaadaafd7d6b9262ae47e8c17"
-  }
+  },
+  "measured_local_peak_bytes": 1036482797,
+  "statistics": [
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-103-3x3-0-receipt.json",
+      "bytes": 3203,
+      "sha256": "fe4cf10b849f5aec43f0660bfa543e092dcc6f86031f630c68912ba09848163e"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-103-3x3-1-receipt.json",
+      "bytes": 4519,
+      "sha256": "b1ec405b8773203d16993099909225152066c5c4f461d72f19a18ce1ef4ecf6c"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-103-6x3-0-receipt.json",
+      "bytes": 3204,
+      "sha256": "14bfdb78932690cdb840772e2b3bfc12b88ea88774a76e4d87666cf15f0e0f00"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-103-6x3-1-receipt.json",
+      "bytes": 4524,
+      "sha256": "578d478aff0376ad3ccc9e3ab4f069ee4c9107fbbfec2684cbb1c24a3b758c3c"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-v2-103-3x3-0-receipt.json",
+      "bytes": 3222,
+      "sha256": "2f213eeb2a6d14a3be9bd9ac3e1ff6d5575c8fbd33164caed152cc33790818c7"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-v2-103-3x3-1-receipt.json",
+      "bytes": 4535,
+      "sha256": "3e16782a032bef3b3da76f36dc68defe8b4ac942c129ccb41352726ddddbc6a1"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-v2-103-6x3-0-receipt.json",
+      "bytes": 3222,
+      "sha256": "49ee19f8b65701ef5230e7a675ca335465743ea129842639be49695723286c86"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-v2-103-6x3-1-receipt.json",
+      "bytes": 4536,
+      "sha256": "8f40bfb5657efbc4050cdb60260695eb1325df9b975920f59096f26e9d88e248"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-v2-103-6x3-1-row-diagnostic.json",
+      "bytes": 216456,
+      "sha256": "7e516437240f58de93b7b8e7334f2d1b898fa7c35e396ae3a80a63611f5cadb9"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-v2-103-6x6-0-receipt.json",
+      "bytes": 3222,
+      "sha256": "b3c1398ab25216e2dce14759707467708bb281855e8f5ce81643478a8ec842ec"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-v2-103-6x6-1-receipt.json",
+      "bytes": 4538,
+      "sha256": "ba960499de3951d656e26f09950c75edc73fbe6d64a6b4a0ab7174672b5c032e"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB-v2-103-6x6-1-row-diagnostic.json",
+      "bytes": 430279,
+      "sha256": "0391451a064fda5edb617cbd2672d20574d643e4fdcf4fdb557fc44e40d5afa1"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/AB.csv",
+      "bytes": 2257,
+      "sha256": "ffd69dd0e401d85ba69ec020f7588bfdc436c678292076819afc83454f392db3"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/C8.csv",
+      "bytes": 2031,
+      "sha256": "d684316511817fbebaa2310e1bf86d8984d565d0d65c41f776cc07524894e79b"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/completion.json",
+      "bytes": 1177,
+      "sha256": "27f005e3d75af7bcb83056bc62a720564b36199150d8d06f3d008c5a7952d9b4"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/failure.json",
+      "bytes": 882,
+      "sha256": "13a335a9bfa27ea754163ac074588e045d591e607d0f2699b5c3010c139373e8"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/pilot-C8-receipt.json",
+      "bytes": 6318,
+      "sha256": "ba3cd03233dcd7bccb8350c5bf8423131f98bfaa118af7b9930807ff74619d27"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/pilot/pilot-002/reference-rows.json",
+      "bytes": 222,
+      "sha256": "c765e8d40af12f4eac0d9f55e647a759e851290ecb6ab6f62a8b6875001567a4"
+    }
+  ],
+  "source_unchanged": true,
+  "scratch_deleted": true
 }

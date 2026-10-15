@@ -1,63 +1,21 @@
 {
-  "status": "pilot_restarted_after_mapping_bug",
-  "job_ids": [
-    "22203",
-    "22206"
-  ],
-  "node": "qdd10nb24a09g1",
-  "elapsed_seconds": 511.5953412055969,
-  "peak_rss_KiB": 98688,
-  "node_local_scratch_peak_bytes": 0,
-  "inference_started": true,
-  "sha256_unchanged": true,
-  "stop_reasons": [],
-  "pilot_inference_resources_measured": false,
-  "completed_steps": [
-    "source-path verification",
-    "split comparison",
-    "geometry verification",
-    "magnetic-magnitude verification",
-    "before/after SHA256"
-  ],
-  "unrun_steps": [
-    "edge-rule verification",
-    "inference pilot",
-    "A0",
-    "A",
-    "B",
-    "C",
-    "D"
-  ],
-  "sha256": {
-    "unchanged": true,
-    "file_count": 20071,
-    "protected_bytes": 44869307245,
-    "before": "control/sha256-before.json",
-    "after": "control/sha256-after.json"
-  },
-  "resource_note": "elapsed_seconds and peak_rss_KiB refer to checksum/geometry preflight job 22203, not inference. Slurm sacct database unavailable; scontrol job receipts preserved.",
-  "slurm_sampled_max_rss_KiB": 29456832,
-  "slurm_sampled_max_rss_note": "Sample observed during hashing; may include filesystem cache and is not an inference pilot measurement.",
-  "formal_resources": null,
-  "raw_hamiltonian_files_generated": 0,
-  "raw_hamiltonian_files_retained": 0,
-  "new_share_upper_bytes": 67108864,
-  "logs_relocated_to_experiment": true,
-  "prior_stop_overridden_by_user": true,
+  "status": "formal_submitted",
   "pilot_job_id": "22225",
-  "pilot_attempt_jobs": [
-    "22207",
-    "22208",
-    "22209",
-    "22211"
-  ],
-  "after_pilot_controller_job_id": "22212",
-  "pilot_A0_relative_difference": 0.0,
-  "reference_rows_by_layer": [
-    1053,
-    1053,
-    1053
-  ],
-  "formal_submitted": false,
-  "latest_failure": "pilot 22211 failed in edge diagnostic because reference edge order differed; mapping-relative columns invalid; fixed with original reference ordering and new v2 output tags to prevent stale-output reuse"
+  "array_job_id": "22228",
+  "aggregation_job_id": "22229",
+  "tasks": 389,
+  "resources": {
+    "pilot_accuracy_table_used": false,
+    "pilot_note": "Pilot reference cell edge enumeration order differed from source; pilot used only for resource/A0/row-count measurements. Formal 3x3 now preserves original ordering and identity edge map.",
+    "cpus": 12,
+    "memory_MiB": 15272,
+    "time_limit_seconds": 5297,
+    "scratch_reserve_bytes": 1554724196,
+    "pilot_elapsed_seconds": 3531.244724750519,
+    "pilot_peak_process_tree_rss_bytes": 10675384320,
+    "pilot_scratch_peak_bytes": 1036482797,
+    "multiplier": 1.5,
+    "rounding": "ceil to integer CPU, MiB memory, seconds time, bytes scratch",
+    "raw_retained_on_share_bytes": 0
+  }
 }
