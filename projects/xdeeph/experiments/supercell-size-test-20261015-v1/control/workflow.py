@@ -128,6 +128,8 @@ def spectral(graph,i,blocks,n):
  g=energy.geometry(graph,i);pred,q=energy.eigens(blocks,g,verify=True);dft,qd=energy.eigens(g[4],g,verify=True);occ=288*n;fermi=(dft[:,occ-1].max()+dft[:,occ].min())/2;near=abs(dft-fermi)<=3;delta=pred-dft;selected=abs(delta[near]);be=float((pred[:,108*n:288*n].sum(1).mean()-dft[:,108*n:288*n].sum(1).mean())*1000/(9*n))
  return dict(eigenvalue_MAE_meV=float(selected.mean()*1000),eigenvalue_max_error_meV=float(selected.max()*1000),band_energy_error_meV_per_Ni=be,band_energy_abs_error_meV_per_Ni=abs(be),DFT_gap_eV=float(dft[:,occ].min()-dft[:,occ-1].max()),prediction_gap_eV=float(pred[:,occ].min()-pred[:,occ-1].max()),selected_band_k_count=int(near.sum()),hermitian_k_max_abs_eV=q['maximum_H_nonhermitian_abs'])
 def relative(blocks,reference,refs,valid=None):
+ assert len(blocks)==len(refs)
+ for block,j in zip(blocks,refs):assert block.shape==reference[j].shape,('edge mapping shape mismatch',block.shape,reference[j].shape,int(j))
  u=np.concatenate([reference[j][v] if valid is not None else reference[j].ravel() for j,v in zip(refs,valid if valid is not None else [None]*len(refs))]);v=np.concatenate([a[b] if valid is not None else a.ravel() for a,b in zip(blocks,valid if valid is not None else [None]*len(blocks))]);return float(np.linalg.norm(v-u)/np.linalg.norm(u))
 def delete_raw(pred):
  for p in pred.values():
@@ -139,7 +141,7 @@ def run_ab(t,model,meta,base,sid,cells=((1,1),(2,1),(2,2)),spectrum=True):
  for dims in cells:
   cell={ (1,1):'3x3',(2,1):'6x3',(2,2):'6x6'}[tuple(dims)];a,refs,geo=tiled(base,dims);a['structure_id']=np.array(sid+'__'+cell)
   for corrected in [False,True]:
-   tag=f'AB-{sid}-{cell}-{int(corrected)}';graph,pred,calls,receipt=infer(t,model,meta,[a],tag,inject=corrected,corrected=corrected,reference_rows=refs_norm);p=pred[str(a['structure_id'])];blocks,keys,label,valid,herm=read_blocks(graph,0,p)
+   tag=f'AB-v2-{sid}-{cell}-{int(corrected)}';graph,pred,calls,receipt=infer(t,model,meta,[a],tag,inject=corrected,corrected=corrected,reference_rows=refs_norm);p=pred[str(a['structure_id'])];blocks,keys,label,valid,herm=read_blocks(graph,0,p)
    if tuple(dims)==(1,1):
     if corrected:refs_norm={v['path']:v['rows'] for v in calls[0]['layers']};injected[cell]=blocks;diff=relative(blocks,baselines[cell],np.arange(len(blocks)));assert diff<=1e-12,('A0',MODEL['id'],sid,diff)
     else:baselines[cell]=blocks
