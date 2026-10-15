@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-15T08:04:22+00:00
+Last checked: 2026-10-15T08:11:11+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -16,7 +16,6 @@ No jobs.
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 15101 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | UNKNOWN: 2 |  |
 | 15147 (array) | evaluation | CrI3 | v3-gated-evaluation-20261001 | UNKNOWN: 1 |  |
 | 15228 (array) | evaluation | CrI3/NiBr2 | v3-gated-evaluation-20261001 | UNKNOWN: 31 |  |
 | 15231 | training | CrI3 | retrain-20261001-basis-bessel-n12 | UNKNOWN |  |
