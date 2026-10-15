@@ -33,7 +33,7 @@ class Tap:
   global batchnum
   bn=batchnum;batchnum+=1
   np.savez(scratch/f'batch-{bn}.npz',**{k:np.asarray(v) for k,v in b.items() if hasattr(v,'shape') and (k not in ['label','mask','overlap','shape_mask'])})
-  preview=original_merge(g,s);classes={type(m) for p,m in nnx.iter_modules(preview)};del preview
+  preview=original_merge(g,s);classes={type(m) for p,m in nnx.iter_modules(preview) if not opt.get('norms_only') or type(m).__name__=='TRLayerNorm'};del preview
   records=[]; paths={};counter=[0];originals={c:c.__call__ for c in classes}
   def merge(*a,**kw):
    model=original_merge(*a,**kw)
@@ -48,7 +48,18 @@ class Tap:
     y=method(m,*a,**kw)
     if name=='TRLayerNorm' and opt.get('corrected',True):
      n=ins[0][1].shape[0];c=n/1053
-     if c!=1:y=y*jnp.sqrt(c)
+     if c!=1:
+      if opt.get('fix_padding'):
+       groups={p:[] for p in 'EO'};off=0
+       for mul,l,p in re.findall(r'(\d+)x(\d+)[eo]([EO])',str(m.irreps)):
+        dim=2*int(l)+1;width=int(mul)*dim;groups[p].append((off,off+width,dim));off+=width
+       N=b['x'].shape[0];real=(b['global_edges_batch'][b['edge_sort_index']][:-N]>=0);c_real=jnp.sum(real)/1026;factors=jnp.ones((off,));arr=ins[0][1]
+       for sector,chunks in groups.items():
+        q=sum(jnp.sum(arr[:,lo:hi]**2,axis=1)/dim for lo,hi,dim in chunks)/len(chunks);total=jnp.sum(q);target=jnp.sum(jnp.where(real,q,0))/c_real+opt['padding_reference'][path][sector]
+        factor=jnp.sqrt(total/target)
+        for lo,hi,dim in chunks:factors=factors.at[lo:hi].set(factor)
+       y=y*factors
+      else:y=y*jnp.sqrt(c)
     outs=leaves(y);row['outputs']=[dict(leaf=k,shape=list(v.shape),dtype=str(v.dtype)) for k,v in outs];records.append(row)
     selected=[v for k,v in outs]
     if name=='TRLayerNorm':selected += [ins[0][1]]
