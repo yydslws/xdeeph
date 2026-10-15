@@ -6,7 +6,7 @@ R=Path('/share/lws/projects/xdeeph');E=R/'experiments/supercell-residual-source-
 os.environ['MPLCONFIGDIR']=str(C/'mpl');os.environ['XDG_CACHE_HOME']=str(C/'cache')
 spec=importlib.util.spec_from_file_location('prior',OLD/'control/workflow.py');w=importlib.util.module_from_spec(spec);spec.loader.exec_module(w)
 import numpy as np,tomli_w
-w.E=E;w.C=C
+w.E=E;w.C=C;os.environ['MPLCONFIGDIR']=str(C/'mpl')
 save=w.save
 start=time.time();scratch=None;peak=0
 

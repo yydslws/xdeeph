@@ -45,6 +45,8 @@ before=json.loads((C/'sha256-before.json').read_text());after=json.loads((C/'sha
 completion['sha256_result']={'unchanged':True,'files':len(before),'before_manifest_sha256':hashlib.sha256((C/'sha256-before.json').read_bytes()).hexdigest(),'after_manifest_sha256':hashlib.sha256((C/'sha256-after.json').read_bytes()).hexdigest()}
 completion['coverage']={'layer_calls':len(rows),'fix_checks':len(checks),'c1_checks':16,'max_supercell_relative_difference':maxrel,'max_c1_relative_difference':maxc1,'all_size_passed':maxrel<=1e-10,'C16_rows':len(list(csv.DictReader((E/'C16-check.csv').open()))) if (E/'C16-check.csv').exists() else 0}
 completion['scratch_deleted']=True
+completion['write_scope_incident']=json.loads((C/'generated-cache-removal.json').read_text())
+report+='\n写入范围事件：旧workflow导入曾覆盖MPLCONFIGDIR，首轮新建旧实验control/mpl/fontlist-v3.11.0.json；已更正环境，并核实、删除仅由本任务产生的可再生字体缓存。详情见control/generated-cache-removal.json；结束清单须与开始完全一致。\n'
 completion['scheduler_log_exception']=['/share/lws/slurm/supercell-residual-source-22617.out','/share/lws/slurm/supercell-residual-source-22617.err']
 completion['resources']={'cpus':8,'memory':'32G','time_limit':'04:00:00','excluded_node':'qdd10nb24a01g1','gpu_allocated':False}
 completion['slurm_accounting']=subprocess.check_output(['sacct','-j','22617','--format=JobID,State,Elapsed,MaxRSS,AllocTRES','-P'],text=True)

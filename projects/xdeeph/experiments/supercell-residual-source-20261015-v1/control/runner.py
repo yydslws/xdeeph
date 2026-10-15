@@ -1,5 +1,6 @@
 import os,sys,json,runpy,inspect,re
 from pathlib import Path
+os.environ['MPLCONFIGDIR']=str(Path(os.environ['TMPDIR'])/'mpl')
 import numpy as np
 os.environ['JAX_PERSISTENT_CACHE_MIN_COMPILE_TIME_SECS']='0'
 os.environ['JAX_PERSISTENT_CACHE_MIN_ENTRY_SIZE_BYTES']='0'
