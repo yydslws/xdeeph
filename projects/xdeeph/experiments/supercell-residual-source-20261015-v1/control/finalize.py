@@ -13,7 +13,7 @@ for mid in ['NiBr2-G160-long','NiBr2-G160-short']:
 with (E/'layer-diff.csv').open('w',newline='') as f:
  w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 checks=list(csv.DictReader((E/'fix-check.csv').open()));assert len(checks)==48
-report=(E/'report.md').read_text();report+='\n## 严格逐层阈值与填充起点补充\n\n'
+report=(C/'refined-report.md').read_text();report+='\n## 严格逐层阈值与填充起点补充\n\n'
 report+='若仅按模块进入次序排序，根模块order=0必然最早进入、却最后才返回；这里用输出产生次序定位因果传播起点，并同时保留原进入序号。每模型584次调用，共1168行；主相对差列是各输出叶的最大相对Frobenius差，combined_relative_difference是所有物理输出叶合并的相对Frobenius差。整数输出只记录形状、不参与浮点误差。填充输出的行数、范数和平均特征相对差记录于padding_details。\n\n'
 report+='|模型|统计|首个输出越阈调用|模块|相对差|\n|---|---|---:|---|---:|\n'
 for mid in ['NiBr2-G160-long','NiBr2-G160-short']:
