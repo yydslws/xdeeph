@@ -14,15 +14,21 @@ with (E/'layer-diff.csv').open('w',newline='') as f:
  w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 checks=list(csv.DictReader((E/'fix-check.csv').open()));assert len(checks)==48
 report=(E/'report.md').read_text();report+='\n## 严格逐层阈值与填充起点补充\n\n'
-report+='每模型584次调用，共1168行；主相对差列是各输出叶的最大相对Frobenius差，combined_relative_difference是所有物理输出叶合并的相对Frobenius差。整数输出只记录形状、不参与浮点误差。填充输出的行数、范数和平均特征相对差记录于padding_details。\n\n'
+report+='若仅按模块进入次序排序，根模块order=0必然最早进入、却最后才返回；这里用输出产生次序定位因果传播起点，并同时保留原进入序号。每模型584次调用，共1168行；主相对差列是各输出叶的最大相对Frobenius差，combined_relative_difference是所有物理输出叶合并的相对Frobenius差。整数输出只记录形状、不参与浮点误差。填充输出的行数、范数和平均特征相对差记录于padding_details。\n\n'
 report+='|模型|统计|首个输出越阈调用|模块|相对差|\n|---|---|---:|---|---:|\n'
 for mid in ['NiBr2-G160-long','NiBr2-G160-short']:
  rr=sorted([r for r in rows if r['model']==mid],key=lambda r:int(r['return_order']))
  for key,label in [('relative_difference','逐叶最大'),('combined_relative_difference','合并全部输出')]:
   row=next(r for r in rr if r[key] and float(r[key])>1e-12);report+=f"|{mid}|{label}|{row['order']}|{row['path']}|{float(row[key]):.8g}|\n"
  report+='\n'
+report+='层表直接比较模块原始输出，最终fix-check则按正式后处理读取物理Hamiltonian块；二者口径不同，根模块原始相对差不直接替代最终H指标。\n\n'
 report+='填充节点的第一处明显差异更早：SO3NodeEmbedding，调用5。调用6返回逐边特征，调用5按边起点scatter-sum后乘0.02返回逐节点特征；在两个模型与两个胞、6个SO3输出叶上，最佳系数均为0.02，最大拟合相对残差见control/embedding-sum-formula.json（<4e-16），按边终点聚合的候选明显不符。虚拟起点只有一个，但相连填充边数随胞翻倍，因而其聚合特征翻倍。这是按节点的局部求和，不是另一处全batch归一化；随后填充信息通过已有TRLayerNorm的全batch分母污染真实边。物理输出早期1e-12量级差异按实测保留，不把这些差异断言为另一种大小公式。\n\n'
 form=json.loads((C/'norm-formula.json').read_text());report+=f"TRLayerNorm原始全batch平方和公式的24项扇区检查最大相对残差为{max(r['formula_relative'] for r in form):.8g}。\n"
+report+='\n### 原有校正下 E 扇区的实测分母分项\n\n|模型|胞|层|真实平方和|填充平方和|填充占总平方和|\n|---|---|---:|---:|---:|---:|\n'
+for r in form:
+ if r['sector']=='E':
+  layer=r['path'].split('/nn_joint_blocks/')[1].split('/')[0];frac=r['Qpadding']/(r['Qreal']+r['Qpadding']);report+=f"|{r['model']}|{r['cell']}|{layer}|{r['Qreal']:.9g}|{r['Qpadding']:.9g}|{frac:.9g}|\n"
+report+='\n这些是已有sqrt(c)校正下的捕获，后层真实平方和已经受前层差异影响，不能把后层数值直接当作独立尺度定律。补充校正只使用逐扇区实测公式与3×3参考填充贡献。O扇区填充贡献在全部捕获中为0。\n'
 # Padding manifest is explanatory, not a dump of full arrays.
 pad=json.loads((E/'padding-rows.json').read_text());pad['_explanation']={
  'node_padding':{'count':2,'species_id':250,'magmom':[0,0,0,0],'global_batch':-1,'role':'dummy source and target for alignment/padding edges; physical graph has no atoms of species 250'},
@@ -52,6 +58,6 @@ completion['resources']={'cpus':8,'memory':'32G','time_limit':'04:00:00','exclud
 completion['slurm_accounting']=subprocess.check_output(['sacct','-j','22617','--format=JobID,State,Elapsed,MaxRSS,AllocTRES','-P'],text=True)
 report+=f"\n结束保护校验：{len(before)}个文件SHA256全部一致。作业耗时{completion['elapsed_seconds']/60:.2f}分钟；记录的节点本地峰值{completion['peak_local_bytes']/2**30:.3f}GiB。\n"
 (E/'report.md').write_text(report)
-completion['peak_share_bytes']=sum(p.stat().st_size for p in E.rglob('*') if p.is_file());completion['report_sha256']=hashlib.sha256((E/'report.md').read_bytes()).hexdigest()
+completion['peak_share_bytes']=sum(p.stat().st_size for p in E.rglob('*') if p.is_file());completion['share_allocated_bytes_at_final']=sum(p.stat().st_blocks*512 for p in E.rglob('*') if p.is_file());completion['space_measurement']='Local logical file bytes sampled after each inference before generated-file cleanup; share logical total at final (largest retained statistics set), plus allocated blocks at final. OS/cgroup memory is in Slurm accounting.';completion['report_sha256']=hashlib.sha256((E/'report.md').read_bytes()).hexdigest()
 (E/'completion.json').write_text(json.dumps(completion,indent=2,ensure_ascii=False)+'\n')
 print(json.dumps(completion['coverage'],indent=2))

@@ -26,7 +26,11 @@ def leaves(x):
 def attrs(m):
  out={}
  for k,v in vars(m).items():
-  if k.startswith('_') or isinstance(v,(nnx.Module,nnx.Variable)):continue
+  if k.startswith('_') or isinstance(v,(nnx.Module,nnx.Param)):continue
+  if isinstance(v,nnx.Variable):
+   vv=v.value;out[k]=dict(variable_type=type(v).__name__,shape=list(getattr(vv,'shape',())),dtype=str(getattr(vv,'dtype',type(vv).__name__)));continue
+  if hasattr(v,'shape') and hasattr(v,'dtype'):
+   out[k]=dict(shape=list(v.shape),dtype=str(v.dtype));continue
   if isinstance(v,(str,int,float,bool,type(None))):out[k]=v
   elif not leaves(v):out[k]=str(v)
  return out
