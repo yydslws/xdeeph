@@ -1,5 +1,5 @@
 """Statistics-only completion audit; never reads/writes raw arrays; prior statistics are read-only."""
-import json,csv,hashlib,subprocess,shutil
+import json,csv,hashlib,subprocess,shutil,statistics
 from pathlib import Path
 E=Path(__file__).resolve().parent.parent;C=E/'control'
 rows=list(csv.DictReader((E/'layer-diff.csv').open()))
@@ -67,33 +67,48 @@ if (E/'C16-check.csv').exists():
  crows=list(csv.DictReader((E/'C16-check.csv').open()));cbatches={}
  for k in [1,4]:
   batches=json.loads((C/f'refined-C16-k{k}-modules.json').read_text());assert len(batches)==16//k
-  groups=[[r['structure_id'] for r in b['actual_structures']] for b in batches];assert all(len(g)==k for g in groups);assert len({sid for group in groups for sid in group})==16;cbatches[str(k)]=groups
+  split_path=Path(json.loads((E.parent/'supercell-size-test-20261015-v1/control/models.json').read_text())[0]['split']);split=json.loads(split_path.read_text());input_ids=sorted(split.get('validate',split.get('validation')))[:16]
+  groups=[[str(input_ids[int(index)]) for index,count in b['node_structure_counts'].items() if int(index)>=0] for b in batches]
+  assert all(len(g)==k for g in groups);assert len({sid for group in groups for sid in group})==16
+  assert all(count==27 for b in batches for index,count in b['node_structure_counts'].items() if int(index)>=0)
+  cbatches[str(k)]={'groups':groups,'basis':'captured global_batch index counts, mapped to graph record order reconstructed from unchanged split and refined.py','input_structure_ids':list(map(str,input_ids))}
   for row in crows:
    if int(row['k'])==k:row['actual_batch_structures']=json.dumps(next(g for g in groups if row['structure_id'] in g))
  with (E/'C16-check.csv').open('w',newline='') as f:
   wr=csv.DictWriter(f,fieldnames=list(crows[0]));wr.writeheader();wr.writerows(crows)
  (C/'C16-batches.json').write_text(json.dumps(cbatches,indent=2)+'\n')
- report+='\nC16运行收据按原始磁矩块匹配确认：k=1的16个batch各1个真实结构；k=4的4个batch各4个真实结构，无不足batch，全部16个结构各出现一次。实际分组见control/C16-batches.json，逐结构表已附分组。\n'
+ report+='\nC16运行收据按实际global_batch标签计数并映射到未变split重建的输入图记录顺序确认：k=1的16个batch各1个真实结构；k=4的4个batch各4个真实结构，无不足batch，全部16个结构各出现一次。实际分组见control/C16-batches.json，逐结构表已附分组。\n'
 completion=json.loads((E/'completion.json').read_text());assert completion['status']=='complete' and completion['sha256_unchanged']
 before=json.loads((C/'sha256-before.json').read_text());after=json.loads((C/'sha256-after.json').read_text());assert before==after
 completion['sha256_result']={'unchanged':True,'files':len(before),'before_manifest_sha256':hashlib.sha256((C/'sha256-before.json').read_bytes()).hexdigest(),'after_manifest_sha256':hashlib.sha256((C/'sha256-after.json').read_bytes()).hexdigest()}
 completion['coverage']={'layer_calls':len(rows),'fix_checks':len(checks),'c1_checks':16,'max_supercell_relative_difference':maxrel,'max_c1_relative_difference':maxc1,'all_size_passed':maxrel<=1e-10,'C16_rows':len(list(csv.DictReader((E/'C16-check.csv').open()))) if (E/'C16-check.csv').exists() else 0}
-completion['scratch_deleted']=True
+completion['scratch_cleanup']={'issued_by':'job.py finally block after writing complete/unchanged receipt','independently_verified_after_job':False,'note':'No post-deletion receipt was emitted; do not claim independent verification of node-local deletion.'}
 refined=json.loads((C/'refined-done.json').read_text());completion['peak_local_bytes']=max(completion['peak_local_bytes'],refined['peak']);completion['refined']=refined
 completion['write_scope_incident']=json.loads((C/'generated-cache-removal.json').read_text())
 report+='\n写入范围事件：旧workflow导入曾覆盖MPLCONFIGDIR，首轮新建旧实验control/mpl/fontlist-v3.11.0.json；已更正环境，并核实、删除仅由本任务产生的可再生字体缓存。详情见control/generated-cache-removal.json；结束清单须与开始完全一致。\n'
 completion['scheduler_log_exception']=['/share/lws/slurm/supercell-residual-source-22617.out','/share/lws/slurm/supercell-residual-source-22617.err']
 completion['resources']={'cpus':8,'memory':'32G','time_limit':'04:00:00','excluded_node':'qdd10nb24a01g1','gpu_allocated':False}
-completion['slurm_accounting']=subprocess.check_output(['sacct','-j','22617','--format=JobID,State,Elapsed,MaxRSS,AllocTRES','-P'],text=True)
+accounting=subprocess.run(['sacct','-j','22617','--format=JobID,State,Elapsed,MaxRSS,AllocTRES','-P'],text=True,capture_output=True)
+completion['slurm_accounting']={'available':accounting.returncode==0,'stdout':accounting.stdout,'stderr':accounting.stderr}
+controller=subprocess.run(['scontrol','show','job','22617'],text=True,capture_output=True)
+completion['scheduler_final_query']={'stdout':controller.stdout,'stderr':controller.stderr,'returncode':controller.returncode}
+completion['slurm_peak_sample']=(C/'slurm-peak-space.txt').read_text()
 
-assert any(line.startswith('22617|COMPLETED|') for line in completion['slurm_accounting'].splitlines()),'Wait until the allocation has ended before moving its own logs'
+
+assert (accounting.returncode==0 and any(line.startswith('22617|COMPLETED|') for line in accounting.stdout.splitlines())) or (controller.returncode!=0 and 'Invalid job id' in controller.stderr), 'Allocation still active or termination not known'
 log_moves=[]
 for suffix in ['out','err']:
  src=Path(f'/share/lws/slurm/supercell-residual-source-22617.{suffix}');dst=C/f'slurm-22617.{suffix}';assert src.exists() and not dst.exists();digest=hashlib.sha256(src.read_bytes()).hexdigest();size=src.stat().st_size;shutil.move(src,dst);assert hashlib.sha256(dst.read_bytes()).hexdigest()==digest;log_moves.append(dict(original=str(src),retained=str(dst),bytes=size,sha256=digest))
 (C/'scheduler-log-relocation.json').write_text(json.dumps(log_moves,indent=2)+'\n');completion['scheduler_log_relocation']=log_moves;completion['scheduler_logs_finally_within_experiment']=True
 report+='\n站点强制重定向产生的两份本任务Slurm日志，在作业完全结束后已逐文件校验SHA256并移入本实验control/slurm-22617.out、control/slurm-22617.err，原外部路径不再保留本任务新文件。操作收据见control/scheduler-log-relocation.json。\n'
 
+report+='\nSlurm记账数据库在收尾时不可连接，不能提供最终sacct退出状态或最终MaxRSS；已有运行期资源分配快照、内存采样、作业内完成收据及调度器不再保留该作业的查询结果。scratch删除由job.py在完成收据之后执行，但未额外写删除后收据，故不能独立证明删除结果。\n'
 report+=f"\n结束保护校验：{len(before)}个文件SHA256全部一致。作业耗时{completion['elapsed_seconds']/60:.2f}分钟；记录的节点本地峰值{completion['peak_local_bytes']/2**30:.3f}GiB。\n"
+report+='\n### 分母公式与C步适用范围\n\n每扇区p的q[e,p]=(1/Kp)×Σ块(Σ通道/分量 x²/(2l+1))，Qreal=Σ真实行q，Qpad=Σ填充行q。原始输出是x/sqrt(Qreal+Qpad)，本次校正等价于用sqrt(Qreal/c_real+Qpad_3x3)作分母。c_real仅按global_edges_batch经排序后的非负标签真实行计数；所有正式超胞与混合完整batch的shape倍数和真实倍数一致，c=1分支直接保留原输出。\n\n最终超胞表使用同模型同结构的独立3×3前向参考；C16额外验证仍使用G160-long结构103参考，k=1因c=1不做变换。混合磁构型的真实平方和取batch平均，所以不要求与逐结构k=1逐位相同。\n'
+if (E/'C16-check.csv').exists():
+ cs=list(csv.DictReader((E/'C16-check.csv').open()));v1={r['structure_id']:float(r['hopping_MAE_u_eV']) for r in cs if r['k']=='1'};v4={r['structure_id']:float(r['hopping_MAE_u_eV']) for r in cs if r['k']=='4'}
+ med1=statistics.median(v1.values());med4=statistics.median(v4.values());report+=f"\nC16的hopping中位数增幅{(med4/med1-1)*100:.6g}%，最大逐结构MAE变化{max(abs(v4[s]-v) for s,v in v1.items()):.8g}μeV；k=1最大{max(v1.values()):.8g}μeV、k=4最大{max(v4.values()):.8g}μeV。误差回到k=1的量级，但不是逐结构完全相等，也不宣称混合batch达到超胞逐位一致目标。\n"
+completion['preservation_readonly_scope']='Before/after SHA256 for both old experiments, all used source model trees, graph, splits. HANDOFF not edited.'
 (E/'report.md').write_text(report)
 completion['peak_share_bytes']=sum(p.stat().st_size for p in E.rglob('*') if p.is_file());completion['share_allocated_bytes_at_final']=sum(p.stat().st_blocks*512 for p in E.rglob('*') if p.is_file());completion['space_measurement']='Local logical file bytes sampled after each inference before generated-file cleanup; share logical total at final (largest retained statistics set), plus allocated blocks at final. OS/cgroup memory is in Slurm accounting.';completion['report_sha256']=hashlib.sha256((E/'report.md').read_bytes()).hexdigest()
 (E/'completion.json').write_text(json.dumps(completion,indent=2,ensure_ascii=False)+'\n')

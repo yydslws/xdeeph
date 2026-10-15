@@ -2266,5 +2266,53 @@
         ]
       }
     }
+  },
+  "_explanation": {
+    "node_padding": {
+      "count": 2,
+      "species_id": 250,
+      "magmom": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "global_batch": -1,
+      "role": "dummy source and target for alignment/padding edges; physical graph has no atoms of species 250"
+    },
+    "edge_layout": {
+      "3x3": {
+        "real_nodes": 27,
+        "batch_nodes": 29,
+        "physical_edges_with_onsite": 1053,
+        "batch_edges": 1082,
+        "real_non_onsite": 1026,
+        "padding_in_TRLayerNorm": 27,
+        "tail_self_loops": 29
+      },
+      "6x3": {
+        "real_nodes": 54,
+        "batch_nodes": 56,
+        "physical_edges_with_onsite": 2106,
+        "batch_edges": 2162,
+        "real_non_onsite": 2052,
+        "padding_in_TRLayerNorm": 54,
+        "tail_self_loops": 56
+      },
+      "6x6": {
+        "real_nodes": 108,
+        "batch_nodes": 110,
+        "physical_edges_with_onsite": 4212,
+        "batch_edges": 4322,
+        "real_non_onsite": 4104,
+        "padding_in_TRLayerNorm": 108,
+        "tail_self_loops": 110
+      }
+    },
+    "edge_sort_index": "sorted position -> original/extended input position; edge_index and edge_key already sorted, global_edges_batch indexed by edge_sort_index to obtain sorted structure labels",
+    "padding_edges": "remaining non-onsite rows connect dummy source (Nreal) to dummy target (Nreal+1), identical zero-distance features. Tail contains one self-loop per physical/dummy node; physical onsite edges are graph data, dummy self-loops are padding.",
+    "participation": "dummy-node local scatter-sum has no direct physical connection; TRLayerNorm includes nonzero E padding features in its sum over all rows, allowing indirect global influence. O padding sum was zero in all captured cases.",
+    "c_real": "count only sorted non-onsite rows with global_edges_batch>=0, divided by reference real non-onsite count 1026",
+    "6x6_evidence": "user-provided dimensions and this task validation input geometry/record shapes; per-inference receipts and module captures for fix runs confirm node/edge counts"
   }
 }

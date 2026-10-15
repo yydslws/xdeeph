@@ -15,7 +15,7 @@ source=source.replace("if source.exists():padref=norm_reference(source)", "if so
 # Every structure is independently calibrated on its own untouched 3x3 forward.
 source=source.replace("for sid,base in bases.items():\n  ref=", "for sid,base in bases.items():\n  a=dict(base);a['structure_id']=np.array(sid+'__3x3');dr,gr,pr=runinfer(model,[a],meta,'calibrate-'+mid+'-'+sid);padref=norm_reference(dr);save(C/('padding-reference-'+mid+'-'+sid+'.json'),padref);shutil.rmtree(dr)\n  ref=")
 source=source.replace("'formal-'+mid", "'refined-formal-'+mid").replace("'reference-'+mid", "'refined-reference-'+mid").replace("'C16-k'", "'refined-C16-k'")
-# C uses mean padding reference across 16 individually measured k=1 structures.
+# C reuses the model reference from structure 103; mixed real-edge statistics are averaged by actual row count.
 source=source.replace("for k in [1,4]:", "for k in [1,4]:")
 # Preserve prior checks, retain all 48 refined checks in final deliverable.
 # Initial checks already archived.
