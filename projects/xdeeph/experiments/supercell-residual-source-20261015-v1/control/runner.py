@@ -40,7 +40,7 @@ class Tap:
   global batchnum
   bn=batchnum;batchnum+=1
   np.savez(scratch/f'batch-{bn}.npz',**{k:np.asarray(v) for k,v in b.items() if hasattr(v,'shape') and (k not in ['label','mask','overlap','shape_mask'])})
-  preview=original_merge(g,s);(Path(__file__).parent/(config.parent.name+'-model-inventory.json')).write_text(json.dumps([dict(path='/'.join(map(str,p)),class_name=type(m).__name__,attributes=attrs(m),signature=str(inspect.signature(type(m).__call__)),has_learnable_parameters=bool(nnx.state(m,nnx.Param).flat_state())) for p,m in nnx.iter_modules(preview)],indent=2));classes={type(m) for p,m in nnx.iter_modules(preview) if not opt.get('norms_only') or type(m).__name__=='TRLayerNorm'};del preview
+  preview=original_merge(g,s);(Path(__file__).parent/(config.parent.name+'-model-inventory.json')).write_text(json.dumps([dict(path='/'.join(map(str,p)),class_name=type(m).__name__,attributes=attrs(m),signature=str(inspect.signature(type(m).__call__)),has_learnable_parameters=bool(nnx.state(m,nnx.Param).flat_state())) for p,m in nnx.iter_modules(preview)],indent=2));classes={type(m) for p,m in nnx.iter_modules(preview) if not opt.get('norms_only') or type(m).__name__=='TRLayerNorm' or (opt.get('fix_embedding') and type(m).__name__=='SO3NodeEmbedding')};del preview
   records=[]; paths={};counter=[0];originals={c:c.__call__ for c in classes}
   def merge(*a,**kw):
    model=original_merge(*a,**kw)
@@ -53,6 +53,9 @@ class Tap:
     idx=counter[0];counter[0]+=1;path=paths.get(id(m),'unresolved');ins=leaves((a,kw));name=type(m).__name__
     row=dict(order=idx,path=path,class_name=name,signature=str(inspect.signature(method)),attributes=attrs(m),has_learnable_parameters=bool(nnx.state(m,nnx.Param).flat_state()),inputs=[dict(leaf=k,shape=list(v.shape),dtype=str(v.dtype)) for k,v in ins])
     y=method(m,*a,**kw)
+    if opt.get('fix_embedding') and name=='SO3NodeEmbedding' and isinstance(y,(list,tuple)) and y and y[0].shape[0]==b['x'].shape[0]:
+     c_embed=jnp.sum(b['global_batch']>=0)/27
+     if b['x'].shape[0]!=29:y=[jnp.where((b['global_batch']<0).reshape((-1,)+(1,)*(v.ndim-1)),v/c_embed,v) for v in y]
     if name=='TRLayerNorm' and opt.get('corrected',True):
      n=ins[0][1].shape[0];c=n/1053
      if c!=1:
@@ -83,7 +86,7 @@ class Tap:
     nnx.merge=original_merge
     for c,f in originals.items():c.__call__=f
   result=original_jit(forward,**self.kw)(g,s,b);jax.block_until_ready(result)
-  metadata.append(dict(batch=bn,classes=sorted(c.__name__ for c in classes),calls=sorted(records,key=lambda r:r['order'])))
+  metadata.append(dict(batch=bn,batch_shapes={k:list(v.shape) for k,v in b.items() if hasattr(v,'shape')},node_structure_counts={str(int(k)):int(v) for k,v in zip(*np.unique(np.asarray(b['global_batch']),return_counts=True))},edge_structure_counts={str(int(k)):int(v) for k,v in zip(*np.unique(np.asarray(b['global_edges_batch']),return_counts=True))},classes=sorted(c.__name__ for c in classes),calls=sorted(records,key=lambda r:r['order'])))
   (scratch/'modules.json').write_text(json.dumps(metadata,indent=2));(Path(__file__).parent/(config.parent.name+'-modules.json')).write_text(json.dumps(metadata,indent=2));return result
 
 def jit(fn=None,*a,**kw):
