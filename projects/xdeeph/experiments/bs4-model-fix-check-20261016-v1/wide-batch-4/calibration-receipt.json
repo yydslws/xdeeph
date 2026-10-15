@@ -1,0 +1,1306 @@
+{
+  "tag": "calibration",
+  "runtime": {
+    "success": true,
+    "devices": [
+      "cpu:0"
+    ],
+    "x64": true,
+    "seconds": 192.08479237556458,
+    "mode": "observe",
+    "original_postprocessing": true
+  },
+  "config": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 v3-wide-batch-4-2026-09-24_20-35-04 test",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/bs4-fix-22833-cwl33828/009-calibration/inputs",
+      "outputs_dir": "/tmp/bs4-fix-22833-cwl33828/009-calibration/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "calibration",
+        "graph_type": "HwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 4,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": true,
+        "num_workers": 4,
+        "buffer_size": 16,
+        "grid_edge_budget": 4096,
+        "triad_budget": 4096,
+        "third_center_rcut": 6.0,
+        "augment_inversion": false,
+        "augment_time_reversal": false
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/bs4-fix-22833-cwl33828/model",
+      "load_model_type": "best",
+      "load_model_epoch": 293,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "batches": [
+    {
+      "batch": 0,
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "structure_ids": [
+        "100_5",
+        "10_2",
+        "10_4",
+        "10_5"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5651717562.078611,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70548683399.12718,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1719586.6118341372,
+              "Qpad": 1318.2675847330354
+            },
+            "O": {
+              "Qreal": 80393281.83764482,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2289996.9409160595,
+              "Qpad": 487.6413707337869
+            },
+            "O": {
+              "Qreal": 20297.269113860166,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "indices": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "structure_ids": [
+        "10_8",
+        "10_9",
+        "11_1",
+        "11_10"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5664671952.423674,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70574832066.8757,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1718530.0041951635,
+              "Qpad": 1318.2547703172736
+            },
+            "O": {
+              "Qreal": 80415381.27695239,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2288621.2591683483,
+              "Qpad": 487.5913560943626
+            },
+            "O": {
+              "Qreal": 20270.680832202852,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "indices": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "structure_ids": [
+        "11_5",
+        "11_7",
+        "12_3",
+        "13_4"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5670499519.276981,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70550438290.10643,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1719043.6224116113,
+              "Qpad": 1318.2490208335205
+            },
+            "O": {
+              "Qreal": 80433575.13401267,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2288846.495307975,
+              "Qpad": 487.581016922626
+            },
+            "O": {
+              "Qreal": 20251.393581512322,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 3,
+      "indices": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "structure_ids": [
+        "13_8",
+        "13_9",
+        "15_7",
+        "16_1"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5660711934.261575,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70559055210.50677,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1721853.5937538845,
+              "Qpad": 1318.2586826205875
+            },
+            "O": {
+              "Qreal": 80479973.54436457,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2291717.855850605,
+              "Qpad": 487.64335800356594
+            },
+            "O": {
+              "Qreal": 20250.59554916016,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 4,
+      "indices": [
+        16,
+        17,
+        18,
+        19
+      ],
+      "structure_ids": [
+        "16_8",
+        "16_9",
+        "17_5",
+        "17_6"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5651789229.949148,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70566409788.9389,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1722400.7900298394,
+              "Qpad": 1318.2675137116767
+            },
+            "O": {
+              "Qreal": 80493510.01530081,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2293365.738373027,
+              "Qpad": 487.6755950785483
+            },
+            "O": {
+              "Qreal": 20284.597679410555,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 5,
+      "indices": [
+        20,
+        21,
+        22,
+        23
+      ],
+      "structure_ids": [
+        "18_3",
+        "18_4",
+        "18_5",
+        "18_6"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5655122598.536867,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70583556318.20227,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1723608.1776506512,
+              "Qpad": 1318.2642119876677
+            },
+            "O": {
+              "Qreal": 80508156.55220337,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2292277.6471303925,
+              "Qpad": 487.68079162771414
+            },
+            "O": {
+              "Qreal": 20273.692783931758,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 6,
+      "indices": [
+        24,
+        25,
+        26,
+        27
+      ],
+      "structure_ids": [
+        "18_9",
+        "19_2",
+        "1_7",
+        "1_9"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5657565857.683776,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70550391808.45319,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1723635.0228066386,
+              "Qpad": 1318.2617938788287
+            },
+            "O": {
+              "Qreal": 80463593.95699382,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2287451.5329956226,
+              "Qpad": 487.6741233811603
+            },
+            "O": {
+              "Qreal": 20280.66761725337,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 7,
+      "indices": [
+        28,
+        29,
+        30,
+        31
+      ],
+      "structure_ids": [
+        "20_3",
+        "20_5",
+        "20_7",
+        "21_10"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5657579040.510087,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70578681723.246,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1721845.8777183534,
+              "Qpad": 1318.2617808361927
+            },
+            "O": {
+              "Qreal": 80435695.16642416,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2295597.262026619,
+              "Qpad": 487.65222698613866
+            },
+            "O": {
+              "Qreal": 20281.123348703364,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 8,
+      "indices": [
+        32,
+        33,
+        34,
+        35
+      ],
+      "structure_ids": [
+        "21_3",
+        "21_7",
+        "22_6",
+        "23_3"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5658175500.49289,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70550337678.97246,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1721203.743274474,
+              "Qpad": 1318.2611907691896
+            },
+            "O": {
+              "Qreal": 80431582.23706532,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2291535.851963817,
+              "Qpad": 487.64266739371084
+            },
+            "O": {
+              "Qreal": 20252.571720192223,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 9,
+      "indices": [
+        36,
+        37,
+        38,
+        39
+      ],
+      "structure_ids": [
+        "23_6",
+        "23_7",
+        "24_2",
+        "24_9"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5662053299.896065,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70522317822.80481,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1722743.3847962748,
+              "Qpad": 1318.25735693223
+            },
+            "O": {
+              "Qreal": 80378463.22858816,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2290082.165737731,
+              "Qpad": 487.6503968699486
+            },
+            "O": {
+              "Qreal": 20275.323985448325,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 10,
+      "indices": [
+        40,
+        41,
+        42,
+        43
+      ],
+      "structure_ids": [
+        "25_10",
+        "25_7",
+        "25_9",
+        "26_10"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5657962305.090103,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70536589757.60066,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1722768.2941818128,
+              "Qpad": 1318.2614016682162
+            },
+            "O": {
+              "Qreal": 80414987.37645799,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2285473.3091400205,
+              "Qpad": 487.6624032792664
+            },
+            "O": {
+              "Qreal": 20256.178818444725,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 11,
+      "indices": [
+        44,
+        45,
+        46,
+        47
+      ],
+      "structure_ids": [
+        "26_3",
+        "26_9",
+        "27_3",
+        "28_10"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5657691675.10663,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70544860794.55342,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1721735.1693408757,
+              "Qpad": 1318.261669401296
+            },
+            "O": {
+              "Qreal": 80422733.8042875,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2290869.9209320615,
+              "Qpad": 487.65055104751485
+            },
+            "O": {
+              "Qreal": 20260.774108150552,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 12,
+      "indices": [
+        48,
+        49,
+        50,
+        51
+      ],
+      "structure_ids": [
+        "29_7",
+        "2_10",
+        "31_8",
+        "32_6"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5657115098.585957,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70543270500.15627,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1721328.2800732537,
+              "Qpad": 1318.2622398735698
+            },
+            "O": {
+              "Qreal": 80439202.95709279,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2287021.096999938,
+              "Qpad": 487.6472256597859
+            },
+            "O": {
+              "Qreal": 20258.3128688867,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 13,
+      "indices": [
+        52,
+        53,
+        54,
+        55
+      ],
+      "structure_ids": [
+        "33_1",
+        "34_6",
+        "35_6",
+        "35_7"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5651728500.219442,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70535824393.22974,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1721194.1887817364,
+              "Qpad": 1318.2675738934745
+            },
+            "O": {
+              "Qreal": 80413164.23088646,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2292439.544215439,
+              "Qpad": 487.6610162763879
+            },
+            "O": {
+              "Qreal": 20283.04041374821,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 14,
+      "indices": [
+        56,
+        57,
+        58,
+        59
+      ],
+      "structure_ids": [
+        "36_5",
+        "37_2",
+        "38_9",
+        "39_10"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5660241669.411331,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70550407767.47774,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1722176.0958356345,
+              "Qpad": 1318.2591475069132
+            },
+            "O": {
+              "Qreal": 80495662.10273525,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2288098.3784808093,
+              "Qpad": 487.64864520797016
+            },
+            "O": {
+              "Qreal": 20259.30494758269,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 15,
+      "indices": [
+        60,
+        61,
+        62,
+        63
+      ],
+      "structure_ids": [
+        "3_2",
+        "3_3",
+        "3_9",
+        "40_3"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5656544776.872494,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70578543876.05124,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1721427.0974154875,
+              "Qpad": 1318.2628042478018
+            },
+            "O": {
+              "Qreal": 80443640.45655978,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2285972.668620315,
+              "Qpad": 487.6500669363009
+            },
+            "O": {
+              "Qreal": 20276.541004069826,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "inventory": [
+    {
+      "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+      "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO"
+    },
+    {
+      "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+      "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO"
+    },
+    {
+      "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+      "irreps": "45x0eE+45x0eO+101x1eE+96x2eE+56x3eE+20x4eE+4x5eE+101x1eO+96x2eO+56x3eO+20x4eO+4x5eO"
+    }
+  ],
+  "raw": [
+    {
+      "id": "31_8",
+      "bytes": 20870152,
+      "sha256": "5ee7edbdc64c7a6b77b356feee2589837295d601d78a5d0026d0826b38e9f43e"
+    },
+    {
+      "id": "21_10",
+      "bytes": 20870152,
+      "sha256": "da37ed8b99bb581210eda142d2556252bd7e81085ce874dfcbd41101da6d982c"
+    },
+    {
+      "id": "23_6",
+      "bytes": 20870152,
+      "sha256": "acf8081c8ec06a8163493324959f8e85243f180eef84127570c80453e26f82b6"
+    },
+    {
+      "id": "10_8",
+      "bytes": 20870152,
+      "sha256": "bef491b2c4823483a364ea06dd3f0d4d9116c968f1cae9f81f9731a777c3bafa"
+    },
+    {
+      "id": "3_3",
+      "bytes": 20870152,
+      "sha256": "28089fc148efb209d1d51f589f3e4a7c31811978c700679a9978dc789cf0449c"
+    },
+    {
+      "id": "24_9",
+      "bytes": 20870152,
+      "sha256": "b1e9f78530f80fe5a0994155a411b2afc10949580632c38005e724f240fb737c"
+    },
+    {
+      "id": "25_7",
+      "bytes": 20870152,
+      "sha256": "c08e37fc0139dd60b0c12efe78b83376d43a20a1b9b22c3c133f17010e536696"
+    },
+    {
+      "id": "16_1",
+      "bytes": 20870152,
+      "sha256": "4a35f01a334454b887ac5ec7a4b8414258ea628b6b2c57f9106a457434e735fa"
+    },
+    {
+      "id": "11_5",
+      "bytes": 20870152,
+      "sha256": "58bba98d7f8030d7e530e0fa0528986a997945ffd713d8224a9f12a354a94129"
+    },
+    {
+      "id": "28_10",
+      "bytes": 20870152,
+      "sha256": "acc25cb6dfbff63365a3b3f0bfb1a1fe5043643044d3f151d00e9474ebe53e22"
+    },
+    {
+      "id": "24_2",
+      "bytes": 20870152,
+      "sha256": "6ffbff9fb8da38773e758dc87f5528fb8a028761928f418ef2fa9ef52dd53369"
+    },
+    {
+      "id": "19_2",
+      "bytes": 20870152,
+      "sha256": "b49024d960c32d4b6451ae3902edaeceea2bc212d6c59d2189c8136ef8753bd5"
+    },
+    {
+      "id": "20_3",
+      "bytes": 20870152,
+      "sha256": "d7fba1fb0bde53e88c37a9e115038f50158ce059a31b3961124401db570daadd"
+    },
+    {
+      "id": "10_5",
+      "bytes": 20870152,
+      "sha256": "fa03c11aa536d2c655075e8319afd02cc649f765132267c00cc67f6fd34d5fc1"
+    },
+    {
+      "id": "34_6",
+      "bytes": 20870152,
+      "sha256": "84049317da96ddc76072b16dcfbf1973ece4857e14ba859c476e895b5c6243ef"
+    },
+    {
+      "id": "10_2",
+      "bytes": 20870152,
+      "sha256": "24d947ac4cd421d03c1b236d1c7cb423d4f421b33268f7715e2796eb9f023f41"
+    },
+    {
+      "id": "22_6",
+      "bytes": 20870152,
+      "sha256": "50b97d90bbbab817097b42c1f769cade7640cc210d3dc30a5e6cfecd11edcf19"
+    },
+    {
+      "id": "21_7",
+      "bytes": 20870152,
+      "sha256": "b230491518bc9bf363e86779e14272f6ecd22630cb3fe14ed6b7b62a864d6cf3"
+    },
+    {
+      "id": "3_2",
+      "bytes": 20870152,
+      "sha256": "dc1416c1c3607646aad182177a727d78d6ad55937ed5252baf805449447eb9c2"
+    },
+    {
+      "id": "18_9",
+      "bytes": 20870152,
+      "sha256": "14e4cc358a510a3e0ead52bf092a090d8d4106d5f93de060881676938829778f"
+    },
+    {
+      "id": "11_1",
+      "bytes": 20870152,
+      "sha256": "1a7ef7c2c3ac9afc41601b9a99e725f2e57f9434314b8d0def7565c221935779"
+    },
+    {
+      "id": "100_5",
+      "bytes": 20870152,
+      "sha256": "a2843b6bcdd49017ae269089ddbc6b2386c2d7bef61460c88f6c27729e60b93f"
+    },
+    {
+      "id": "2_10",
+      "bytes": 20870152,
+      "sha256": "0bc57259c798b5002f42416de4d14037dfa22de4213d077dce7808ae329d8580"
+    },
+    {
+      "id": "40_3",
+      "bytes": 20870152,
+      "sha256": "99787e9c820af5089d2ae581bf585e41a8216000f7f49f0e3018590cdda903eb"
+    },
+    {
+      "id": "36_5",
+      "bytes": 20870152,
+      "sha256": "de28b3148f2eba71f514ffa2ff4c7ac268228e55ac3c5146fa643483b099a08b"
+    },
+    {
+      "id": "11_7",
+      "bytes": 20870152,
+      "sha256": "6e766f1e6e55170b46b155ece1305079edb1443600c8c595f4a6a43908f2a542"
+    },
+    {
+      "id": "26_3",
+      "bytes": 20870152,
+      "sha256": "6eb632615ac130055199777d9b0bff25c1765d2c20c44b9c2cf40495075fcfaf"
+    },
+    {
+      "id": "17_5",
+      "bytes": 20870152,
+      "sha256": "8e190c1efbc2591fe8a50880e4c3fd039b8956af3c979789d05443cb8763e424"
+    },
+    {
+      "id": "20_7",
+      "bytes": 20870152,
+      "sha256": "e735af713d5f089676422e171c2e281f0b4672cf54b9b62bed4bf3204062cf7f"
+    },
+    {
+      "id": "26_9",
+      "bytes": 20870152,
+      "sha256": "b97f1fdc09148d8e47257772b849893b3d909bb32a0f90c683568add90728ce2"
+    },
+    {
+      "id": "39_10",
+      "bytes": 20870152,
+      "sha256": "f41f0d85128776c613e75f9707c16d20813754ccb0849e897e87470c3c60208c"
+    },
+    {
+      "id": "37_2",
+      "bytes": 20870152,
+      "sha256": "19d46e97a980e214cd01c0d73f63da56c50b297cde1c970d306e3e70c99e275e"
+    },
+    {
+      "id": "20_5",
+      "bytes": 20870152,
+      "sha256": "ef2f1e7d17dc8bde7a158d58bcc0bb59a3381954ff32102956cec9b61267ed43"
+    },
+    {
+      "id": "1_9",
+      "bytes": 20870152,
+      "sha256": "afd4500d9ffdd934f2cb421a33e483ae87bb715067cfba293dbc8477341b7bd1"
+    },
+    {
+      "id": "12_3",
+      "bytes": 20870152,
+      "sha256": "dbfbe26ceab65e11b810133808ec7aa14f504250dac12ebb501b1823ddcf12b7"
+    },
+    {
+      "id": "10_9",
+      "bytes": 20870152,
+      "sha256": "a22d3eccf879a1684d8f713961ff5aab63b38a62b8735df4a6f0548410fbaa8c"
+    },
+    {
+      "id": "1_7",
+      "bytes": 20870152,
+      "sha256": "f0dcac87cc19f4ba1758bb3af0a6289f37bc8906ad3f82dbab12d9db11cf726c"
+    },
+    {
+      "id": "26_10",
+      "bytes": 20870152,
+      "sha256": "1d6bfeebbe7d356bf88d93e82b3467b2970bcf726c07055e1ab58da25b577002"
+    },
+    {
+      "id": "3_9",
+      "bytes": 20870152,
+      "sha256": "5e3bb8965f5f9e97014fd885da009b92357cc733ff1b7591aae4938fb91be01b"
+    },
+    {
+      "id": "10_4",
+      "bytes": 20870152,
+      "sha256": "e32e4762f03f21e1a708bdaf1c7fafcdaa69ab8aee4cf750428e82bee4b56c9b"
+    },
+    {
+      "id": "13_9",
+      "bytes": 20870152,
+      "sha256": "f6c435a2d18783e583209078c93687919262274818184bf2a7a197d44432625f"
+    },
+    {
+      "id": "23_3",
+      "bytes": 20870152,
+      "sha256": "d402b8afb8b99bfc8f10b10a5c734d293e2708b783c6104e977ba70924299194"
+    },
+    {
+      "id": "23_7",
+      "bytes": 20870152,
+      "sha256": "1f420977fac1044d43f72d41cd2d966e8425d006a05c585bf8c5dc7f21938d8d"
+    },
+    {
+      "id": "18_6",
+      "bytes": 20870152,
+      "sha256": "9a91263e16caacf4847d592d383139bcfded36a5f43fb50408e8d5d1792caa6f"
+    },
+    {
+      "id": "32_6",
+      "bytes": 20870152,
+      "sha256": "428bdeff5bfdd70fa3affa93a433353552d49e02376a975c8b6a4d8fce83d37b"
+    },
+    {
+      "id": "13_8",
+      "bytes": 20870152,
+      "sha256": "940c82a0e9139439a088ed58e2c4d30e7ce65dba49dcabc261c2c0d560194f40"
+    },
+    {
+      "id": "38_9",
+      "bytes": 20870152,
+      "sha256": "1f25132e6b67d4a8888c19a8fc2c591c07a102050413b0838742bcff0f075229"
+    },
+    {
+      "id": "27_3",
+      "bytes": 20870152,
+      "sha256": "9fddb25b949dfb47d0e7cbc978b09bf5f86a18b0633b3fcad3185330a3f2cf4e"
+    },
+    {
+      "id": "17_6",
+      "bytes": 20870152,
+      "sha256": "8cd4b9bf4fdfd1b0bbde61f01b0faa682a747382a4a9c44f0ad0e0898aa3f6aa"
+    },
+    {
+      "id": "18_3",
+      "bytes": 20870152,
+      "sha256": "a176e9e2dea0ea731c504add49db6a5ae9e1c0403f046d4bdc7fd8bde089cddf"
+    },
+    {
+      "id": "18_5",
+      "bytes": 20870152,
+      "sha256": "f0bfabc2910d92a1c7103699f7ebfc910460bb6dbfd593737a7c9e031e3c22db"
+    },
+    {
+      "id": "16_8",
+      "bytes": 20870152,
+      "sha256": "f41220603bbdcd5c021d38dca2c67a3420bea2d42e373a314f1775fffc1ca86a"
+    },
+    {
+      "id": "25_10",
+      "bytes": 20870152,
+      "sha256": "2d0aede1b82d09dbf91e048c7b0a6ab8ba28f80ebd90824a6882afed3a3d9180"
+    },
+    {
+      "id": "35_6",
+      "bytes": 20870152,
+      "sha256": "677af6c8322dcc53ef5695f7874b1597577e1e5415f4cff54e6d78ee3b720659"
+    },
+    {
+      "id": "16_9",
+      "bytes": 20870152,
+      "sha256": "12f1fbe9cdf94aa1914ec46dd584610ab88bd7c05eafc92d4cf6b393508dea9f"
+    },
+    {
+      "id": "33_1",
+      "bytes": 20870152,
+      "sha256": "54a2679d4b2b299f12fe74a7bd9f844f203aee09aa3cde8bbd72d0d4f2bb887b"
+    },
+    {
+      "id": "15_7",
+      "bytes": 20870152,
+      "sha256": "e170125699d65dcd6bfc64d433bd650e612609795ae082676d345d1b8facc163"
+    },
+    {
+      "id": "18_4",
+      "bytes": 20870152,
+      "sha256": "bdd9e77afae449660b60992a4a966301203a6f27ca36f7d45189a417702e16ae"
+    },
+    {
+      "id": "35_7",
+      "bytes": 20870152,
+      "sha256": "16a611cd1783ad0a6e4b69a1e457968f2936ded818be7d0e17cf6cb0736dcac0"
+    },
+    {
+      "id": "29_7",
+      "bytes": 20870152,
+      "sha256": "e9494c71226d6c0be63b34012c037065f185861e33c6e45dab9303ea0b42eb92"
+    },
+    {
+      "id": "25_9",
+      "bytes": 20870152,
+      "sha256": "b5b8d8ecec9cc14df8cc2bee02a14e0903d25b7cbd475c5fac57c7e219cf98b7"
+    },
+    {
+      "id": "21_3",
+      "bytes": 20870152,
+      "sha256": "4f5da8dfc052c08a937bfb98a6af445c5bae0234da28c8a84dcc6baeae03eacb"
+    },
+    {
+      "id": "11_10",
+      "bytes": 20870152,
+      "sha256": "be1301c1cbbc6fee4a2dad84b0b574d8b617b39dc50623e1dfff67c61931a06f"
+    },
+    {
+      "id": "13_4",
+      "bytes": 20870152,
+      "sha256": "1fcb8ccccbbc33e482c537bdf5a20da397638cd2ef6361f7c153408e2e3b511c"
+    }
+  ],
+  "elapsed_seconds": 197.8699357509613
+}
