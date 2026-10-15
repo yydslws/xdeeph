@@ -21,7 +21,7 @@ try:
   with np.load(p,allow_pickle=True) as z:
    inspection[p.parent.parent.name]={'keys':z.files[:35],'metadata':{k:z[k].tolist() for k in z.files if k.startswith('__info__:')},'structure0':{k:{'shape':list(z[k].shape),'dtype':str(z[k].dtype),'sample':z[k].tolist() if z[k].size<400 else z[k].ravel()[:10].tolist()} for k in z.files if k.startswith('0:') and not any(s in k for s in ['label','overlap'])}}
  (O/'graph-inspection.json').write_text(json.dumps(inspection,indent=2,default=str));print('inspection ready',flush=True)
- while not (O/'compare-ready').exists():
+ while not (O/'refetch-ready').exists():
   if time.time()-t>6500:raise TimeoutError('Comparison script not ready')
   time.sleep(5)
  runpy.run_path(str(O/'orbital_audit.py'),run_name='__main__');status='complete'
