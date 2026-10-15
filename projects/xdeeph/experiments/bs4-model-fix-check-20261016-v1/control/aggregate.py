@@ -40,11 +40,16 @@ for r in old:
  if r['model'] in models:text+=f"| {r['model']} | 旧 bs={r['inference_bs']} 参考 | fp32 | {float(r['test_MAE_structure_mean'])*1e6:.8g} | — | — |\n"
 text+='\n元素合并平均（μeV）：\n\n| 模型 | 算法 | 全部 | onsite | hopping |\n|---|---|---:|---:|---:|\n'
 for r in summary:text+=f"| {r['model']} | {r['algorithm']} | {r['all_pooled_u_eV']:.8g} | {r['onsite_pooled_u_eV']:.8g} | {r['hopping_pooled_u_eV']:.8g} |\n"
-text+='\n逐模型判定及自然波动：\n\n```json\n'+json.dumps(natural,ensure_ascii=False,indent=2)+'\n```\n\n检查结果：\n\n'
+text+='\n逐模型判定及自然波动：平均误差相差比例为 |MAE方法/MAEa−1|；逐结构 MAE 变化为每个结构 |MAE方法−MAEa| 的算术平均。后者与 a2 的同口径变化比较，避免正负变化相互抵消；同时比较预测 Frobenius 相对差的结构平均。\n\n| 模型 | 修正 | 平均 MAE 相差 | <5%，可单独用 | 逐结构误差变化不超过 a/a2 | 预测相对差不超过 a/a2 |\n|---|---|---:|---|---|---|\n'
+yn=lambda value:'是' if value else '否'
+for judgement in natural:
+ for alg,result in judgement['corrections'].items():text+=f"| {judgement['model']} | {alg} | {100*result['relative_MAE_change']:.6g}% | {yn(result['fixed_can_use_alone'])} | {yn(result['within_grouping_per_structure_MAE_fluctuation'])} | {yn(result['within_grouping_prediction_fluctuation'])} |\n"
+for judgement in natural:text+='\n'+judgement['model']+'：按平均 MAE 更接近 a 的是 '+judgement['closer_to_a_by_mean_MAE']+'；按预测 Frobenius 相对差更接近 a 的是 '+judgement['closer_to_a_by_prediction_Frobenius']+'。\n'
+text+='\n检查结果：\n\n'
 for name,c in checks.items():
  text+='- '+name+'：'+('全部通过' if c.get('passed') else '未通过')+'。TRLayerNorm：'+', '.join(v['path'] for v in c.get('inventory',[]))+'。\n'
  for row in c.get('structures',[]):text+='  '+row['structure_id']+'：恒等相对差 '+str(row.get('identity_relative_difference'))+'；复制等价相对差 '+str(row.get('duplicate_equivalence_relative_difference'))+'；T1 相对误差 '+str(row.get('T1_relative_error','不适用'))+'。\n'
-text+='\n校准 16 组之间的波动：\n\n| 模型 | 层 | E/O | 量 | 平均 | 最小 | 最大 | 标准差/平均 | 极差/平均 |\n|---|---|---|---|---:|---:|---:|---:|---:|\n'
+text+='\n校准 16 组之间的波动：相对标准差用 16 组的总体标准差除以平均值，相对极差为(最大−最小)/平均。均值及全部观测均为零时，相对波动约定记为零。\n\n| 模型 | 层 | E/O | 量 | 平均 | 最小 | 最大 | 标准差/平均 | 极差/平均 |\n|---|---|---|---|---:|---:|---:|---:|---:|\n'
 for name,cal in calibration.items():
  for path,sectors in cal['fluctuations'].items():
   for sec,metrics in sectors.items():

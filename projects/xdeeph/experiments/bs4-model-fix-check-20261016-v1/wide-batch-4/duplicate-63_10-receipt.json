@@ -1,0 +1,166 @@
+{
+  "tag": "duplicate-63_10",
+  "runtime": {
+    "success": true,
+    "devices": [
+      "cpu:0"
+    ],
+    "x64": true,
+    "seconds": 131.38752031326294,
+    "mode": "observe",
+    "original_postprocessing": true
+  },
+  "config": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 v3-wide-batch-4-2026-09-24_20-35-04 test",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/bs4-fix-22833-cwl33828/003-duplicate-63_10/inputs",
+      "outputs_dir": "/tmp/bs4-fix-22833-cwl33828/003-duplicate-63_10/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "duplicate-63_10",
+        "graph_type": "HwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 4,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": true,
+        "num_workers": 4,
+        "buffer_size": 16,
+        "grid_edge_budget": 4096,
+        "triad_budget": 4096,
+        "third_center_rcut": 6.0,
+        "augment_inversion": false,
+        "augment_time_reversal": false
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/bs4-fix-22833-cwl33828/model",
+      "load_model_type": "best",
+      "load_model_epoch": 293,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "batches": [
+    {
+      "batch": 0,
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "structure_ids": [
+        "pos00__63_10",
+        "pos01__63_10",
+        "pos02__63_10",
+        "pos03__63_10"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 5651328675.110291,
+              "Qpad": 688196.9204028125
+            },
+            "O": {
+              "Qreal": 70564768334.27893,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1724657.66839001,
+              "Qpad": 1318.267970136705
+            },
+            "O": {
+              "Qreal": 80350701.72472164,
+              "Qpad": 0.0
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 2287634.3595063468,
+              "Qpad": 487.70447326583354
+            },
+            "O": {
+              "Qreal": 20295.60073077241,
+              "Qpad": 0.0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "inventory": [
+    {
+      "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+      "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO"
+    },
+    {
+      "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+      "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO"
+    },
+    {
+      "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+      "irreps": "45x0eE+45x0eO+101x1eE+96x2eE+56x3eE+20x4eE+4x5eE+101x1eO+96x2eO+56x3eO+20x4eO+4x5eO"
+    }
+  ],
+  "raw": [
+    {
+      "id": "pos01__63_10",
+      "bytes": 20870152,
+      "sha256": "85911a1ed46fe0c756007a19ab9af6fa9cc0473fae1712e2d36228fae921d65c"
+    },
+    {
+      "id": "pos00__63_10",
+      "bytes": 20870152,
+      "sha256": "85911a1ed46fe0c756007a19ab9af6fa9cc0473fae1712e2d36228fae921d65c"
+    },
+    {
+      "id": "pos02__63_10",
+      "bytes": 20870152,
+      "sha256": "0ae383b2899861d9f9542449131087a0a06c348585064c10c79a3b18c9343520"
+    },
+    {
+      "id": "pos03__63_10",
+      "bytes": 20870152,
+      "sha256": "d83a6277e74b470c5f9d8e3cf44a9dd95fc4abc66012978d88f98fcc09f4b620"
+    }
+  ],
+  "elapsed_seconds": 135.7409462928772
+}
