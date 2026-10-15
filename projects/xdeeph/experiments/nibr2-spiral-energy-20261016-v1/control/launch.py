@@ -2,6 +2,7 @@
 import json,math,subprocess
 from pathlib import Path
 R=Path('/share/lws/projects/xdeeph');E=R/'experiments/nibr2-spiral-energy-20261016-v1';C=E/'control'
+assert not (C/'initial-submission.json').exists(), 'Coordinator already submitted; inspect existing jobs'
 p=json.loads((E/'completion.json').read_text());checks=json.loads((E/'checks.json').read_text())
 assert p['status']=='pilot_checks_passed' and p['sha256']['unchanged']
 assert len(checks['Br'])==4 and len(checks['consistency'])==12 and all(v['passed'] for k in ['Br','consistency'] for v in checks[k])

@@ -1,6 +1,7 @@
 import ast,json,hashlib,os
 from pathlib import Path
 R=Path('/share/lws/projects/xdeeph');E=R/'experiments/nibr2-spiral-energy-20261016-v1';C=E/'control';old=R/'experiments/supercell-size-test-20261015-v1/control'
+assert not (C/'sha256-before.json').exists(), 'Refuse to replace an existing protection baseline'
 models=json.loads((old/'models.json').read_text());(C/'models.json').write_text(json.dumps(models,indent=2)+'\n')
 # Copy only pure reusable definitions; never execute another experiment's initialization.
 src=(old/'workflow.py').read_text(); names=['rd','csvout','validation','payload','metadata','write_graph','config','fm_graph']

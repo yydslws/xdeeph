@@ -1,0 +1,137 @@
+{
+  "tag": "NiBr2-G160-long-FM-3x3",
+  "model": "NiBr2-G160-long",
+  "job_id": "22657",
+  "seconds": 72.38374090194702,
+  "runtime": {
+    "devices": [
+      "cpu:0"
+    ],
+    "x64": true,
+    "norms": [
+      [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sector": "E",
+          "rows": 1053,
+          "Qreal": 100729616085312.06,
+          "Qpad": 6451114.729847386,
+          "real_rows": 1026,
+          "S_per_row": 95659660528.4205,
+          "effective_reference_S_per_row": 95659660528.4205
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sector": "O",
+          "rows": 1053,
+          "Qreal": 76738854499.90929,
+          "Qpad": 0.0,
+          "real_rows": 1026,
+          "S_per_row": 72876405.03315222,
+          "effective_reference_S_per_row": 72876405.03315222
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sector": "E",
+          "rows": 1053,
+          "Qreal": 4277886.621085924,
+          "Qpad": 13242.793313203672,
+          "real_rows": 1026,
+          "S_per_row": 4075.1466423543484,
+          "effective_reference_S_per_row": 4075.146642354348
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sector": "O",
+          "rows": 1053,
+          "Qreal": 119345774.38523248,
+          "Qpad": 0.0,
+          "real_rows": 1026,
+          "S_per_row": 113338.81707999286,
+          "effective_reference_S_per_row": 113338.81707999286
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sector": "E",
+          "rows": 1053,
+          "Qreal": 2080136.8535431474,
+          "Qpad": 245.49742441812782,
+          "real_rows": 1026,
+          "S_per_row": 1975.6717483072798,
+          "effective_reference_S_per_row": 1975.6717483072798
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sector": "O",
+          "rows": 1053,
+          "Qreal": 171430.49598294616,
+          "Qpad": 0.0,
+          "real_rows": 1026,
+          "S_per_row": 162.80199048712836,
+          "effective_reference_S_per_row": 162.80199048712836
+        }
+      ]
+    ]
+  },
+  "configuration": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/nibr2-spiral-22657-mpt0hb1j/NiBr2-G160-long-FM-3x3/inputs",
+      "outputs_dir": "/tmp/nibr2-spiral-22657-mpt0hb1j/NiBr2-G160-long-FM-3x3/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "NiBr2-G160-long-FM-3x3",
+        "graph_type": "HSwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/nibr2-spiral-22657-mpt0hb1j/NiBr2-G160-long",
+      "load_model_type": "best",
+      "load_model_epoch": 661,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "graph_sha256": "1dbf8b1170762f307df689891e2cd08ce5dc6f508129db4d0c8d1e80b06ef604",
+  "raw": [
+    {
+      "structure": "spiral",
+      "bytes": 21108168,
+      "sha256": "373b68ae26fa35147166a7154be9ef1b5db69a01927ce5c4078f3297b297a9de"
+    }
+  ]
+}
