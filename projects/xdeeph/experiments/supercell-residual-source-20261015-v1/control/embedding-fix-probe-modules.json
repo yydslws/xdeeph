@@ -1,0 +1,275 @@
+[
+  {
+    "batch": 0,
+    "batch_shapes": {
+      "x": [
+        56
+      ],
+      "batch": [
+        56
+      ],
+      "edge_index": [
+        2,
+        2162
+      ],
+      "edge_attr": [
+        2162,
+        4
+      ],
+      "label": [
+        2162,
+        1444
+      ],
+      "mask": [
+        2162,
+        1444
+      ],
+      "edge_key": [
+        2162,
+        5
+      ],
+      "overlap": [
+        2162,
+        361
+      ],
+      "magmom": [
+        56,
+        4
+      ],
+      "global_batch": [
+        56
+      ],
+      "edge_batch": [
+        2162
+      ],
+      "global_edges_batch": [
+        2162
+      ],
+      "edge_sort_index": [
+        2162
+      ],
+      "edge_sort_recover_index": [
+        2162
+      ]
+    },
+    "node_structure_counts": {
+      "-1": 2,
+      "0": 54
+    },
+    "edge_structure_counts": {
+      "-1": 56,
+      "0": 2106
+    },
+    "classes": [
+      "SO3NodeEmbedding",
+      "TRLayerNorm"
+    ],
+    "calls": [
+      {
+        "order": 0,
+        "path": "nn_main_net/nn_so3_embed/nn_so3_node_embedding",
+        "class_name": "SO3NodeEmbedding",
+        "signature": "(self, node_type: jax.Array, edge_gaussian: jax.Array, edge_vec: jax.Array, edge_index: jax.Array, edge_reduce_weights: jax.Array | None = None)",
+        "attributes": {
+          "avg_degree": 50,
+          "data_pspec": "P('data',)",
+          "hidden_embedding_features": 96,
+          "hidden_rad_features": 96,
+          "irreps_embedding": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+          "num_embeddings": 3,
+          "num_gaussian": 160,
+          "num_irreps_embed": 222,
+          "param_dtype": "<class 'jax.numpy.float64'>",
+          "sharding_info": "{'data_pspec': P('data',), 'data_2nd_pspec': P(None, 'data'), 'trivial_pspec': P()}",
+          "x_edge_features": 352
+        },
+        "has_learnable_parameters": true,
+        "inputs": [
+          {
+            "leaf": "/0/0",
+            "shape": [
+              56
+            ],
+            "dtype": "int64"
+          },
+          {
+            "leaf": "/0/1",
+            "shape": [
+              2106,
+              160
+            ],
+            "dtype": "float64"
+          },
+          {
+            "leaf": "/0/2",
+            "shape": [
+              2106,
+              3
+            ],
+            "dtype": "float64"
+          },
+          {
+            "leaf": "/0/3",
+            "shape": [
+              2,
+              2106
+            ],
+            "dtype": "int64"
+          }
+        ],
+        "outputs": [
+          {
+            "leaf": "/0",
+            "shape": [
+              56,
+              96,
+              1
+            ],
+            "dtype": "float64"
+          },
+          {
+            "leaf": "/1",
+            "shape": [
+              56,
+              72,
+              3
+            ],
+            "dtype": "float64"
+          },
+          {
+            "leaf": "/2",
+            "shape": [
+              56,
+              24,
+              5
+            ],
+            "dtype": "float64"
+          },
+          {
+            "leaf": "/3",
+            "shape": [
+              56,
+              12,
+              7
+            ],
+            "dtype": "float64"
+          },
+          {
+            "leaf": "/4",
+            "shape": [
+              56,
+              12,
+              9
+            ],
+            "dtype": "float64"
+          },
+          {
+            "leaf": "/5",
+            "shape": [
+              56,
+              6,
+              11
+            ],
+            "dtype": "float64"
+          }
+        ]
+      },
+      {
+        "order": 1,
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+        "class_name": "TRLayerNorm",
+        "signature": "(self, x: irrepx._jax.irreps_array.IrrepsArray) -> irrepx._jax.irreps_array.IrrepsArray",
+        "attributes": {
+          "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO",
+          "param_dtype": "<class 'jax.numpy.float64'>",
+          "sharding_info": "{'data_pspec': P('data',), 'data_2nd_pspec': P(None, 'data'), 'trivial_pspec': P()}"
+        },
+        "has_learnable_parameters": false,
+        "inputs": [
+          {
+            "leaf": "/0/0.array",
+            "shape": [
+              2106,
+              1380
+            ],
+            "dtype": "float64"
+          }
+        ],
+        "outputs": [
+          {
+            "leaf": ".array",
+            "shape": [
+              2106,
+              1380
+            ],
+            "dtype": "float64"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+        "class_name": "TRLayerNorm",
+        "signature": "(self, x: irrepx._jax.irreps_array.IrrepsArray) -> irrepx._jax.irreps_array.IrrepsArray",
+        "attributes": {
+          "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO",
+          "param_dtype": "<class 'jax.numpy.float64'>",
+          "sharding_info": "{'data_pspec': P('data',), 'data_2nd_pspec': P(None, 'data'), 'trivial_pspec': P()}"
+        },
+        "has_learnable_parameters": false,
+        "inputs": [
+          {
+            "leaf": "/0/0.array",
+            "shape": [
+              2106,
+              1380
+            ],
+            "dtype": "float64"
+          }
+        ],
+        "outputs": [
+          {
+            "leaf": ".array",
+            "shape": [
+              2106,
+              1380
+            ],
+            "dtype": "float64"
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+        "class_name": "TRLayerNorm",
+        "signature": "(self, x: irrepx._jax.irreps_array.IrrepsArray) -> irrepx._jax.irreps_array.IrrepsArray",
+        "attributes": {
+          "irreps": "45x0eE+45x0eO+101x1eE+96x2eE+56x3eE+20x4eE+4x5eE+101x1eO+96x2eO+56x3eO+20x4eO+4x5eO",
+          "param_dtype": "<class 'jax.numpy.float64'>",
+          "sharding_info": "{'data_pspec': P('data',), 'data_2nd_pspec': P(None, 'data'), 'trivial_pspec': P()}"
+        },
+        "has_learnable_parameters": false,
+        "inputs": [
+          {
+            "leaf": "/0/0.array",
+            "shape": [
+              2106,
+              2888
+            ],
+            "dtype": "float64"
+          }
+        ],
+        "outputs": [
+          {
+            "leaf": ".array",
+            "shape": [
+              2106,
+              2888
+            ],
+            "dtype": "float64"
+          }
+        ]
+      }
+    ]
+  }
+]

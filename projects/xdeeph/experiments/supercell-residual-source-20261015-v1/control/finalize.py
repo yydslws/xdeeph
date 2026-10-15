@@ -29,6 +29,8 @@ for r in form:
  if r['sector']=='E':
   layer=r['path'].split('/nn_joint_blocks/')[1].split('/')[0];frac=r['Qpadding']/(r['Qreal']+r['Qpadding']);report+=f"|{r['model']}|{r['cell']}|{layer}|{r['Qreal']:.9g}|{r['Qpadding']:.9g}|{frac:.9g}|\n"
 report+='\n这些是已有sqrt(c)校正下的捕获，后层真实平方和已经受前层差异影响，不能把后层数值直接当作独立尺度定律。补充校正只使用逐扇区实测公式与3×3参考填充贡献。O扇区填充贡献在全部捕获中为0。\n'
+probe=json.loads((C/'embedding-fix-probe.json').read_text());probe_pad=json.loads((C/'embedding-fix-probe-padding.json').read_text())
+report+=f"\n另做一次同作业内的否定对照：只把SO3NodeEmbedding的虚拟节点聚合输出除以真实节点倍数，保留sqrt(c)的TRLayerNorm校正。G160-long/103/6×3此处虚拟输出相对3×3最大差{max(r['corrected_dummy_relative'] for r in probe_pad):.6g}，但最终H相对差仍为{probe['relative']:.8g}，hopping MAE为{probe['hopping_MAE_u_eV']:.8g}μeV。因此仅修正这一最早的虚拟节点聚合不足以修复全网络；本报告没有把它当作最终修复，也不猜测其后所有填充传播算子的内部公式。该对照只保存统计，详见control/embedding-fix-probe*.json。\n"
 # Padding manifest is explanatory, not a dump of full arrays.
 pad=json.loads((E/'padding-rows.json').read_text());pad['_explanation']={
  'node_padding':{'count':2,'species_id':250,'magmom':[0,0,0,0],'global_batch':-1,'role':'dummy source and target for alignment/padding edges; physical graph has no atoms of species 250'},
