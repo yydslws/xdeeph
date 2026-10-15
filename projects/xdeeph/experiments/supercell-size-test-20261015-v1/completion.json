@@ -1,9 +1,50 @@
 {
-  "status": "formal_submitted",
+  "status": "complete",
+  "job_ids": {
+    "A0_array_job_id": "22227",
+    "array_job_id": "22228",
+    "task_count": 389,
+    "no_concurrency_limit": true,
+    "resources": {
+      "pilot_accuracy_table_used": false,
+      "pilot_note": "Pilot reference cell edge enumeration order differed from source; pilot used only for resource/A0/row-count measurements. Formal 3x3 now preserves original ordering and identity edge map.",
+      "cpus": 12,
+      "memory_MiB": 15272,
+      "time_limit_seconds": 5297,
+      "scratch_reserve_bytes": 1554724196,
+      "pilot_elapsed_seconds": 3531.244724750519,
+      "pilot_peak_process_tree_rss_bytes": 10675384320,
+      "pilot_scratch_peak_bytes": 1036482797,
+      "multiplier": 1.5,
+      "rounding": "ceil to integer CPU, MiB memory, seconds time, bytes scratch",
+      "raw_retained_on_share_bytes": 0
+    },
+    "submission_args": [
+      "sbatch",
+      "--parsable",
+      "--partition=gpu",
+      "--exclude=qdd10nb24a01g1",
+      "--cpus-per-task=12",
+      "--mem=15272M",
+      "--time=89",
+      "--array=4-388",
+      "--job-name=supercell-formal",
+      "--output=/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/control/formal-%A_%a.out",
+      "--error=/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/control/formal-%A_%a.err",
+      "--dependency=afterok:22227",
+      "--kill-on-invalid-dep=yes",
+      "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/control/formal.sbatch"
+    ],
+    "aggregation_job_id": "22229"
+  },
   "pilot_job_id": "22225",
-  "array_job_id": "22228",
   "aggregation_job_id": "22229",
-  "tasks": 389,
+  "tasks_expected": 389,
+  "tasks_done": 389,
+  "failed_tasks": [],
+  "task_elapsed_seconds_sum": 165798.23603081703,
+  "task_peak_scratch_bytes_max": 863247733,
+  "task_peak_process_tree_rss_bytes_max": 10207518720,
   "resources": {
     "pilot_accuracy_table_used": false,
     "pilot_note": "Pilot reference cell edge enumeration order differed from source; pilot used only for resource/A0/row-count measurements. Formal 3x3 now preserves original ordering and identity edge map.",
@@ -17,5 +58,313 @@
     "multiplier": 1.5,
     "rounding": "ceil to integer CPU, MiB memory, seconds time, bytes scratch",
     "raw_retained_on_share_bytes": 0
-  }
+  },
+  "sha256": {
+    "unchanged": true,
+    "file_count": 20071,
+    "changed": []
+  },
+  "B_judgement": [
+    {
+      "model": "NiBr2-G160-short",
+      "passed": false,
+      "checks": [
+        {
+          "structure": "103",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.00015216771215786906,
+          "relative": 1.5856358446374532e-06,
+          "passed": false
+        },
+        {
+          "structure": "103",
+          "cell": "6x6",
+          "H_MAE_relative_change": 0.002860959205115865,
+          "relative": 8.358746685173455e-06,
+          "passed": false
+        },
+        {
+          "structure": "11",
+          "cell": "6x3",
+          "H_MAE_relative_change": 9.05490005100873e-05,
+          "relative": 1.5895469910101353e-06,
+          "passed": false
+        },
+        {
+          "structure": "11",
+          "cell": "6x6",
+          "H_MAE_relative_change": 0.002447186568229176,
+          "relative": 8.379396989114212e-06,
+          "passed": false
+        },
+        {
+          "structure": "111",
+          "cell": "6x3",
+          "H_MAE_relative_change": 5.869058237739644e-05,
+          "relative": 1.5887518984372851e-06,
+          "passed": false
+        },
+        {
+          "structure": "111",
+          "cell": "6x6",
+          "H_MAE_relative_change": 0.002450767613833449,
+          "relative": 8.375225007383131e-06,
+          "passed": false
+        },
+        {
+          "structure": "112",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.00016677913385443333,
+          "relative": 1.582316411053549e-06,
+          "passed": false
+        },
+        {
+          "structure": "112",
+          "cell": "6x6",
+          "H_MAE_relative_change": 0.00290218598430525,
+          "relative": 8.341158567646044e-06,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "model": "NiBr2-B20-short",
+      "passed": false,
+      "checks": [
+        {
+          "structure": "103",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.013516883131363455,
+          "relative": 2.0299442402100254e-05,
+          "passed": false
+        },
+        {
+          "structure": "103",
+          "cell": "6x6",
+          "H_MAE_relative_change": 0.17012709725618946,
+          "relative": 0.00010039555017283867,
+          "passed": false
+        },
+        {
+          "structure": "11",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.0166431435469101,
+          "relative": 2.0339675661303456e-05,
+          "passed": false
+        },
+        {
+          "structure": "11",
+          "cell": "6x6",
+          "H_MAE_relative_change": 0.17851926978682564,
+          "relative": 0.0001005925174227318,
+          "passed": false
+        },
+        {
+          "structure": "111",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.01449711647981089,
+          "relative": 2.0343349341899167e-05,
+          "passed": false
+        },
+        {
+          "structure": "111",
+          "cell": "6x6",
+          "H_MAE_relative_change": 0.17884178064430412,
+          "relative": 0.00010061044195856567,
+          "passed": false
+        },
+        {
+          "structure": "112",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.015410743857136477,
+          "relative": 2.0251659407492574e-05,
+          "passed": false
+        },
+        {
+          "structure": "112",
+          "cell": "6x6",
+          "H_MAE_relative_change": 0.175418952458138,
+          "relative": 0.00010016340335151915,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "model": "NiBr2-G160-long",
+      "passed": false,
+      "checks": [
+        {
+          "structure": "103",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.2212105347125315,
+          "relative": 4.227047391731532e-05,
+          "passed": false
+        },
+        {
+          "structure": "103",
+          "cell": "6x6",
+          "H_MAE_relative_change": 1.7238145101195959,
+          "relative": 0.00021153188543395897,
+          "passed": false
+        },
+        {
+          "structure": "11",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.22741854984877885,
+          "relative": 4.232729915676201e-05,
+          "passed": false
+        },
+        {
+          "structure": "11",
+          "cell": "6x6",
+          "H_MAE_relative_change": 1.6689315164469165,
+          "relative": 0.00021182118272464157,
+          "passed": false
+        },
+        {
+          "structure": "111",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.24946905251304163,
+          "relative": 4.233054149387233e-05,
+          "passed": false
+        },
+        {
+          "structure": "111",
+          "cell": "6x6",
+          "H_MAE_relative_change": 1.8327542452261225,
+          "relative": 0.00021183245778144148,
+          "passed": false
+        },
+        {
+          "structure": "112",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.22821282630117978,
+          "relative": 4.2156026864541036e-05,
+          "passed": false
+        },
+        {
+          "structure": "112",
+          "cell": "6x6",
+          "H_MAE_relative_change": 1.7792223979285144,
+          "relative": 0.0002109660668291432,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "model": "NiBr2-B16-long",
+      "passed": false,
+      "checks": [
+        {
+          "structure": "103",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.5028745728845778,
+          "relative": 8.036949415481146e-05,
+          "passed": false
+        },
+        {
+          "structure": "103",
+          "cell": "6x6",
+          "H_MAE_relative_change": 3.2867770737691844,
+          "relative": 0.0003938734077837168,
+          "passed": false
+        },
+        {
+          "structure": "11",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.47735165544075375,
+          "relative": 8.056041301607283e-05,
+          "passed": false
+        },
+        {
+          "structure": "11",
+          "cell": "6x6",
+          "H_MAE_relative_change": 3.151608229162445,
+          "relative": 0.0003948300314213159,
+          "passed": false
+        },
+        {
+          "structure": "111",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.533129651071568,
+          "relative": 8.050299533487464e-05,
+          "passed": false
+        },
+        {
+          "structure": "111",
+          "cell": "6x6",
+          "H_MAE_relative_change": 3.468024344117813,
+          "relative": 0.000394544351148546,
+          "passed": false
+        },
+        {
+          "structure": "112",
+          "cell": "6x3",
+          "H_MAE_relative_change": 0.5234266437066708,
+          "relative": 8.018450478565592e-05,
+          "passed": false
+        },
+        {
+          "structure": "112",
+          "cell": "6x6",
+          "H_MAE_relative_change": 3.387792610077568,
+          "relative": 0.00039296514099048795,
+          "passed": false
+        }
+      ]
+    }
+  ],
+  "C_judgement": [
+    {
+      "model": "NiBr2-G160-short",
+      "passed": true,
+      "increases": {
+        "onsite_MAE_u_eV": -9.747758156208874e-14,
+        "hopping_MAE_u_eV": 0.053806439347557244,
+        "all_MAE_u_eV": 0.04283398524935689,
+        "eigenvalue_MAE_meV": 0.045878574035813635,
+        "eigenvalue_max_error_meV": -0.005715433016805549,
+        "band_energy_abs_error_meV_per_Ni": 0.03469014088508371
+      }
+    },
+    {
+      "model": "NiBr2-B20-short",
+      "passed": false,
+      "increases": {
+        "onsite_MAE_u_eV": 1.4876988529977098e-14,
+        "hopping_MAE_u_eV": 1.2990100841468792,
+        "all_MAE_u_eV": 0.9928237185079019,
+        "eigenvalue_MAE_meV": 0.03627536355581573,
+        "eigenvalue_max_error_meV": 0.06217222876004014,
+        "band_energy_abs_error_meV_per_Ni": 0.1996788956351856
+      }
+    },
+    {
+      "model": "NiBr2-G160-long",
+      "passed": false,
+      "increases": {
+        "onsite_MAE_u_eV": -4.984901380566953e-14,
+        "hopping_MAE_u_eV": 12.160054110401163,
+        "all_MAE_u_eV": 7.618995357249171,
+        "eigenvalue_MAE_meV": 4.427446597579086,
+        "eigenvalue_max_error_meV": 2.216153742592284,
+        "band_energy_abs_error_meV_per_Ni": -0.04128978283345419
+      }
+    },
+    {
+      "model": "NiBr2-B16-long",
+      "passed": false,
+      "increases": {
+        "onsite_MAE_u_eV": -6.916689443414725e-13,
+        "hopping_MAE_u_eV": 22.922703147872483,
+        "all_MAE_u_eV": 14.463483668202572,
+        "eigenvalue_MAE_meV": 8.151686542374248,
+        "eigenvalue_max_error_meV": 4.2695991482537945,
+        "band_energy_abs_error_meV_per_Ni": 0.22274975310405631
+      }
+    }
+  ],
+  "user_override": "2026-10-15: 直接启动，别管这堆破条件",
+  "raw_H_files_retained": 0,
+  "new_share_bytes": 37683622
 }

@@ -1,6 +1,6 @@
 {
   "task_id": "0387",
-  "status": "running",
+  "status": "done",
   "scratch": "/tmp/storage-slim-22616-sen4xd58",
   "filesystem": {
     "target": "/",
@@ -20,12 +20,256 @@
   },
   "cache_dir": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/control/unused-cache",
   "cache_limit_bytes": 8589934592,
-  "raw": [],
+  "raw": [
+    {
+      "structure_id": "FM-spiral-19x1",
+      "bytes": 44557128,
+      "sha256": "9761979e7f481277609d802afe64fbe29af79d8a84b2df870f0faec05ca3319f"
+    }
+  ],
   "compact": [],
   "storage_policy": {
     "mode": "stats-only",
     "models": [],
     "structures": []
   },
-  "model_id": "0387"
+  "model_id": "0387",
+  "model": {
+    "source": "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model",
+    "epoch": 661
+  },
+  "effective_cache_dir": "/tmp/storage-slim-22616-sen4xd58/jax-cache",
+  "configuration": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/storage-slim-22616-sen4xd58/D-spiral-19x1-c1/inputs",
+      "outputs_dir": "/tmp/storage-slim-22616-sen4xd58/D-spiral-19x1-c1/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "D-spiral-19x1-c1",
+        "graph_type": "HSwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/storage-slim-22616-sen4xd58/runtime-model",
+      "load_model_type": "best",
+      "load_model_epoch": 661,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "graph": {
+    "path": "/tmp/storage-slim-22616-sen4xd58/D-spiral-19x1-c1/inputs/graph/D-spiral-19x1-c1.infer-HSwithM.memory.npz",
+    "sha256": "adf8d67ff584dac8dfdc4d60a940b4cb1677afe57f70381471f9a2d937047cf5"
+  },
+  "runtime": {
+    "jax_enable_x64": true,
+    "devices": [
+      "cpu:0"
+    ],
+    "elapsed_seconds": 138.00222373008728,
+    "inject": true,
+    "corrected": true,
+    "preserves_original_predict": true
+  },
+  "manifest": {
+    "records": [
+      {
+        "state_id": "FM-spiral-19x1"
+      }
+    ]
+  },
+  "measured_local_peak_bytes": 862401540,
+  "source_hashes": {
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/train.toml": "6f31ead456aef16bb0ed112b267b52e63a7d93a789df823e7e0205c70f98b8c0",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/variables.json": "0bd899ee05e5e8f357b6193c0ed8066ca6ecab419b1f9328a19bf07358b9d822",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/_CHECKPOINT_METADATA": "c68dc31f7021d33f4aee2b3edfffb3eb0af88805d8d67cf4d8fa6a00e6ec07f3",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/_METADATA": "b0e2aeaed9b9cc656e77945b44514c01456754b7e7637a6249028cb6a8c93454",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/_sharding": "1a3e4ff14d284407405a5d2fc617efd9dc6bfed85462c5f33be11fb0266cedd9",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/manifest.ocdbt": "e9fd7a1e25a435de317709496cc70b6c1fbd450aebdcd6e82f55f7bd6d2a2d74",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/metrics/metrics": "ca9b323784880232b2660695506d11e3998b9150af3216a6851a3e3f358c4b16",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/array_metadatas/process_0": "b6f1592e82cf60b6a93154f48302139039bd05f8172efda2eb4f0e63445d9e80",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/d/50848f89604e68efb66854240bdbd469": "a1fd19691163a3b6e34f9e2d8b236d8d6c7992df6645dcdb762a024d16298e5a",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/ocdbt.process_0/manifest.ocdbt": "a750e54346e2522d48b427a65541c6a25fd7e341275c10b2ad89a1901e7cfbc1",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/ocdbt.process_0/d/17251d2ff16ff248da5b475eaee8fc1a": "f5eb2bb6646f4b032ec0cc9dcfe225b458610094f5b70ccdbe6c23c910b30522",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/ocdbt.process_0/d/69dd804aef6981bef35ab4029a79ef24": "6169a0ac75a55a85133c1de931e64ac11f68c7c39c3712ffc442ca92cb52b4ba",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/ocdbt.process_0/d/822f39b288d4c38d8e17f85a99d19523": "99a63172f364a97083f8f15b9a9d50aa3545e1a7dfebfeafc6b6912304a60b1a",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/default/ocdbt.process_0/d/cf8cf90a3d497702d448c2c35f4df7d6": "82b58ac4118ea0eb3ac161cc41d69bf7bcbc0fa2354559ab3399359f3afee757",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/_CHECKPOINT_METADATA": "aa7c3d23c8e2cd5000202801a7a9c13f5a9e323aeb970c92ea16b07d35206ba7",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/_METADATA": "1e37e0c7550315bb67febe915c53171646fe101cb3e9e84ff1819e7462fe337f",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/_sharding": "8f1da66b5b33a248bcf1a7882be51cecb32d735368ebf3697c42bf639dd5a1a4",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/manifest.ocdbt": "9fcfa9de9a73d6c11e8a938a0c379af2f443abf32132a0f6d78d6b778617370e",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/metrics/metrics": "ca9b323784880232b2660695506d11e3998b9150af3216a6851a3e3f358c4b16",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/array_metadatas/process_0": "73ab74c15cf44fb4060893fea0825c01a1fc5d7e407e7b87bcf5fe718f60a3f0",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/d/974cd118eff75f14579504ef617680e7": "9c7a389b9d52d262994bf3577d90e0a3bb2e68556061bf8d2f3d8531a1b4c0a3",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/ocdbt.process_0/manifest.ocdbt": "de5afcb0db3c7def3bc3cf79b60a1333c95b1dd567d7904e722cd41550ba64de",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/ocdbt.process_0/d/1d9eacdca620a56e41f4314158850787": "de10eba55073a869d9ad8b9efc84da754d0e26351d6682980717082a2d026da0",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/ocdbt.process_0/d/345420e6bbebd46822c65a2b622febf2": "267fde1540314409e751a2204339f33f91a1ef693cab6a790a3d860ec707e2f8",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/ocdbt.process_0/d/57185ba76c5bdcb6c24e7e9db68a5beb": "eedd54a7ed39d754e3a0e0188975a1d7c12bbca68fa930313ae8f55910ba9279",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/ocdbt.process_0/d/7188ce2a0cbf1a571fbd8de05d60f5c5": "c2b134b1d8f7eeeebb1c6ec85c46c8627dcca9187363672a4641ab00ecea03a0",
+    "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/states/best.pytree/epoch_661/default/ocdbt.process_0/d/7533705b5552cbeda93a3b36476af3ff": "4fc1d8339dfc292f5793c465814ea5ca4ebc6003c30a921c79345f57b7cdd570"
+  },
+  "statistics": [
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-spiral-19x1-c0-Gamma-eigenvalues.csv",
+      "bytes": 47724,
+      "sha256": "c19cb84806a04f0120b4e8f00b83261a40f7aacc1f06da7e9732e8338d8945ee"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-spiral-19x1-c0-receipt.json",
+      "bytes": 4601,
+      "sha256": "91f1e359656de171d8c1e5aee63dff96938cac52ac289f083bf3f5b3d56c0c89"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-spiral-19x1-c1-Gamma-eigenvalues.csv",
+      "bytes": 47678,
+      "sha256": "a4c52189ec1cbd6e22aca365bf017906440cf984ee19a78d7a206e0902bca47d"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-spiral-19x1-c1-receipt.json",
+      "bytes": 4598,
+      "sha256": "144a300e2bcaaf1f95103162ee272d50caa9f6a53bf2706f2cfbc3b81ed039e6"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-x-19x1-c0-receipt.json",
+      "bytes": 3200,
+      "sha256": "32ade49891920dfc4cee244dd4ba40d68ce6f2d2ffd3830d9712a6ba659a90a8"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-x-19x1-c1-receipt.json",
+      "bytes": 4563,
+      "sha256": "3f09802c07e13326463355933a1666badbb57d433e56b34007cebc1771c92366"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-x-3x3-c0-receipt.json",
+      "bytes": 3192,
+      "sha256": "227ebe790dadd1d2f4ad5f5c4b455c67a592f4d099b9e5b666a3c9a14061ea58"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-x-3x3-c1-receipt.json",
+      "bytes": 4517,
+      "sha256": "b73d9f88aff8fac5bbdedd0433124e917da888d94a7e86eb3da93f88de94d60c"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-x-4x4-c0-receipt.json",
+      "bytes": 3193,
+      "sha256": "88a59fed0258f2e223b35385dbb81f5c86cfea5e6c50281b6f066fc3670910e1"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-x-4x4-c1-receipt.json",
+      "bytes": 4562,
+      "sha256": "49a9bb0528e9b349b6db78e41765ca697f6459d342cac60d4eb3d3ea55af2733"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-z-19x1-c0-receipt.json",
+      "bytes": 3201,
+      "sha256": "1cda213f6efe995efeb2c5d4551c337e770a98207c693f13e9f389f965d6fc2c"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-z-19x1-c1-receipt.json",
+      "bytes": 4565,
+      "sha256": "b6de2980136c3e3b930485fab0f563c3f377f6c8218d4da6aa583032666c7f3b"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-z-3x3-c0-receipt.json",
+      "bytes": 3193,
+      "sha256": "1abaac0e76e377409b900408486900fbf1e3580960e00ef99e04438a460dc4de"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-z-3x3-c1-receipt.json",
+      "bytes": 4516,
+      "sha256": "f8b0d77825cbea781a3ff12eadceec060eb28f1ed9fdcf3cc3f5a41edd158ece"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-z-4x4-c0-receipt.json",
+      "bytes": 3193,
+      "sha256": "ecef4e58ac2ce41fe97e64286bc662106b33e4f6e6bb86397c6c8f802ecc11d8"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D-z-4x4-c1-receipt.json",
+      "bytes": 4561,
+      "sha256": "ee604b927511553af85c3196f8b080b3f80d3cfb06908d375f31bd44b7956d41"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/D.csv",
+      "bytes": 6638,
+      "sha256": "8579aacf637b991ade53caa90107cac9c2166af6e406f764d2e1c0668c7006fd"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/FM-spiral-19x1-construction.json",
+      "bytes": 480,
+      "sha256": "3c8960458f149c459a8b6c8b76b92823fccaeb65066d8ab53ffaa7124e82cd9f"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/FM-x-19x1-construction.json",
+      "bytes": 480,
+      "sha256": "3c8960458f149c459a8b6c8b76b92823fccaeb65066d8ab53ffaa7124e82cd9f"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/FM-x-3x3-construction.json",
+      "bytes": 477,
+      "sha256": "6e07dd72c7c2e6c628e99b7dfb91d4ed53f98441a5f5c24cdb192daede0024aa"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/FM-x-4x4-construction.json",
+      "bytes": 477,
+      "sha256": "4136644f053d42daa7e9c2a13d604f266c83d36b845f0a311a2ae9420ac2130d"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/FM-z-19x1-construction.json",
+      "bytes": 480,
+      "sha256": "3c8960458f149c459a8b6c8b76b92823fccaeb65066d8ab53ffaa7124e82cd9f"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/FM-z-3x3-construction.json",
+      "bytes": 477,
+      "sha256": "6e07dd72c7c2e6c628e99b7dfb91d4ed53f98441a5f5c24cdb192daede0024aa"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/FM-z-4x4-construction.json",
+      "bytes": 477,
+      "sha256": "4136644f053d42daa7e9c2a13d604f266c83d36b845f0a311a2ae9420ac2130d"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/supercell-size-test-20261015-v1/tasks/0387/completion.json",
+      "bytes": 311,
+      "sha256": "62b61df881d65aadfbc3143190bc5d4cc9d3edabaf1b3e4905f0817d6325e519"
+    }
+  ],
+  "source_unchanged": true,
+  "scratch_deleted": true
 }
