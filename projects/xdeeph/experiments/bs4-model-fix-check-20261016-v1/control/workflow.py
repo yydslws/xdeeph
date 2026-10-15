@@ -63,7 +63,7 @@ class Task:
   with zipfile.ZipFile(graph) as z:
    mapping=npy(z,'__info__:elements_orbital_map.npy').item();common=int(npy(z,'__info__:common_orbital_num.npy'))
    for i,sid in enumerate(ids):
-    keys=npy(z,f'{i}:edge_key.npy');shape=npy(z,f'{i}:shape_mask.npy');counts=np.array([sum(2*int(l)+1 for l in mapping[int(v)]) for v in npy(z,f'{i}:x.npy')]);valid=[v.real.astype(bool) for v in decode_graph_labels((shape&npy(z,f'{i}:mask.npy')).astype(complex),shape,keys,counts,common)];labels=decode_graph_labels(npy(z,f'{i}:label.npy'),shape,keys,counts,common);pred=read_hdf5_blocks(files[sid],keys,counts);vectors[sid]=np.concatenate([p[v] for p,v in zip(pred,valid)]);assert np.isfinite(vectors[sid]).all();row=dict(structure_id=sid)
+    keys=npy(z,f'{i}:edge_key.npy');shape=npy(z,f'{i}:shape_mask.npy');counts=np.array([sum(2*int(l)+1 for l in mapping[int(v)]) for v in npy(z,f'{i}:x.npy')]);valid=[v.real.astype(bool) for v in decode_graph_labels((shape&npy(z,f'{i}:mask.npy')).astype(complex),shape,keys,counts,common)];labels=decode_graph_labels(npy(z,f'{i}:label.npy'),shape,keys,counts,common);pred=read_hdf5_blocks(files[sid],keys,counts);vectors[sid]=np.concatenate([p[v] for p,v in zip(pred,valid)]);assert vectors[sid].dtype==np.complex128;assert np.isfinite(vectors[sid]).all();row=dict(structure_id=sid)
     for typ in ['all','onsite','hopping']:
      errors=np.concatenate([abs(p-l)[v] for p,l,v,k in zip(pred,labels,valid,keys) if typ=='all' or bool(np.all(k[:3]==0) and k[3]==k[4])==(typ=='onsite')]);row[typ+'_MAE_u_eV']=float(errors.mean()*1e6);row[typ+'_elements']=len(errors)
     rows.append(row)
@@ -109,7 +109,7 @@ def formal(index):
    time.sleep(15)
   m=t.model
   with zipfile.ZipFile(D['source_graph']) as z:sourceids=list(map(str,npy(z,'__info__:all_structure_id.npy')))
-  ids=m['validation_ids'];indices=[sourceids.index(s) for s in ids];_,v,calls,_=t.infer('calibration',D['source_graph'],indices,ids,4,'observe');del v
+  ids=m['validation_ids'];assert set(ids).isdisjoint({r['source_id'] for r in m['jobs']['4']['profile']['records']});indices=[sourceids.index(s) for s in ids];_,v,calls,_=t.infer('calibration',D['source_graph'],indices,ids,4,'observe');del v
   assert len(calls)==16;reference={};fluctuations={}
   for path in [l['path'] for l in calls[0]['layers']]:
    reference[path]={};fluctuations[path]={}

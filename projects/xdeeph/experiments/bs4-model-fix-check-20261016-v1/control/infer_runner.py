@@ -1,6 +1,7 @@
 """Original prediction and postprocessing, public NNX normalization interception only."""
 import os,sys,json,runpy,re,time
 from pathlib import Path
+sys.path.insert(0,'/share/lws/projects/xdeeph/control/energy-validation-20261009-v1/runtime-deps')
 import numpy as np
 import jax,jax.numpy as jnp
 from flax import nnx
