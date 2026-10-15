@@ -1,5 +1,5 @@
 """Statistics-only completion audit; never reads/writes raw arrays; prior statistics are read-only."""
-import json,csv,hashlib,subprocess
+import json,csv,hashlib,subprocess,shutil
 from pathlib import Path
 E=Path(__file__).resolve().parent.parent;C=E/'control'
 rows=list(csv.DictReader((E/'layer-diff.csv').open()))
@@ -61,6 +61,17 @@ for mid in dict.fromkeys(r['model'] for r in old):
  a=[r for r in old if r['model']==mid];m6=max(float(r['relative_difference']) for r in a if r['cell']=='6x3');m66=max(float(r['relative_difference']) for r in a if r['cell']=='6x6');means=[sum(float(r['hopping_MAE_u_eV']) for r in a if r['cell']==cell)/4 for cell in ['3x3','6x3','6x6']];summary+=f"|{mid}|{m6:.6g}|{m66:.6g}|{means[0]:.9g}|{means[1]:.9g}|{means[2]:.9g}|\n"
 report=report.replace('## 补充校正结果',summary+'\n## 补充校正结果',1)
 report+=f"\n最终验证：48/48行完整，16个c=1正式对照；超胞相对差最大{maxrel:.9g}，c=1最大{maxc1:.9g}。\n"
+if (E/'C16-check.csv').exists():
+ crows=list(csv.DictReader((E/'C16-check.csv').open()));cbatches={}
+ for k in [1,4]:
+  batches=json.loads((C/f'C16-k{k}-modules.json').read_text());assert len(batches)==16//k
+  groups=[[r['structure_id'] for r in b['actual_structures']] for b in batches];assert all(len(g)==k for g in groups);assert len({sid for group in groups for sid in group})==16;cbatches[str(k)]=groups
+  for row in crows:
+   if int(row['k'])==k:row['actual_batch_structures']=json.dumps(next(g for g in groups if row['structure_id'] in g))
+ with (E/'C16-check.csv').open('w',newline='') as f:
+  wr=csv.DictWriter(f,fieldnames=list(crows[0]));wr.writeheader();wr.writerows(crows)
+ (C/'C16-batches.json').write_text(json.dumps(cbatches,indent=2)+'\n')
+ report+='\nC16运行收据按原始磁矩块匹配确认：k=1的16个batch各1个真实结构；k=4的4个batch各4个真实结构，无不足batch，全部16个结构各出现一次。实际分组见control/C16-batches.json，逐结构表已附分组。\n'
 completion=json.loads((E/'completion.json').read_text());assert completion['status']=='complete' and completion['sha256_unchanged']
 before=json.loads((C/'sha256-before.json').read_text());after=json.loads((C/'sha256-after.json').read_text());assert before==after
 completion['sha256_result']={'unchanged':True,'files':len(before),'before_manifest_sha256':hashlib.sha256((C/'sha256-before.json').read_bytes()).hexdigest(),'after_manifest_sha256':hashlib.sha256((C/'sha256-after.json').read_bytes()).hexdigest()}
@@ -71,6 +82,14 @@ report+='\n写入范围事件：旧workflow导入曾覆盖MPLCONFIGDIR，首轮�
 completion['scheduler_log_exception']=['/share/lws/slurm/supercell-residual-source-22617.out','/share/lws/slurm/supercell-residual-source-22617.err']
 completion['resources']={'cpus':8,'memory':'32G','time_limit':'04:00:00','excluded_node':'qdd10nb24a01g1','gpu_allocated':False}
 completion['slurm_accounting']=subprocess.check_output(['sacct','-j','22617','--format=JobID,State,Elapsed,MaxRSS,AllocTRES','-P'],text=True)
+
+assert any(line.startswith('22617|COMPLETED|') for line in completion['slurm_accounting'].splitlines()),'Wait until the allocation has ended before moving its own logs'
+log_moves=[]
+for suffix in ['out','err']:
+ src=Path(f'/share/lws/slurm/supercell-residual-source-22617.{suffix}');dst=C/f'slurm-22617.{suffix}';assert src.exists() and not dst.exists();digest=hashlib.sha256(src.read_bytes()).hexdigest();size=src.stat().st_size;shutil.move(src,dst);assert hashlib.sha256(dst.read_bytes()).hexdigest()==digest;log_moves.append(dict(original=str(src),retained=str(dst),bytes=size,sha256=digest))
+(C/'scheduler-log-relocation.json').write_text(json.dumps(log_moves,indent=2)+'\n');completion['scheduler_log_relocation']=log_moves;completion['scheduler_logs_finally_within_experiment']=True
+report+='\n站点强制重定向产生的两份本任务Slurm日志，在作业完全结束后已逐文件校验SHA256并移入本实验control/slurm-22617.out、control/slurm-22617.err，原外部路径不再保留本任务新文件。操作收据见control/scheduler-log-relocation.json。\n'
+
 report+=f"\n结束保护校验：{len(before)}个文件SHA256全部一致。作业耗时{completion['elapsed_seconds']/60:.2f}分钟；记录的节点本地峰值{completion['peak_local_bytes']/2**30:.3f}GiB。\n"
 (E/'report.md').write_text(report)
 completion['peak_share_bytes']=sum(p.stat().st_size for p in E.rglob('*') if p.is_file());completion['share_allocated_bytes_at_final']=sum(p.stat().st_blocks*512 for p in E.rglob('*') if p.is_file());completion['space_measurement']='Local logical file bytes sampled after each inference before generated-file cleanup; share logical total at final (largest retained statistics set), plus allocated blocks at final. OS/cgroup memory is in Slurm accounting.';completion['report_sha256']=hashlib.sha256((E/'report.md').read_bytes()).hexdigest()

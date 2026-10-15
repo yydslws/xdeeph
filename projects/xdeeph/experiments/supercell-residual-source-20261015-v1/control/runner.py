@@ -11,6 +11,13 @@ import jax._src.lru_cache as cache
 cache.pathlib=SimpleNamespace(Path=Path,epath_installed=False)
 config,receipt,optfile=map(Path,sys.argv[1:]);opt=json.loads(optfile.read_text());scratch=Path(opt['capture']);scratch.mkdir(exist_ok=True)
 original_jit=jax.jit; original_merge=nnx.merge; metadata=[];batchnum=0
+expected_magmoms={}
+if config.parent.name.startswith('C16-'):
+ import tomllib
+ cfg=tomllib.loads(config.read_text());graph=next((Path(cfg['data']['inputs_dir'])/'graph').glob('*.npz'))
+ with np.load(graph,allow_pickle=True) as z:
+  for i,sid in enumerate(z['__info__:all_structure_id']):expected_magmoms[str(sid)]=z[f'{i}:magmom']
+
 
 def leaves(x):
  out=[]
@@ -86,7 +93,13 @@ class Tap:
     nnx.merge=original_merge
     for c,f in originals.items():c.__call__=f
   result=original_jit(forward,**self.kw)(g,s,b);jax.block_until_ready(result)
-  metadata.append(dict(batch=bn,batch_shapes={k:list(v.shape) for k,v in b.items() if hasattr(v,'shape')},node_structure_counts={str(int(k)):int(v) for k,v in zip(*np.unique(np.asarray(b['global_batch']),return_counts=True))},edge_structure_counts={str(int(k)):int(v) for k,v in zip(*np.unique(np.asarray(b['global_edges_batch']),return_counts=True))},classes=sorted(c.__name__ for c in classes),calls=sorted(records,key=lambda r:r['order'])))
+  found=[]
+  for sid,ex in expected_magmoms.items():
+   mag=np.asarray(b['magmom']);n=len(ex)
+   for start in range(len(mag)-n+1):
+    if np.array_equal(mag[start:start+n],ex):found.append(dict(structure_id=sid,start=start,nodes=n))
+  found.sort(key=lambda r:r['start'])
+  metadata.append(dict(batch=bn,actual_structures=found,batch_shapes={k:list(v.shape) for k,v in b.items() if hasattr(v,'shape')},node_structure_counts={str(int(k)):int(v) for k,v in zip(*np.unique(np.asarray(b['global_batch']),return_counts=True))},edge_structure_counts={str(int(k)):int(v) for k,v in zip(*np.unique(np.asarray(b['global_edges_batch']),return_counts=True))},classes=sorted(c.__name__ for c in classes),calls=sorted(records,key=lambda r:r['order'])))
   (scratch/'modules.json').write_text(json.dumps(metadata,indent=2));(Path(__file__).parent/(config.parent.name+'-modules.json')).write_text(json.dumps(metadata,indent=2));return result
 
 def jit(fn=None,*a,**kw):
