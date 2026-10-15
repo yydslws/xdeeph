@@ -199,7 +199,7 @@ def finish(allrows):
   vals=[r for r in normrows if r['model']==m['id']];outside=[r['layer'].split('/')[-3]+'/'+r['sector'] for r in vals if not r['in_training_range']];lines.append(f'- {m["id"]}：{len(vals)-len(outside)}/{len(vals)}项在经验范围；范围外：{outside}。')
  lines += ['', '## 曲线','']
  for m in w.MODELS:lines += [f'![{m["id"]}]({m["id"]}-E-q.png)','']
- lines += ['## 执行、存储与保护','',f'CPU试点及正式Slurm作业号见completion.json。正式资源按试点实测峰值×1.5申请，数组没有并发上限，排除qdd10nb24a01g1；未申请或使用GPU，未训练、未做DFT。节点本地scratch按共享Reservation协议预约，空间不足等待；原始Hamiltonian计算完成后删除，只保留一个结构的审计输出。全部本任务scratch删除={completion["all_task_scratch_deleted"]}，单任务本地空间峰值{peak/2**30:.4g}GiB。','',f'结束SHA256：{preservation["file_count"]}个保护文件全部一致；两个旧实验目录无新增文件。旧模型、checkpoint、图、split和HANDOFF未修改。新增/share文件约{completion["share_retained_bytes"]/2**30:.4g}GiB，剩余空间{completion["share_free_bytes"]/2**30:.4g}GiB。失败试点尝试及修复记录保留于control/submissions.json，不计作科学检查失败。']
+ lines += ['## 执行、存储与保护','',f'CPU试点及正式Slurm作业号见completion.json。正式资源按试点实测峰值×1.5申请，数组没有并发上限，排除qdd10nb24a01g1；未申请或使用GPU，未训练、未做DFT。节点本地scratch按共享Reservation协议预约，空间不足等待；原始Hamiltonian计算完成后删除，只保留一个结构的审计输出。全部本任务scratch删除={completion["all_task_scratch_deleted"]}，单任务本地空间峰值{peak/2**30:.4g}GiB。','',f'结束SHA256：{preservation["file_count"]}个保护文件全部一致；两个旧实验目录无新增文件。旧模型、checkpoint、图、split和HANDOFF未修改。新增/share文件约{completion["share_retained_bytes"]/2**30:.4g}GiB，剩余空间{completion["share_free_bytes"]/2**30:.4g}GiB。试点启动错误及修复记录保留于control/submissions.json。首轮另有38个点因共享进度临时文件竞争在推理前失败，改成独立进度路径后只重投这38个点；失败收据和重试作业号永久保留于tasks与control/coarse-retry1-submission.json。所有最终点均须有成功收据才能汇总。']
  (E/'report.md').write_text('\n'.join(lines)+'\n')
  completion['report_sha256']=sha(E/'report.md');completion['share_retained_bytes']=w.tree_bytes(E);save(E/'completion.json',completion)
 if __name__=='__main__':

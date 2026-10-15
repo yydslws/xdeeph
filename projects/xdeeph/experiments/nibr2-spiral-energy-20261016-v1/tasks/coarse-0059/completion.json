@@ -1,5 +1,5 @@
 {
-  "status": "failed",
+  "status": "done",
   "task": {
     "model_index": 1,
     "stage": "coarse",
@@ -26,12 +26,106 @@
     "spin_repeat_a1_cells": 7,
     "spin_repeat_a2_cells": 14
   },
-  "job_id": "22721",
+  "job_id": "22824",
   "hostname": "qdd10nb24a03g1",
-  "error": "FileNotFoundError(2, 'No such file or directory')",
-  "traceback": "Traceback (most recent call last):\n  File \"/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/formal.py\", line 80, in task\n    m=w.MODELS[t['model_index']];model=w.model_copy(m);pref=load(C/('padding-reference-'+m['id']+'.json'))['reference'];a,q,period=make_spiral(base,t);tag=stage+'-'+str(index).zfill(4);d,graph,pred,runtime=w.infer(m,model,[a],tag,pref);g=w.blocks(graph,pred['spiral']);pts,sampling=folded_kpoints(t);baseline=energy_points(g,pts);conv=None\n                                                                                                                                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/workflow.py\", line 51, in infer\n    print('INFER',tag,flush=True);save(C/'progress.json',dict(job_id=os.environ['SLURM_JOB_ID'],current=tag,elapsed_seconds=time.time()-started));t=time.time()\n                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/control/storage-slim-20261011/v2/storage_slim.py\", line 15, in save\n    t=p.with_name(p.name+'.new');t.write_text(json.dumps(v,indent=2,ensure_ascii=False,allow_nan=False)+'\\n');t.replace(p)\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/uv-python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/pathlib.py\", line 1047, in write_text\n    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/uv-python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/progress.json.new'\n",
-  "elapsed_seconds": 0.48023152351379395,
-  "peak_local_bytes": 148588513,
-  "peak_process_tree_rss_bytes": 123711488,
+  "model": "NiBr2-B20-short",
+  "energy": {
+    "energy_meV_per_Ni": -907962.453634306,
+    "seconds": 19.66197395324707,
+    "k_count": 14,
+    "occupied": 448,
+    "Ni": 14,
+    "gap_eV": 1.4066129109194145,
+    "hermitian_max_abs_eV": 1.7763568394002505e-15
+  },
+  "sampling": {
+    "primitive_grid": [
+      14,
+      14
+    ],
+    "folded_k_count": 14,
+    "multiplicity": 14
+  },
+  "k_convergence": null,
+  "q_cartesian_per_A": [
+    0.727525066350133,
+    9.965397144632133e-07,
+    -1.1061379898807714e-07
+  ],
+  "period_lattice_constants": 2.333333333324063,
+  "norms": [
+    [
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 1638,
+        "Qreal": 36661474178.57839,
+        "Qpad": 58682.32322505503,
+        "real_rows": 1596,
+        "S_per_row": 22381888.19346863,
+        "effective_reference_S_per_row": 22381866.766030174
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 1638,
+        "Qreal": 176459244.27582082,
+        "Qpad": 0.0,
+        "real_rows": 1596,
+        "S_per_row": 107728.47635886497,
+        "effective_reference_S_per_row": 107728.476358865
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 1638,
+        "Qreal": 795401.1070558566,
+        "Qpad": 4516.538819405272,
+        "real_rows": 1596,
+        "S_per_row": 488.35021115705854,
+        "effective_reference_S_per_row": 486.71985530160464
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 1638,
+        "Qreal": 221338.7181368082,
+        "Qpad": 0.0,
+        "real_rows": 1596,
+        "S_per_row": 135.12742254994396,
+        "effective_reference_S_per_row": 135.127422549944
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 1638,
+        "Qreal": 112141.34797038353,
+        "Qpad": 18.89684055464084,
+        "real_rows": 1596,
+        "S_per_row": 68.4738979309757,
+        "effective_reference_S_per_row": 68.46721621454121
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 1638,
+        "Qreal": 1065.8263971500437,
+        "Qpad": 0.0,
+        "real_rows": 1596,
+        "S_per_row": 0.6506876661477679,
+        "effective_reference_S_per_row": 0.6506876661477679
+      }
+    ]
+  ],
+  "raw_receipt": [
+    {
+      "structure": "spiral",
+      "bytes": 32832648,
+      "sha256": "3ebf2f703c94dddcbf760332787b7b498389007bfab141c737f0a63c63b374a9"
+    }
+  ],
+  "elapsed_seconds": 143.3544635772705,
+  "peak_local_bytes": 202597274,
+  "peak_process_tree_rss_bytes": 5189812224,
   "scratch_deleted": true
 }

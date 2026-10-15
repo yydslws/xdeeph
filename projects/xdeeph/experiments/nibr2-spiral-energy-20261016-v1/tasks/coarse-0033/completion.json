@@ -1,5 +1,5 @@
 {
-  "status": "failed",
+  "status": "done",
   "task": {
     "model_index": 1,
     "stage": "coarse",
@@ -26,12 +26,144 @@
     "spin_repeat_a1_cells": null,
     "spin_repeat_a2_cells": null
   },
-  "job_id": "22695",
+  "job_id": "22811",
   "hostname": "qdd10nb24a03g1",
-  "error": "FileNotFoundError(2, 'No such file or directory')",
-  "traceback": "Traceback (most recent call last):\n  File \"/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/formal.py\", line 80, in task\n    m=w.MODELS[t['model_index']];model=w.model_copy(m);pref=load(C/('padding-reference-'+m['id']+'.json'))['reference'];a,q,period=make_spiral(base,t);tag=stage+'-'+str(index).zfill(4);d,graph,pred,runtime=w.infer(m,model,[a],tag,pref);g=w.blocks(graph,pred['spiral']);pts,sampling=folded_kpoints(t);baseline=energy_points(g,pts);conv=None\n                                                                                                                                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/workflow.py\", line 51, in infer\n    print('INFER',tag,flush=True);save(C/'progress.json',dict(job_id=os.environ['SLURM_JOB_ID'],current=tag,elapsed_seconds=time.time()-started));t=time.time()\n                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/control/storage-slim-20261011/v2/storage_slim.py\", line 15, in save\n    t=p.with_name(p.name+'.new');t.write_text(json.dumps(v,indent=2,ensure_ascii=False,allow_nan=False)+'\\n');t.replace(p)\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/uv-python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/pathlib.py\", line 1047, in write_text\n    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/uv-python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/progress.json.new'\n",
-  "elapsed_seconds": 0.42862915992736816,
-  "peak_local_bytes": 124292605,
-  "peak_process_tree_rss_bytes": 100601856,
+  "model": "NiBr2-B20-short",
+  "energy": {
+    "energy_meV_per_Ni": -908054.4472656766,
+    "seconds": 8.203632354736328,
+    "k_count": 144,
+    "occupied": 32,
+    "Ni": 1,
+    "gap_eV": 1.2936767401898503,
+    "hermitian_max_abs_eV": 1.5072887603364242e-14
+  },
+  "sampling": {
+    "primitive_grid": [
+      12,
+      12
+    ],
+    "folded_k_count": 144,
+    "multiplicity": 1
+  },
+  "k_convergence": {
+    "base": {
+      "energy_meV_per_Ni": -908054.4472656766,
+      "seconds": 8.203632354736328,
+      "k_count": 144,
+      "occupied": 32,
+      "Ni": 1,
+      "gap_eV": 1.2936767401898503,
+      "hermitian_max_abs_eV": 1.5072887603364242e-14
+    },
+    "fine": {
+      "energy_meV_per_Ni": -908054.4475331575,
+      "seconds": 32.91880130767822,
+      "k_count": 576,
+      "occupied": 32,
+      "Ni": 1,
+      "gap_eV": 1.2936767401898503,
+      "hermitian_max_abs_eV": 2.1972320632906738e-14
+    },
+    "base_sampling": {
+      "primitive_grid": [
+        12,
+        12
+      ],
+      "folded_k_count": 144,
+      "multiplicity": 1
+    },
+    "fine_sampling": {
+      "primitive_grid": [
+        24,
+        24
+      ],
+      "folded_k_count": 576,
+      "multiplicity": 1
+    },
+    "difference_meV_per_Ni": -0.0002674809657037258,
+    "threshold": 0.01,
+    "passed": true
+  },
+  "q_cartesian_per_A": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "period_lattice_constants": null,
+  "norms": [
+    [
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 117,
+        "Qreal": 2618836192.1723485,
+        "Qpad": 12.93315068895938,
+        "real_rows": 114,
+        "S_per_row": 22383215.428252134,
+        "effective_reference_S_per_row": 22383229.715868074
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 117,
+        "Qreal": 12676205.523786392,
+        "Qpad": 0.0,
+        "real_rows": 114,
+        "S_per_row": 108343.63695543926,
+        "effective_reference_S_per_row": 108343.63695543926
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 117,
+        "Qreal": 58267.87886376188,
+        "Qpad": 3.2433184003344313,
+        "real_rows": 114,
+        "S_per_row": 498.04377933471983,
+        "effective_reference_S_per_row": 499.14305251577423
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 117,
+        "Qreal": 15831.707991019273,
+        "Qpad": 0.0,
+        "real_rows": 114,
+        "S_per_row": 135.31374351298527,
+        "effective_reference_S_per_row": 135.31374351298524
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 117,
+        "Qreal": 8015.1068515784045,
+        "Qpad": 0.013886608129861745,
+        "real_rows": 114,
+        "S_per_row": 68.50530545458577,
+        "effective_reference_S_per_row": 68.51004158188806
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 117,
+        "Qreal": 78.74278586655396,
+        "Qpad": 0.0,
+        "real_rows": 114,
+        "S_per_row": 0.6730152638167005,
+        "effective_reference_S_per_row": 0.6730152638167005
+      }
+    ]
+  ],
+  "raw_receipt": [
+    {
+      "structure": "spiral",
+      "bytes": 2349000,
+      "sha256": "0ba4612c7d572e5bf73e58640c075aa1e0d24b0108a9b7f47650cb901c67e0a2"
+    }
+  ],
+  "elapsed_seconds": 170.8077735900879,
+  "peak_local_bytes": 147717057,
+  "peak_process_tree_rss_bytes": 4094373888,
   "scratch_deleted": true
 }

@@ -1,5 +1,5 @@
 {
-  "status": "failed",
+  "status": "done",
   "task": {
     "model_index": 0,
     "stage": "coarse",
@@ -26,12 +26,144 @@
     "spin_repeat_a1_cells": 3,
     "spin_repeat_a2_cells": 3
   },
-  "job_id": "22693",
-  "hostname": "qdd10nb24a03g1",
-  "error": "FileNotFoundError(2, 'No such file or directory')",
-  "traceback": "Traceback (most recent call last):\n  File \"/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/formal.py\", line 80, in task\n    m=w.MODELS[t['model_index']];model=w.model_copy(m);pref=load(C/('padding-reference-'+m['id']+'.json'))['reference'];a,q,period=make_spiral(base,t);tag=stage+'-'+str(index).zfill(4);d,graph,pred,runtime=w.infer(m,model,[a],tag,pref);g=w.blocks(graph,pred['spiral']);pts,sampling=folded_kpoints(t);baseline=energy_points(g,pts);conv=None\n                                                                                                                                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/workflow.py\", line 51, in infer\n    print('INFER',tag,flush=True);save(C/'progress.json',dict(job_id=os.environ['SLURM_JOB_ID'],current=tag,elapsed_seconds=time.time()-started));t=time.time()\n                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/control/storage-slim-20261011/v2/storage_slim.py\", line 15, in save\n    t=p.with_name(p.name+'.new');t.write_text(json.dumps(v,indent=2,ensure_ascii=False,allow_nan=False)+'\\n');t.replace(p)\n                                                                                                              ^^^^^^^^^^^^\n  File \"/share/uv-python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/pathlib.py\", line 1376, in replace\n    os.replace(self, target)\nFileNotFoundError: [Errno 2] No such file or directory: '/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/progress.json.new' -> '/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/progress.json'\n",
-  "elapsed_seconds": 0.4202914237976074,
-  "peak_local_bytes": 128818567,
-  "peak_process_tree_rss_bytes": 104820736,
+  "job_id": "22810",
+  "hostname": "qdd10nb24a10g1",
+  "model": "NiBr2-G160-short",
+  "energy": {
+    "energy_meV_per_Ni": -907959.426085655,
+    "seconds": 4.762557744979858,
+    "k_count": 48,
+    "occupied": 96,
+    "Ni": 3,
+    "gap_eV": 1.4639509569269693,
+    "hermitian_max_abs_eV": 3.972054645195637e-15
+  },
+  "sampling": {
+    "primitive_grid": [
+      12,
+      12
+    ],
+    "folded_k_count": 48,
+    "multiplicity": 3
+  },
+  "k_convergence": {
+    "base": {
+      "energy_meV_per_Ni": -907959.426085655,
+      "seconds": 4.762557744979858,
+      "k_count": 48,
+      "occupied": 96,
+      "Ni": 3,
+      "gap_eV": 1.4639509569269693,
+      "hermitian_max_abs_eV": 3.972054645195637e-15
+    },
+    "fine": {
+      "energy_meV_per_Ni": -907959.4262409965,
+      "seconds": 18.570928812026978,
+      "k_count": 192,
+      "occupied": 96,
+      "Ni": 3,
+      "gap_eV": 1.4639509569269693,
+      "hermitian_max_abs_eV": 3.972054645195637e-15
+    },
+    "base_sampling": {
+      "primitive_grid": [
+        12,
+        12
+      ],
+      "folded_k_count": 48,
+      "multiplicity": 3
+    },
+    "fine_sampling": {
+      "primitive_grid": [
+        24,
+        24
+      ],
+      "folded_k_count": 192,
+      "multiplicity": 3
+    },
+    "difference_meV_per_Ni": -0.0001553414622321725,
+    "threshold": 0.01,
+    "passed": true
+  },
+  "q_cartesian_per_A": [
+    1.1317056587668737,
+    1.550172889202006e-06,
+    -1.7206590953700792e-07
+  ],
+  "period_lattice_constants": 1.4999999999940408,
+  "norms": [
+    [
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 351,
+        "Qreal": 1690294177.6000977,
+        "Qpad": 522.435313771572,
+        "real_rows": 342,
+        "S_per_row": 4815654.416055303,
+        "effective_reference_S_per_row": 4815669.689134153
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 351,
+        "Qreal": 16951276.16263411,
+        "Qpad": 0.0,
+        "real_rows": 342,
+        "S_per_row": 48294.23408157866,
+        "effective_reference_S_per_row": 48294.23408157866
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 351,
+        "Qreal": 784000.2681203651,
+        "Qpad": 7.110020470770136,
+        "real_rows": 342,
+        "S_per_row": 2233.6392539624953,
+        "effective_reference_S_per_row": 2233.819691421193
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 351,
+        "Qreal": 36336.12972151031,
+        "Qpad": 0.0,
+        "real_rows": 342,
+        "S_per_row": 103.52173709831997,
+        "effective_reference_S_per_row": 103.52173709831997
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 351,
+        "Qreal": 21151.040193267996,
+        "Qpad": 0.1261575664464626,
+        "real_rows": 342,
+        "S_per_row": 60.25973319326052,
+        "effective_reference_S_per_row": 60.26171003594782
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 351,
+        "Qreal": 273.6872783324862,
+        "Qpad": 0.0,
+        "real_rows": 342,
+        "S_per_row": 0.7797358357050889,
+        "effective_reference_S_per_row": 0.7797358357050889
+      }
+    ]
+  ],
+  "raw_receipt": [
+    {
+      "structure": "spiral",
+      "bytes": 7038792,
+      "sha256": "a2ee24b36fcddca87a84c398450fd34ea1f0e5f603e4729de802b0e5b6148494"
+    }
+  ],
+  "elapsed_seconds": 153.11672711372375,
+  "peak_local_bytes": 156989131,
+  "peak_process_tree_rss_bytes": 4268326912,
   "scratch_deleted": true
 }

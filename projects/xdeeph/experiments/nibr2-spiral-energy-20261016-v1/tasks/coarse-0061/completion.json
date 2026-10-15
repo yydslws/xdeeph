@@ -1,5 +1,5 @@
 {
-  "status": "failed",
+  "status": "done",
   "task": {
     "model_index": 1,
     "stage": "coarse",
@@ -26,12 +26,106 @@
     "spin_repeat_a1_cells": 23,
     "spin_repeat_a2_cells": 23
   },
-  "job_id": "22723",
-  "hostname": "qdd10nb24a02g1",
-  "error": "OSError(9, 'Bad file descriptor')",
-  "traceback": "Traceback (most recent call last):\n  File \"/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/formal.py\", line 80, in task\n    m=w.MODELS[t['model_index']];model=w.model_copy(m);pref=load(C/('padding-reference-'+m['id']+'.json'))['reference'];a,q,period=make_spiral(base,t);tag=stage+'-'+str(index).zfill(4);d,graph,pred,runtime=w.infer(m,model,[a],tag,pref);g=w.blocks(graph,pred['spiral']);pts,sampling=folded_kpoints(t);baseline=energy_points(g,pts);conv=None\n                                                                                                                                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/experiments/nibr2-spiral-energy-20261016-v1/control/workflow.py\", line 51, in infer\n    print('INFER',tag,flush=True);save(C/'progress.json',dict(job_id=os.environ['SLURM_JOB_ID'],current=tag,elapsed_seconds=time.time()-started));t=time.time()\n                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/control/storage-slim-20261011/v2/storage_slim.py\", line 15, in save\n    t=p.with_name(p.name+'.new');t.write_text(json.dumps(v,indent=2,ensure_ascii=False,allow_nan=False)+'\\n');t.replace(p)\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/uv-python/cpython-3.12.12-linux-x86_64-gnu/lib/python3.12/pathlib.py\", line 1047, in write_text\n    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nOSError: [Errno 9] Bad file descriptor\n",
-  "elapsed_seconds": 0.5845835208892822,
-  "peak_local_bytes": 165408757,
-  "peak_process_tree_rss_bytes": 152772608,
+  "job_id": "22825",
+  "hostname": "qdd10nb24a10g1",
+  "model": "NiBr2-B20-short",
+  "energy": {
+    "energy_meV_per_Ni": -907954.1453691418,
+    "seconds": 126.16009163856506,
+    "k_count": 23,
+    "occupied": 736,
+    "Ni": 23,
+    "gap_eV": 1.4306945264523518,
+    "hermitian_max_abs_eV": 1.7763568394002505e-15
+  },
+  "sampling": {
+    "primitive_grid": [
+      23,
+      23
+    ],
+    "folded_k_count": 23,
+    "multiplicity": 23
+  },
+  "k_convergence": null,
+  "q_cartesian_per_A": [
+    0.8856826894697273,
+    1.2131787828727624e-06,
+    -1.3466027702896216e-07
+  ],
+  "period_lattice_constants": 1.9166666666590517,
+  "norms": [
+    [
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 2691,
+        "Qreal": 60229562941.17104,
+        "Qpad": 264350.02653090074,
+        "real_rows": 2622,
+        "S_per_row": 22381949.94098758,
+        "effective_reference_S_per_row": 22381866.104276486
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 2691,
+        "Qreal": 289797004.9713545,
+        "Qpad": 0.0,
+        "real_rows": 2622,
+        "S_per_row": 107691.19471250632,
+        "effective_reference_S_per_row": 107691.19471250632
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 2691,
+        "Qreal": 1303286.283963184,
+        "Qpad": 20285.222322854333,
+        "real_rows": 2622,
+        "S_per_row": 491.8511729045108,
+        "effective_reference_S_per_row": 485.4399942090707
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 2691,
+        "Qreal": 365753.90487113537,
+        "Qpad": 0.0,
+        "real_rows": 2622,
+        "S_per_row": 135.91746743631936,
+        "effective_reference_S_per_row": 135.91746743631936
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+        "sector": "E",
+        "rows": 2691,
+        "Qreal": 184007.65776301158,
+        "Qpad": 82.49300387187076,
+        "real_rows": 2622,
+        "S_per_row": 68.40956921846282,
+        "effective_reference_S_per_row": 68.3837688864991
+      },
+      {
+        "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+        "sector": "O",
+        "rows": 2691,
+        "Qreal": 1747.4240899210886,
+        "Qpad": 0.0,
+        "real_rows": 2622,
+        "S_per_row": 0.649358636165399,
+        "effective_reference_S_per_row": 0.649358636165399
+      }
+    ]
+  ],
+  "raw_receipt": [
+    {
+      "structure": "spiral",
+      "bytes": 53936712,
+      "sha256": "be2e26345797d12b581fd5163593217a4e13e88c95c845a23ddf1bec33be00dc"
+    }
+  ],
+  "elapsed_seconds": 264.724112033844,
+  "peak_local_bytes": 240578129,
+  "peak_process_tree_rss_bytes": 5944000512,
   "scratch_deleted": true
 }
