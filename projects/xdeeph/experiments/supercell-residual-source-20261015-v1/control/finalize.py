@@ -54,6 +54,10 @@ for r in old:
 report+='\n16项3×3基准还与上个实验只读CSV交叉核对，hopping MAE均复现，详情见control/formal-vs-old-statistics.json。\n'
 
 maxrel=max(float(r['relative_difference']) for r in old);maxc1=max(float(r['c1_formal_relative_difference']) for r in old if r['c1_formal_relative_difference'])
+summary=f"\n四模型×四结构全部完成：16个c=1对照最大相对差{maxc1:.3g}；32个超胞对照最大相对差{maxrel:.3g}，目标≤1e-10。\n\n|模型|6×3最大相对差|6×6最大相对差|3×3 hopping平均μeV|6×3 hopping平均μeV|6×6 hopping平均μeV|\n|---|---:|---:|---:|---:|---:|\n"
+for mid in dict.fromkeys(r['model'] for r in old):
+ a=[r for r in old if r['model']==mid];m6=max(float(r['relative_difference']) for r in a if r['cell']=='6x3');m66=max(float(r['relative_difference']) for r in a if r['cell']=='6x6');means=[sum(float(r['hopping_MAE_u_eV']) for r in a if r['cell']==cell)/4 for cell in ['3x3','6x3','6x6']];summary+=f"|{mid}|{m6:.6g}|{m66:.6g}|{means[0]:.9g}|{means[1]:.9g}|{means[2]:.9g}|\n"
+report=report.replace('## 补充校正结果',summary+'\n## 补充校正结果',1)
 report+=f"\n最终验证：48/48行完整，16个c=1正式对照；超胞相对差最大{maxrel:.9g}，c=1最大{maxc1:.9g}。\n"
 completion=json.loads((E/'completion.json').read_text());assert completion['status']=='complete' and completion['sha256_unchanged']
 before=json.loads((C/'sha256-before.json').read_text());after=json.loads((C/'sha256-after.json').read_text());assert before==after
