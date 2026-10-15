@@ -1,4 +1,4 @@
-"""Statistics-only completion audit; never reads/writes raw arrays or old experiments."""
+"""Statistics-only completion audit; never reads/writes raw arrays; prior statistics are read-only."""
 import json,csv,hashlib,subprocess
 from pathlib import Path
 E=Path(__file__).resolve().parent.parent;C=E/'control'
@@ -44,6 +44,15 @@ pad=json.loads((E/'padding-rows.json').read_text());pad['_explanation']={
 old=[]
 with (E/'fix-check.csv').open() as f:old=list(csv.DictReader(f))
 assert sum(r['c1_passed']=='True' for r in old)==16
+
+prior=list(csv.DictReader((E.parent/'supercell-size-test-20261015-v1/A-B-supercell.csv').open()));baseline_audit=[]
+for r in old:
+ if r['cell']!='3x3':continue
+ a=next(x for x in prior if x['model']==r['model'] and x['structure_id']==r['structure_id'] and x['supercell']=='3x3' and x['corrected']=='False');delta=float(r['hopping_MAE_u_eV'])-float(a['hopping_MAE_u_eV']);assert abs(delta)<1e-7
+ baseline_audit.append(dict(model=r['model'],structure_id=r['structure_id'],old_hopping=float(a['hopping_MAE_u_eV']),new_hopping=float(r['hopping_MAE_u_eV']),absolute_difference=delta))
+(C/'formal-vs-old-statistics.json').write_text(json.dumps(baseline_audit,indent=2)+'\n')
+report+='\n16项3×3基准还与上个实验只读CSV交叉核对，hopping MAE均复现，详情见control/formal-vs-old-statistics.json。\n'
+
 maxrel=max(float(r['relative_difference']) for r in old);maxc1=max(float(r['c1_formal_relative_difference']) for r in old if r['c1_formal_relative_difference'])
 report+=f"\n最终验证：48/48行完整，16个c=1正式对照；超胞相对差最大{maxrel:.9g}，c=1最大{maxc1:.9g}。\n"
 completion=json.loads((E/'completion.json').read_text());assert completion['status']=='complete' and completion['sha256_unchanged']
