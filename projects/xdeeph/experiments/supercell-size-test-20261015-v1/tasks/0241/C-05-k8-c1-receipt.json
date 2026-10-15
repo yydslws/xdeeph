@@ -1,0 +1,268 @@
+{
+  "tag": "C-05-k8-c1",
+  "job_id": "22470",
+  "runtime": {
+    "jax_enable_x64": true,
+    "devices": [
+      "cpu:0"
+    ],
+    "elapsed_seconds": 131.02773547172546,
+    "inject": true,
+    "corrected": true,
+    "preserves_original_predict": true
+  },
+  "config": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/storage-slim-22470-hjb2pm4y/C-05-k8-c1/inputs",
+      "outputs_dir": "/tmp/storage-slim-22470-hjb2pm4y/C-05-k8-c1/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "C-05-k8-c1",
+        "graph_type": "HSwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 8,
+        "multi_way_jit_num": 1,
+        "edge_budget": 65536,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/storage-slim-22470-hjb2pm4y/runtime-model",
+      "load_model_type": "best",
+      "load_model_epoch": 661,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "elapsed_seconds": 136.42696046829224,
+  "output_structure_ids": [
+    "256",
+    "265",
+    "26",
+    "250",
+    "254",
+    "269",
+    "258",
+    "276"
+  ],
+  "raw": [
+    {
+      "structure_id": "256",
+      "bytes": 21108168,
+      "sha256": "707726cfae4061905ad0fab8f48e9531d6e139c485431e654200c69e83002e59"
+    },
+    {
+      "structure_id": "265",
+      "bytes": 21108168,
+      "sha256": "1b3a123e44a9bd76ca022b4dea4cb8d3ecb9e41505fee9bd95eaa774e89cbdfb"
+    },
+    {
+      "structure_id": "26",
+      "bytes": 21108168,
+      "sha256": "d254bc72d86274ddfd7aba16b676c78ae3be1f57896f54242b68f449b7831be5"
+    },
+    {
+      "structure_id": "250",
+      "bytes": 21108168,
+      "sha256": "3c2f68c1cc55e11ac12fe3e0088f688fd356e2bc9e788e0f58296e25e7f60ffc"
+    },
+    {
+      "structure_id": "254",
+      "bytes": 21108168,
+      "sha256": "24675758ada7dc7e5b6aa767049c983268c460da79a618e78a953686065cfd13"
+    },
+    {
+      "structure_id": "269",
+      "bytes": 21108168,
+      "sha256": "4b0445f9c8e21f50686e9fe7949287dad360d0f9ec3f6887b9251cee256eb403"
+    },
+    {
+      "structure_id": "258",
+      "bytes": 21108168,
+      "sha256": "22f9e7dba8a660ec2813f3fa9cb1bae9f07138f7e2272679f8285f514ef34a33"
+    },
+    {
+      "structure_id": "276",
+      "bytes": 21108168,
+      "sha256": "70e954847e35148a69ef4906ced49cbc8d35e4284003912ae52e7f41f4e88aa8"
+    }
+  ],
+  "norm_calls": [
+    {
+      "batch_number": 0,
+      "actual_structures": [
+        {
+          "structure_id": "269",
+          "start": 0,
+          "nodes": 27
+        },
+        {
+          "structure_id": "26",
+          "start": 27,
+          "nodes": 27
+        },
+        {
+          "structure_id": "276",
+          "start": 54,
+          "nodes": 27
+        },
+        {
+          "structure_id": "258",
+          "start": 81,
+          "nodes": 27
+        },
+        {
+          "structure_id": "254",
+          "start": 108,
+          "nodes": 27
+        },
+        {
+          "structure_id": "256",
+          "start": 135,
+          "nodes": 27
+        },
+        {
+          "structure_id": "250",
+          "start": 162,
+          "nodes": 27
+        },
+        {
+          "structure_id": "265",
+          "start": 189,
+          "nodes": 27
+        }
+      ],
+      "batch_shapes": {
+        "x": [
+          218
+        ],
+        "batch": [
+          218
+        ],
+        "edge_index": [
+          2,
+          8642
+        ],
+        "edge_attr": [
+          8642,
+          4
+        ],
+        "label": [
+          8642,
+          1444
+        ],
+        "mask": [
+          8642,
+          1444
+        ],
+        "edge_key": [
+          8642,
+          5
+        ],
+        "overlap": [
+          8642,
+          361
+        ],
+        "magmom": [
+          218,
+          4
+        ],
+        "global_batch": [
+          218
+        ],
+        "edge_batch": [
+          8642
+        ],
+        "global_edges_batch": [
+          8642
+        ],
+        "edge_sort_index": [
+          8642
+        ],
+        "edge_sort_recover_index": [
+          8642
+        ]
+      },
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "rows": 8424,
+          "reference_rows": 1053,
+          "c": 8.0,
+          "input_shape": [
+            8424,
+            1380
+          ],
+          "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO",
+          "S_per_row": {
+            "E": 95658858131.06744,
+            "O": 72777290.45603178
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "rows": 8424,
+          "reference_rows": 1053,
+          "c": 8.0,
+          "input_shape": [
+            8424,
+            1380
+          ],
+          "irreps": "96x0eE+96x0eO+72x1eE+24x2eE+12x3eE+12x4eE+6x5eE+72x1eO+24x2eO+12x3eO+12x4eO+6x5eO",
+          "S_per_row": {
+            "E": 5025.0745731317475,
+            "O": 111474.30766007633
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "rows": 8424,
+          "reference_rows": 1053,
+          "c": 8.0,
+          "input_shape": [
+            8424,
+            2888
+          ],
+          "irreps": "45x0eE+45x0eO+101x1eE+96x2eE+56x3eE+20x4eE+4x5eE+101x1eO+96x2eO+56x3eO+20x4eO+4x5eO",
+          "S_per_row": {
+            "E": 1986.897445942101,
+            "O": 162.64911387219777
+          }
+        }
+      ]
+    }
+  ],
+  "batch_actual_sizes": [
+    8
+  ]
+}
