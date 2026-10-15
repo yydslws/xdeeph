@@ -23,6 +23,13 @@ for name in models:
   row['relative_to_a_mean']=float(np.mean([float(r['relative_to_a']) for r in ar]));summary.append(row);byalg[alg]=row
  if len(byalg)==5:
   a=byalg['a']['all_structure_mean_u_eV'];a2=byalg['a2']['all_structure_mean_u_eV'];natural.append(dict(model=name,grouping_MAE_change_u_eV=abs(a2-a),grouping_relative_prediction_mean=byalg['a2']['relative_to_a_mean'],corrections={alg:dict(relative_MAE_change=abs(byalg[alg]['all_structure_mean_u_eV']/a-1),fixed_can_use_alone=abs(byalg[alg]['all_structure_mean_u_eV']/a-1)<.05,within_grouping_MAE_fluctuation=abs(byalg[alg]['all_structure_mean_u_eV']-a)<=abs(a2-a),within_grouping_prediction_fluctuation=byalg[alg]['relative_to_a_mean']<=byalg['a2']['relative_to_a_mean']) for alg in ['c1','c2']}))
+for judgement in natural:
+ rr=[r for r in rows if r['model']==judgement['model']];lookup={(r['algorithm'],r['structure_id']):r for r in rr};sids=[r['structure_id'] for r in rr if r['algorithm']=='a']
+ paired={alg:float(np.mean([abs(float(lookup[alg,s]['all_MAE_u_eV'])-float(lookup['a',s]['all_MAE_u_eV'])) for s in sids])) for alg in ['a2','c1','c2']}
+ judgement['mean_per_structure_absolute_MAE_change_u_eV']=paired
+ for alg in ['c1','c2']:judgement['corrections'][alg]['within_grouping_per_structure_MAE_fluctuation']=paired[alg]<=paired['a2']
+ judgement['closer_to_a_by_mean_MAE']=min(['c1','c2'],key=lambda a:judgement['corrections'][a]['relative_MAE_change'])
+ judgement['closer_to_a_by_prediction_Frobenius']=min(['c1','c2'],key=lambda a:next(s['relative_to_a_mean'] for s in summary if s['model']==judgement['model'] and s['algorithm']==a))
 verification=verify();assert verification['passed'];save(E/'checks.json',checks);save(E/'calibration.json',calibration);save(E/'batches.json',batches);csvout(E/'per-structure.csv',rows) if rows else None;csvout(E/'summary.csv',summary) if summary else None;save(E/'judgement.json',natural)
 previous=(E/'report.md').read_text();rules=previous[previous.index('本实验仅'):]
 canuse=passed and all(any(c['fixed_can_use_alone'] for c in r['corrections'].values()) for r in natural) and len(natural)==3

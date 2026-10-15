@@ -149,7 +149,10 @@ def submit_formal():
   resource=resources[m['name']];script=C/(m['name']+'.sbatch');script.write_text('#!/bin/bash\nset -euo pipefail\nexport CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1\nexport OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"\ncd '+str(R)+'\nexec '+PY+' -B '+str(C/'workflow.py')+' formal '+str(i)+'\n')
   args=['sbatch','--parsable','--partition=gpu','--exclude=qdd10nb24a01g1','--cpus-per-task=12',f"--mem={resource['memory_MiB']}M",f"--time={math.ceil(resource['time_seconds']/60)}",'--job-name=bs4-fix-'+m['name'],f"--output={C}/formal-{m['name']}-%j.out",f"--error={C}/formal-{m['name']}-%j.err",str(script)]
   job=subprocess.check_output(args,text=True).strip().split(';')[0];ids.append(dict(model=m['name'],job_id=job));save(C/'formal-submission.json',ids)
- print('FORMAL_SUBMITTED',ids,flush=True)
+ script=C/'aggregate.sbatch';script.write_text('#!/bin/bash\nset -euo pipefail\nexport CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1\ncd '+str(R)+'\nexec '+PY+' -B '+str(C/'aggregate.py')+'\n')
+ agg=subprocess.check_output(['sbatch','--parsable','--partition=gpu','--exclude=qdd10nb24a01g1','--cpus-per-task=1','--mem=2G','--time=00:30:00','--dependency=afterany:'+':'.join(x['job_id'] for x in ids),'--job-name=bs4-fix-aggregate',f'--output={C}/aggregate-%j.out',f'--error={C}/aggregate-%j.err',str(script)],text=True).strip().split(';')[0]
+ save(C/'aggregate-submission.json',dict(job_id=agg,depends_on=ids));save(E/'completion.json',dict(status='formal_submitted',pilot=load(E/'pilot/completion.json'),formal=ids,aggregation_job_id=agg))
+ print('FORMAL_SUBMITTED',ids,'AGGREGATE',agg,flush=True)
 
 if __name__=='__main__':
  assert os.environ.get('SLURM_JOB_ID'),'Numerical work requires CPU Slurm'
