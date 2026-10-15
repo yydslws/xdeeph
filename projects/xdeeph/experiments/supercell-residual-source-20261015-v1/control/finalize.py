@@ -1,0 +1,55 @@
+"""Statistics-only completion audit; never reads/writes raw arrays or old experiments."""
+import json,csv,hashlib,subprocess
+from pathlib import Path
+E=Path(__file__).resolve().parent.parent;C=E/'control'
+rows=list(csv.DictReader((E/'layer-diff.csv').open()))
+# Replace any shortened representation with the full public attributes recorded on preview modules.
+for mid in ['NiBr2-G160-long','NiBr2-G160-short']:
+ files=list(C.glob('fix-'+mid+'-*-model-inventory.json'))
+ if not files:continue
+ inventory=json.loads(files[0].read_text());lookup={(r['path'],r['class_name']):r for r in inventory}
+ for row in rows:
+  if row['model']==mid and (row['path'],row['class_name']) in lookup:row['attributes']=json.dumps(lookup[(row['path'],row['class_name'])]['attributes'],ensure_ascii=False)
+with (E/'layer-diff.csv').open('w',newline='') as f:
+ w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+checks=list(csv.DictReader((E/'fix-check.csv').open()));assert len(checks)==48
+report=(E/'report.md').read_text();report+='\n## 严格逐层阈值与填充起点补充\n\n'
+report+='每模型584次调用，共1168行；主相对差列是各输出叶的最大相对Frobenius差，combined_relative_difference是所有物理输出叶合并的相对Frobenius差。整数输出只记录形状、不参与浮点误差。填充输出的行数、范数和平均特征相对差记录于padding_details。\n\n'
+report+='|模型|统计|首个输出越阈调用|模块|相对差|\n|---|---|---:|---|---:|\n'
+for mid in ['NiBr2-G160-long','NiBr2-G160-short']:
+ rr=sorted([r for r in rows if r['model']==mid],key=lambda r:int(r['return_order']))
+ for key,label in [('relative_difference','逐叶最大'),('combined_relative_difference','合并全部输出')]:
+  row=next(r for r in rr if r[key] and float(r[key])>1e-12);report+=f"|{mid}|{label}|{row['order']}|{row['path']}|{float(row[key]):.8g}|\n"
+ report+='\n'
+report+='填充节点的第一处明显差异更早：SO3NodeEmbedding，调用5。调用6返回逐边特征，调用5按边起点scatter-sum后乘0.02返回逐节点特征；在两个模型与两个胞、6个SO3输出叶上，最佳系数均为0.02，最大拟合相对残差见control/embedding-sum-formula.json（<4e-16），按边终点聚合的候选明显不符。虚拟起点只有一个，但相连填充边数随胞翻倍，因而其聚合特征翻倍。这是按节点的局部求和，不是另一处全batch归一化；随后填充信息通过已有TRLayerNorm的全batch分母污染真实边。物理输出早期1e-12量级差异按实测保留，不把这些差异断言为另一种大小公式。\n\n'
+form=json.loads((C/'norm-formula.json').read_text());report+=f"TRLayerNorm原始全batch平方和公式的24项扇区检查最大相对残差为{max(r['formula_relative'] for r in form):.8g}。\n"
+# Padding manifest is explanatory, not a dump of full arrays.
+pad=json.loads((E/'padding-rows.json').read_text());pad['_explanation']={
+ 'node_padding':{'count':2,'species_id':250,'magmom':[0,0,0,0],'global_batch':-1,'role':'dummy source and target for alignment/padding edges; physical graph has no atoms of species 250'},
+ 'edge_layout':{'3x3':{'real_nodes':27,'batch_nodes':29,'physical_edges_with_onsite':1053,'batch_edges':1082,'real_non_onsite':1026,'padding_in_TRLayerNorm':27,'tail_self_loops':29},'6x3':{'real_nodes':54,'batch_nodes':56,'physical_edges_with_onsite':2106,'batch_edges':2162,'real_non_onsite':2052,'padding_in_TRLayerNorm':54,'tail_self_loops':56},'6x6':{'real_nodes':108,'batch_nodes':110,'physical_edges_with_onsite':4212,'batch_edges':4322,'real_non_onsite':4104,'padding_in_TRLayerNorm':108,'tail_self_loops':110}},
+ 'edge_sort_index':'sorted position -> original/extended input position; edge_index and edge_key already sorted, global_edges_batch indexed by edge_sort_index to obtain sorted structure labels',
+ 'padding_edges':'remaining non-onsite rows connect dummy source (Nreal) to dummy target (Nreal+1), identical zero-distance features. Tail contains one self-loop per physical/dummy node; physical onsite edges are graph data, dummy self-loops are padding.',
+ 'participation':'dummy-node local scatter-sum has no direct physical connection; TRLayerNorm includes nonzero E padding features in its sum over all rows, allowing indirect global influence. O padding sum was zero in all captured cases.',
+ 'c_real':'count only sorted non-onsite rows with global_edges_batch>=0, divided by reference real non-onsite count 1026',
+ '6x6_evidence':'user-provided dimensions and this task validation input geometry/record shapes; per-inference receipts and module captures for fix runs confirm node/edge counts',
+}
+(E/'padding-rows.json').write_text(json.dumps(pad,indent=2,ensure_ascii=False)+'\n')
+# Validate the fixed calibration actually used separate formal-model predictions.
+old=[]
+with (E/'fix-check.csv').open() as f:old=list(csv.DictReader(f))
+assert sum(r['c1_passed']=='True' for r in old)==16
+maxrel=max(float(r['relative_difference']) for r in old);maxc1=max(float(r['c1_formal_relative_difference']) for r in old if r['c1_formal_relative_difference'])
+report+=f"\n最终验证：48/48行完整，16个c=1正式对照；超胞相对差最大{maxrel:.9g}，c=1最大{maxc1:.9g}。\n"
+completion=json.loads((E/'completion.json').read_text());assert completion['status']=='complete' and completion['sha256_unchanged']
+before=json.loads((C/'sha256-before.json').read_text());after=json.loads((C/'sha256-after.json').read_text());assert before==after
+completion['sha256_result']={'unchanged':True,'files':len(before),'before_manifest_sha256':hashlib.sha256((C/'sha256-before.json').read_bytes()).hexdigest(),'after_manifest_sha256':hashlib.sha256((C/'sha256-after.json').read_bytes()).hexdigest()}
+completion['coverage']={'layer_calls':len(rows),'fix_checks':len(checks),'c1_checks':16,'max_supercell_relative_difference':maxrel,'max_c1_relative_difference':maxc1,'all_size_passed':maxrel<=1e-10,'C16_rows':len(list(csv.DictReader((E/'C16-check.csv').open()))) if (E/'C16-check.csv').exists() else 0}
+completion['scratch_deleted']=True
+completion['scheduler_log_exception']=['/share/lws/slurm/supercell-residual-source-22617.out','/share/lws/slurm/supercell-residual-source-22617.err']
+completion['resources']={'cpus':8,'memory':'32G','time_limit':'04:00:00','excluded_node':'qdd10nb24a01g1','gpu_allocated':False}
+completion['slurm_accounting']=subprocess.check_output(['sacct','-j','22617','--format=JobID,State,Elapsed,MaxRSS,AllocTRES','-P'],text=True)
+report+=f"\n结束保护校验：{len(before)}个文件SHA256全部一致。作业耗时{completion['elapsed_seconds']/60:.2f}分钟；记录的节点本地峰值{completion['peak_local_bytes']/2**30:.3f}GiB。\n"
+(E/'report.md').write_text(report)
+completion['peak_share_bytes']=sum(p.stat().st_size for p in E.rglob('*') if p.is_file());completion['report_sha256']=hashlib.sha256((E/'report.md').read_bytes()).hexdigest()
+(E/'completion.json').write_text(json.dumps(completion,indent=2,ensure_ascii=False)+'\n')
+print(json.dumps(completion['coverage'],indent=2))
