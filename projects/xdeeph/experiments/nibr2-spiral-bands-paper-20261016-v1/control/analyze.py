@@ -54,17 +54,17 @@ def main():
   for ax in [up,down]:
    for x in range(5):ax.axvline(x,color='.75',lw=.8)
    e=dft['energy']-dft['midgap'];lo,hi=(.6,1.) if ax is up else (-1.,-.6);mask=(e>=lo)&(e<=hi);ii,jj=np.where(mask);ax.scatter(dft['coordinate'][ii],e[ii,jj],s=7,facecolors='none',edgecolors='black',lw=.45,label='论文 DFT',zorder=5,rasterized=True);ax.set_ylim(lo,hi);ax.set_xlim(0,4);ax.set_yticks(np.linspace(lo,hi,3));ax.grid(axis='y',alpha=.15)
-  up.spines['bottom'].set_visible(False);down.spines['top'].set_visible(False);up.tick_params(axis='x',bottom=False,labelbottom=False);down.set_xticks(range(5),['Γ','X','S','Y','Γ']);down.set_xlabel('高对称点路径（各段按端点对齐）');fig.supylabel('能量（eV；各自带隙中点为零）',x=.025);up.legend(fontsize=13,loc='upper center',ncol=min(3,len(mids)+1));up.set_title('单层 NiBr₂：19×1 面内螺旋磁结构',pad=18)
+  up.spines['bottom'].set_visible(False);down.spines['top'].set_visible(False);up.tick_params(axis='x',bottom=False,labelbottom=False);down.set_xticks(range(5),['Γ','X','S','Y','Γ']);down.set_xlabel('高对称点路径（各段按端点对齐）');fig.supylabel('能量（eV；各自带隙中点为零）',x=.025);up.legend(fontsize=13,loc='lower center',bbox_to_anchor=(.5,1.01),ncol=min(3,len(mids)+1));up.set_title('单层 NiBr$_2$：19×1 面内螺旋磁结构',pad=75)
   diag=.012
   for ax,y in [(up,0),(down,1)]:
    for x in [0,1]:ax.plot((x-diag,x+diag),(y-diag,y+diag),transform=ax.transAxes,color='k',clip_on=False,lw=1.3)
-  fig.subplots_adjust(left=.13,right=.98,bottom=.12,top=.91)
+  fig.subplots_adjust(left=.13,right=.98,bottom=.12,top=.81)
   for ext in ['png','pdf']:fig.savefig(figdir/(name+'.'+ext),dpi=220)
   plt.close(fig)
  for mid in datasets:plot([mid],mid)
  plot(list(datasets),'four-models')
- preserved=protect();assert preserved['unchanged'];receipts=[load(C/'pilot-metrics.json')]+[load(C/('task-'+str(i)+'-metrics.json')) for i in [0,1,3]];receipt=dict(status='complete',job_ids=[r['job_id'] for r in receipts]+[os.environ.get('SLURM_JOB_ID')],tasks=receipts,elapsed_task_seconds=sum(r['elapsed_seconds'] for r in receipts),peak_local_bytes=max(r['peak_local_bytes'] for r in receipts),peak_process_tree_rss_bytes=max(r['peak_process_tree_rss_bytes'] for r in receipts),sha256=preserved,paper_source=load(C/'download.json'),cpu_only=True,training=False,share_retained_bytes=w.tree_bytes(E),audit_structures=1,outputs_sha256={str(p.relative_to(E)):sha(p) for p in [E/'bands.csv',E/'summary.csv',E/'paper-comparison.csv',*figdir.glob('*')]});save(E/'completion.json',receipt)
- report=['# 结论','',f'已取得论文 Extended Data Fig. 1b 的 DFT 与 xDeepH 数字，并完成四个模型的 CPU fp64 复现。论文 DFT 带隙为 {load(C/"paper-inventory.json")[0]["gap_eV"]:.6f} eV。下面优先列出相对论文 DFT 的误差。','', '平均绝对误差（MAE）是所有配对能量差绝对值的算术平均；最大误差是这些绝对差的最大值，均乘1000换算为meV。各k点按价带从最高到最低、导带从最低到最高配对，等价于按1216/1217附近的排序带号配对；以DFT点为公共采样网格，分段线性插值，掩码采用对照DFT中位于论文两段显示窗口的点。','', '|模型|零点约定|MAE (meV)|最大误差 (meV)|样本数|','|---|---|---:|---:|---:|']
+ preserved=protect();assert preserved['unchanged'];receipts=[load(C/'pilot-metrics.json')]+[load(C/('task-'+str(i)+'-metrics.json')) for i in [0,1,3]];receipt=dict(status='complete',initial_stopped_job_id='22895',aggregation_job_id=os.environ.get('SLURM_JOB_ID'),production_job_ids=['22902','22910','22911','22912'],initial_aggregation_job_id='22913',job_ids=[r['job_id'] for r in receipts]+[os.environ.get('SLURM_JOB_ID')],tasks=receipts,elapsed_task_seconds=sum(r['elapsed_seconds'] for r in receipts),peak_local_bytes=max(r['peak_local_bytes'] for r in receipts),peak_process_tree_rss_bytes=max(r['peak_process_tree_rss_bytes'] for r in receipts),sha256=preserved,paper_source=load(C/'download.json'),cpu_only=True,training=False,share_retained_bytes=w.tree_bytes(E),audit_structures=1,outputs_sha256={str(p.relative_to(E)):sha(p) for p in [E/'bands.csv',E/'summary.csv',E/'paper-comparison.csv',*figdir.glob('*')]});save(E/'completion.json',receipt)
+ report=['# 结论','',f'已取得论文 Extended Data Fig. 1b 的 DFT 与 xDeepH 数字，并完成四个模型的 CPU fp64 复现。论文 DFT 带隙为 {load(C/"paper-inventory.json")[0]["gap_eV"]:.6f} eV。B20-short最接近论文DFT：中点对齐MAE=1.781881meV、最大误差12.419361meV。四模型带隙为1.270528–1.294307eV，short两模型在本结构上比long更接近论文DFT。下面优先列出相对论文 DFT 的误差。','', '平均绝对误差（MAE）是所有配对能量差绝对值的算术平均；最大误差是这些绝对差的最大值，均乘1000换算为meV。各k点按价带从最高到最低、导带从最低到最高配对，等价于按1216/1217附近的排序带号配对；以DFT点为公共采样网格，分段线性插值，掩码采用对照DFT中位于论文两段显示窗口的点。','', '|模型|零点约定|MAE (meV)|最大误差 (meV)|样本数|','|---|---|---:|---:|---:|']
  for r in comparisons:report.append(f'|{r["model"]}|{r["alignment"]}|{r["MAE_meV"]:.4f}|{r["max_error_meV"]:.4f}|{r["samples"]}|')
  report+=['','带隙为整条路径最低导带（第1217带）的最小值减去最高价带（第1216带）的最大值；带隙中点是上述两值的平均。本任务未做DFT，也未获得论文DFT的原始输入，比较反映现有模型与现有原始3×3几何的复现能力。','', '|模型|带隙 (eV)|价带顶k编号（0起）|导带底k编号（0起）|','|---|---:|---:|---:|']
  for s in summary:report.append(f'|{s["model"]}|{s["gap_eV"]:.6f}|{s["vbm_k_index"]}|{s["cbm_k_index"]}|')
@@ -74,4 +74,5 @@ def main():
  report+=['','## 四模型FM开跑前实测检查','','|模型|相对差|阈值|测量作业|','|---|---:|---:|---|']
  for check in load(E/'checks.json'):report.append(f"|{check['model']}|{check['relative_Frobenius']:.12e}|1e-8|{check['measurement_job_id']}|")
  (E/'report.md').write_text('\n'.join(report)+'\n')
+ receipt['outputs_sha256']['report.md']=sha(E/'report.md');receipt['outputs_sha256']['checks.json']=sha(E/'checks.json');save(E/'completion.json',receipt)
  print(json.dumps(receipt,ensure_ascii=False),flush=True)
