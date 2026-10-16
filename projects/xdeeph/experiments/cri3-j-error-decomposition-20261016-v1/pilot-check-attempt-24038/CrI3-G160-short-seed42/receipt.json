@@ -1,0 +1,14 @@
+{
+  "source": "CrI3-G160-short-seed42",
+  "mode": "check",
+  "pilot": true,
+  "passed": false,
+  "job_id": "24038",
+  "node": "qdd10nb24a04g1",
+  "error": "NameError(\"name 'result' is not defined\")",
+  "traceback": "Traceback (most recent call last):\n  File \"/share/lws/projects/xdeeph/experiments/cri3-j-error-decomposition-20261016-v1/control/workflow.py\", line 104, in task\n    records,paths,runtimecheck,d=infer(source,items,scratch,dest);result['inference']=runtimecheck;shutil.copy2(d/'config.toml',dest/'config.toml')\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/share/lws/projects/xdeeph/experiments/cri3-j-error-decomposition-20261016-v1/control/workflow.py\", line 97, in infer\n    runtimecheck=json.loads((d/'runtime.json').read_text());assert runtimecheck['success'] and runtimecheck['x64'] and all('cpu' in s.lower() for s in runtimecheck['devices']);result['inference']=runtimecheck;shutil.copy2(d/'actual-batches.json',dest/'actual-batches.json');paths={p.parent.name:p for p in (d/'outputs').rglob('hamiltonian_pred.h5')};assert set(paths)==set(ids)\n                                                                                                                                                                                ^^^^^^\nNameError: name 'result' is not defined\n",
+  "elapsed_seconds": 189.9280469417572,
+  "peak_RSS_bytes": 5812109312,
+  "peak_scratch_bytes": 487141259,
+  "scratch_removed": true
+}

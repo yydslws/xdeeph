@@ -1,0 +1,14 @@
+with zipfile.ZipFile(geom.GRAPH) as z:records=[record(z,a['index']) for a in items]
+paths={}
+if source!='DFT':
+ model=next(m for m in json.loads((C/'models.json').read_text()) if m['id']==source);mp=Path(model['source']);runtime=scratch/'model';runtime.mkdir()
+ for name in ['train.toml','variables.json']:shutil.copy2(mp/name,runtime/name)
+ for kind in ['params','states']:
+  p=mp/kind/'best.pytree'/f'epoch_{model["epoch"]}';shutil.copytree(p,runtime/kind/'best.pytree'/p.name)
+ d=scratch/'inference';d.mkdir();ids=[a['id'] for a in items]
+ with np.load(C/'graph-meta.npz',allow_pickle=True) as a:meta={k:a[k] for k in a.files}
+ geom.write_graph(d/'inputs/graph/exchange.infer-HwithM.memory.npz',meta,records,ids)
+ cfg=tomllib.loads((R/'results/CrI3/se-taylor-v1-fp64-x64in/capacity-scan-gaussian-n160/job/config.toml').read_text());cfg['system'].update(device='cpu',float_type='fp64');cfg['model'].update(model_dir=str(runtime),load_model_epoch=model['epoch'],diffusion_iterations=model['diffusion_iterations']);cfg['data'].update(inputs_dir=str(d/'inputs'),outputs_dir=str(d/'outputs'));cfg['data']['graph']['dataset_name']='exchange';cfg['data']['dataloader']['batch_size']=1;cfg['data']['dataloader']['edge_budget']=8192;(d/'inputs/.jax_jit_cache').mkdir();(d/'config.toml').write_text(tomli_w.dumps(cfg));save(d/'options.json',dict(mode='normal',ids=ids,batches=[[i] for i in range(len(ids))]))
+ env={**os.environ,'CUDA_VISIBLE_DEVICES':'','JAX_PLATFORMS':'cpu','JAX_ENABLE_X64':'1','PYTHONDONTWRITEBYTECODE':'1','TMPDIR':str(scratch),'XDG_CACHE_HOME':str(scratch/'cache'),'MPLCONFIGDIR':str(scratch/'mpl'),'JAX_COMPILATION_CACHE_DIR':str(scratch/'jax-cache'),'JAX_COMPILATION_CACHE_MAX_SIZE':str(2*2**30),'JAX_PERSISTENT_CACHE_ENABLE_XLA_CACHES':'none','PYTHONPATH':str(R/'code')}
+ with (dest/'inference.log').open('w') as f:subprocess.run([PYTHON,'-B',str(C/'infer_runner.py'),str(d)],env=env,stdout=f,stderr=subprocess.STDOUT,check=True)
+ runtimecheck=json.loads((d/'runtime.json').read_text());assert runtimecheck['success'] and runtimecheck['x64'] and all('cpu' in s.lower() for s in runtimecheck['devices']);result['inference']=runtimecheck;shutil.copy2(d/'actual-batches.json',dest/'actual-batches.json');paths={p.parent.name:p for p in (d/'outputs').rglob('hamiltonian_pred.h5')};assert set(paths)==set(ids)
