@@ -69,7 +69,7 @@ def write_rows(p,rows):
 def task(source,items,grids,dest,pilot=False):
  start=time.time();dest.mkdir(parents=True,exist_ok=True);scratch=None;monitor=None;reservation=None;result=dict(source=source,pilot=pilot,passed=False,job_id=os.environ['SLURM_JOB_ID'],node=socket.gethostname(),structure_ids=[a['id'] for a in items]);rows=[]
  try:
-  resources=json.loads((C/'step2-resources.json').read_text()) if (C/'step2-resources.json').exists() else {};reserve=resources.get('scratch_reserve_bytes',8*2**30)
+  resources=json.loads((C/'step2-resources.json').read_text()) if (C/'step2-resources.json').exists() else {};reserve=resources.get('per_source',{}).get(source,{}).get('scratch_reserve_bytes',8*2**30)
   reservation=Reservation(reserve,dest);scratch=Path(tempfile.mkdtemp(prefix='cri3-exchange-'+os.environ['SLURM_JOB_ID']+'-',dir='/tmp'));reservation.start(scratch);monitor=Monitor(scratch)
   with zipfile.ZipFile(geom.GRAPH) as z:records=[record(z,a['index']) for a in items]
   paths={}

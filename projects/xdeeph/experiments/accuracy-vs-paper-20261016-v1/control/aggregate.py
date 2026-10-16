@@ -29,7 +29,9 @@ v=verify();save(C/'sha256-after.json',v);assert v['passed'],v['changed']
 # Preserve Slurm accounting as a receipt; do not alter any job.
 ids=sorted(set(x['job_id'] for x in receipts));accounting=''
 if ids:
- accounting=subprocess.check_output(['sacct','-j',','.join(ids),'--units=M','--format=JobID,JobName%50,State,ElapsedRaw,AllocCPUS,ReqMem,MaxRSS,NodeList%30,ExitCode','-P'],text=True);(C/'slurm-accounting.txt').write_text(accounting)
+ result=subprocess.run(['sacct','-j',','.join(ids),'--units=M','--format=JobID,JobName%50,State,ElapsedRaw,AllocCPUS,ReqMem,MaxRSS,NodeList%30,ExitCode','-P'],text=True,capture_output=True);accounting=result.stdout+result.stderr;(C/'slurm-accounting.txt').write_text(accounting)
+ for job in ids:
+  result=subprocess.run(['scontrol','show','job',job],text=True,capture_output=True);(C/('job-'+job+'.txt')).write_text(result.stdout+result.stderr)
 code={str(p.relative_to(E)):sha(p) for p in C.glob('*.py')};save(C/'code-receipt.json',code)
 paper_file=E/'paper-si/43588_2023_424_MOESM1_ESM.pdf';paper_receipt=load(E/'paper-si/download.json');assert sha(paper_file)==paper_receipt['sha256']
 audit_checks=[]
@@ -43,7 +45,7 @@ save(E/'completion.json',completion)
 settings=[]
 for m in MODELS:
  cfg=m['train_config'];adv=cfg['model']['advanced'];sched=cfg['process']['train']['scheduler'];log=Path(m['train_log']).read_text(errors='replace');epochs=[int(x) for x in re.findall(r'\[train\] Epoch (\d+)',log)];lmax=max(map(int,re.findall(r'x(\d+)[eo]',adv['net_irreps'])));s=m['split_counts']
- settings.append(dict(model=m['id'],params=m['params_size'],blocks=adv['num_blocks'],feature_lmax=lmax,basis_rmax_A=adv['basis_rmax'],gaussian_basis_rmax_A=adv['gaussian_basis_rmax'],third_center_rcut_A=cfg['data']['dataloader']['third_center_rcut'],initial_lr=cfg['process']['train']['optimizer']['init_learning_rate'],optimizer=cfg['process']['train']['optimizer']['type'],warmup_steps=sched['wcd_warmup_steps'],decay_steps=sched['wcd_decay_steps'],warmup_init_scale=sched['wcd_init_scale'],end_scale=sched['wcd_end_scale'],completed_final_epoch=max(epochs),checkpoint_epoch=m['epoch'],configured_max_epoch=cfg['process']['train']['max_epoch'],batch_size=cfg['data']['dataloader']['batch_size'],train=s['train'],validate=s['validate'],test=s['test'],train_precision=cfg['system']['float_type'],parameter_source=str(Path(m['source'])/'variables.json'),config_source=str(Path(m['source'])/'train.toml'),log_source=m['train_log']))
+ settings.append(dict(model=m['id'],params=m['params_size'],blocks=adv['num_blocks'],feature_lmax=lmax,basis_rmax_A=adv['basis_rmax'],gaussian_basis_rmax_A=adv['gaussian_basis_rmax'],third_center_rcut_A=cfg['data']['dataloader']['third_center_rcut'],initial_lr=cfg['process']['train']['optimizer']['init_learning_rate'],optimizer=cfg['process']['train']['optimizer']['type'],warmup_steps=sched['wcd_warmup_steps'],decay_steps=sched['wcd_decay_steps'],warmup_init_scale=sched['wcd_init_scale'],end_scale=sched['wcd_end_scale'],completed_epochs=len(set(epochs)),completed_final_epoch=max(epochs),checkpoint_epoch=m['epoch'],configured_max_epoch=cfg['process']['train']['max_epoch'],batch_size=cfg['data']['dataloader']['batch_size'],train=s['train'],validate=s['validate'],test=s['test'],train_precision=cfg['system']['float_type'],parameter_source=str(Path(m['source'])/'variables.json'),config_source=str(Path(m['source'])/'train.toml'),log_source=m['train_log']))
 csvout(E/'settings.csv',settings)
 get=lambda mid,alg,agg:next(x for x in variants if x['model']==mid and x['algorithm']==alg and x['aggregation']==agg)
 if not missing:
@@ -75,12 +77,12 @@ text+='我们的短预算 warmup=1000 steps、decay=44000 steps；长预算 warm
 text+='| 正式模型 | 参数量 | 实际最后 epoch | best epoch | 配置 max_epoch |\n|---|---:|---:|---:|---:|\n'
 for s in settings:text+=f"| {s['model']} | {s['params']:,} | {s['completed_final_epoch']} | {s['checkpoint_epoch']} | {s['configured_max_epoch']} |\n"
 text+='\n## 如何解释差距\n\n已枚举的定义差异都不足以把当前误差放大到论文：实虚分开和纳入零补位会降低数值；结构权重的实际影响可由两行聚合直接比较。我们的网络约为论文的 NiBr2 7.16–7.21 倍、CrI3 10.55–10.63 倍参数，最高特征阶数更高，优化器、损失和调度也不同；long 模型在同材料固定 test 上相对 short 的改善可支持当前训练方案确有更低预测误差。容量或某个训练设置各自贡献了多少，不能从本次无训练观察中做因果拆分。\n\n严格的“比论文模型更准”仍有边界：未取得论文的评测实现、原始逐结构预测和逐样本 split；相同材料、样本数、6:2:2 比例不等于相同测试样本。论文 CrI3 同一原子构型有多种磁构型且随机划分，故本次同分布测试结果也不能外推为全新原子构型的泛化提升。fp64 推理不意味着模型是 fp64 训练，更不恢复原始 DFT 数据或存储图已经舍入掉的精度。\n\n'
-text+='## 作业、存储与保护校验\n\n单个试点作业依次跑 CrI3-G160-short-seed42 和 NiBr2-G160-short 的完整 test；不丢弃有效试点预测。其余六个正式模型的 CPU=8×1.5=12，内存按单个试点作业 Slurm MaxRSS 与进程采样峰值中的较大值×1.5，时间、scratch 预约按同材料试点实测耗时/峰值×1.5向上取整；无并发上限。集群只有 gpu 名称的分区，但未请求 GPU/GRES，且 CUDA_VISIBLE_DEVICES 为空、JAX_PLATFORMS=cpu；所有计算任务排除 qdd10nb24a01g1。\n\n'
+text+='## 作业、存储与保护校验\n\n单个试点作业依次跑 CrI3-G160-short-seed42 和 NiBr2-G160-short 的完整 test；不丢弃有效试点预测。其余六个正式模型的 CPU=8×1.5=12，内存按单个试点作业运行中 sstat 观测 MaxRSS 与进程采样峰值中的较大值×1.5，时间、scratch 预约按同材料试点实测耗时/峰值×1.5向上取整；无并发上限。集群只有 gpu 名称的分区，但未请求 GPU/GRES，且 CUDA_VISIBLE_DEVICES 为空、JAX_PLATFORMS=cpu；所有计算任务排除 qdd10nb24a01g1。\n\n'
 text+='| 模型 | 作业号 | 节点 | 耗时秒 | 峰值 RSS GiB | 峰值 scratch GiB |\n|---|---|---|---:|---:|---:|\n'
 for r in receipts:text+=f"| {r['model']} | {r['job_id']} | {r['node']} | {r['elapsed_seconds']:.2f} | {r['peak_rss_bytes']/2**30:.3f} | {r['peak_scratch_bytes']/2**30:.3f} |\n"
 text+='\n正式资源预约：\n\n| 模型 | CPU 核数 | 内存 MiB | 时间上限分钟 | scratch 字节 |\n|---|---:|---:|---:|---:|\n'
 for model,r in completion['formal_resources'].items():text+=f"| {model} | {r['cpus']} | {r['memory_MiB']} | {r['time_minutes']} | {r['scratch_reserve_bytes']} |\n"
-text+='\nRSS 为0.5秒采样的父/子进程RSS总和，可能包含共享页；scratch 为0.5秒采样的本任务目录文件大小峰值。Slurm MaxRSS 另保存在 control/slurm-accounting.txt，正式资源以内存较大的 Slurm/进程观测为基准（control/pilot-memory.json）；采样可能遗漏瞬时峰值。空间预约复用 smoothness-hopping-bands 所用共享锁协议，扣除其他作业尚未兑现的预约，空间不足等待，不清理他人缓存。\n\n'
+text+='\nRSS 为0.5秒采样的父/子进程RSS总和，可能包含共享页；scratch 为0.5秒采样的本任务目录文件大小峰值。Slurm sacct 记账数据库在试点结束时不可连接，提交脚本曾因此失败（23520），已改用保存的运行中 sstat 观测峰值 15,106,168 KiB，取其与进程 RSS 较大者再乘 1.5。control/pilot-slurm-live-memory.json 保存原始观测，control/pilot-memory.json 保存资源依据；记账命令返回及各任务 scontrol 状态保存在 control/。sstat 观测不是最终记账峰值，采样可能遗漏瞬时峰值。空间预约复用 smoothness-hopping-bands 所用共享锁协议，扣除其他作业尚未兑现的预约，空间不足等待，不清理他人缓存。\n\n'
 text+=f"/share 事前新增上限512 MiB，低于20 GiB，因此未使用 --confirm-over-20gib。所有原始推理 H 在节点本地 scratch 计算完即删除，仅保留 {len(completion['raw_audit_files'])} 个结构的审计 H；旧实验文件、checkpoint、图与 split 结束 SHA256 校验 {v['files']} 个全部一致。未更新 HANDOFF，未修改/取消其他作业。作业号、耗时、下载 SHA256 与保护校验摘要见 completion.json。\n"
 (E/'report.md').write_text(text)
 print(completion['status'],'rows',len(variants),'protected',v['files'],flush=True)

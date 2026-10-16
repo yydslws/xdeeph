@@ -1,0 +1,17 @@
+{
+  "job_id": "23527",
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--partition=gpu",
+    "--exclude=qdd10nb24a01g1",
+    "--cpus-per-task=1",
+    "--mem=3G",
+    "--time=00:30:00",
+    "--job-name=accuracy-paper-aggregate",
+    "--dependency=afterany:23521:23522:23523:23524:23525:23526",
+    "--output=/share/lws/projects/xdeeph/experiments/accuracy-vs-paper-20261016-v1/control/aggregate-%j.out",
+    "--error=/share/lws/projects/xdeeph/experiments/accuracy-vs-paper-20261016-v1/control/aggregate-%j.err",
+    "/share/lws/projects/xdeeph/experiments/accuracy-vs-paper-20261016-v1/control/aggregate.sbatch"
+  ]
+}

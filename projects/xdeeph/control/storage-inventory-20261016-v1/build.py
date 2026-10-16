@@ -25,6 +25,7 @@ def source_model(p):
  m=re.search(r'/(params|states)/',p)
  return p[:m.start()] if m else ''
 def orig(p,g,cat):
+ if cat==C[7] and (p.startswith(str(R/'tmp/jax')+'/') or p.startswith(str(R/'tmp/v3-gated-evaluation/jax')+'/')) and (Path(p).name.endswith(('-cache','.textproto')) or 'xla_gpu_per_fusion_autotune_cache_dir' in p):return C[3]
  if cat==C[2] and '/outputs/' in g and '/runtime-model' not in g and '/points/' not in g:return C[5]
  return cat
 # Existing complete audit structures from both previous authorized cleanups are always retained.
@@ -58,12 +59,14 @@ for root,v in regen.items():
  for a in v.get('current_dependencies',[]):
   if not a['exists']:v.setdefault('issues',[]).append('来源缺失: '+a['path'])
 (B/'regeneration-checks.json').write_text(json.dumps(regen,ensure_ascii=False,indent=2))
-large={p for p,v in dirs.items() if v[0]>=2**30 or v[1]>=20000};lc=defaultdict(lambda:[0,0]);cats=defaultdict(lambda:[0,0,0]);agg={};audit_seen=[];wide=[0,0,0];whole=[0,0,0];file_plan=[]
+large={p for p,v in dirs.items() if v[0]>=2**30 or v[1]>=20000};lc=defaultdict(lambda:[0,0]);cats=defaultdict(lambda:[0,0,0]);agg={};audit_seen=[];wide=[0,0,0];whole=[0,0,0];file_plan=[];seen_inode=set()
 def entry(g,cat):
- return agg.setdefault((g,cat),dict(size=0,files=0,logical=0,physical=0,linked_bytes=0,linked_files=0,dep=Counter(),reserved=Counter(),audit_bytes=0,audit_files=0,ext=Counter(),examples=[],known_cache_files=0))
+ return agg.setdefault((g,cat),dict(size=0,files=0,logical=0,physical=0,linked_bytes=0,linked_files=0,unique_files=0,dep=Counter(),reserved=Counter(),audit_bytes=0,audit_files=0,ext=Counter(),examples=[],known_cache_files=0))
 with gzip.open(B/'files.tsv.gz','rt') as f:
  for i,row in enumerate(csv.DictReader(f,delimiter='\t')):
-  p=row['path'];g=row['group'];cat=orig(p,g,row['category']);size=int(row['allocated_bytes']);logical=int(row['bytes']);nlink=int(row['nlink']);phys=int(row['physical_bytes']);v=entry(g,cat)
+  p=row['path'];g=row['group'];cat=orig(p,g,row['category']);size=int(row['allocated_bytes']);logical=int(row['bytes']);nlink=int(row['nlink']);phys=int(row['physical_bytes']);v=entry(g,cat);uk=row['inode'];is_unique=nlink<=1 or uk not in seen_inode
+  if nlink>1:seen_inode.add(uk)
+  v['unique_files']+=is_unique
   v['known_cache_files']+=any(t in p.lower() for t in ['jax-cache','jax_cache','jax_jit_cache','jax-compilation','shared-training-cache','/__pycache__/','/pycache/']);v['size']+=size;v['files']+=1;v['logical']+=logical;v['physical']+=phys;v['linked_bytes']+=size if nlink>1 else 0;v['linked_files']+=nlink>1
   dep=dependency(p);res=reserved(p)
   if dep:v['dep'][dep]+=1
@@ -80,7 +83,7 @@ with gzip.open(B/'files.tsv.gz','rt') as f:
    if q in large:a=lc[(q,cat)];a[0]+=size;a[1]+=1
    q=os.path.dirname(q)
   if i%250000==0:print('aggregate',i,flush=True)
-fields=['路径','类别','大小字节','大小GiB','文件数','所属实验','分析是否完整','引用它的报告','是否被作业依赖','能否重新生成','重新生成耗时估算','建议','理由','可腾字节','可腾GiB','可腾文件数','审计保留字节','审计保留文件数','生成脚本','checkpoint和原始数据来源','依赖证据','其它类型说明']
+fields=['路径','类别','大小字节','大小GiB','文件数','所属实验','分析是否完整','引用它的报告','是否被作业依赖','能否重新生成','重新生成耗时估算','建议','理由','可腾字节','可腾GiB','可腾文件数','审计保留字节','审计保留文件数','生成脚本','checkpoint和原始数据来源','依赖证据','其它类型说明','路径占用字节','文件路径数','路径占用GiB']
 rows=[]
 for (g,cat),v in agg.items():
  own=experiment(g)
@@ -136,14 +139,16 @@ for (g,cat),v in agg.items():
   suggestion='不能删';reason='是其它候选重建时需要保留的来源；'+reason;free=count=0
  if g.startswith(str(R/'datasets')) or g.startswith(str(R/'methods')) or g.startswith('/data/'):
   suggestion='不能删';reason='原始图/数据、dataset split或方法文档，强制保留';free=count=0
+ if cat==C[3] and g in [str(R/'tmp/jax'),str(R/'tmp/v3-gated-evaluation')]:
+  suggestion='不确定';reason='已确认是旧JAX编译/自动调优缓存；生成入口及所有checkpoint来源未逐一核实（v3存在缺失原件），本轮不计可腾';can='不确定：缺少逐缓存来源映射';free=count=0
  if v['linked_files']:
   reason+=f'；{v["linked_files"]}个硬链接路径未计可腾空间（避免原件/共享链接仍在造成虚报）'
  if free==0 and suggestion in ['可删','保留一个审计样本后可删']:
   suggestion='不能删';reason+='；扣除审计/硬链接后没有确认可释放空间'
  info='; '.join(f'{k}: {x/2**30:.3f} GiB' for k,x in v['ext'].most_common(6))+'; 示例: '+'; '.join(v['examples'][:2])
- vals=[g,cat,v['size'],round(v['size']/2**30,6),v['files'],own,state,citation,jobdep,can,estimate,suggestion,reason,free,round(free/2**30,6),count,ar,af,script,sources,'; '.join(list(v['dep'])+list(v['reserved'])),info]
+ vals=[g,cat,v['physical'],round(v['physical']/2**30,6),v['unique_files'],own,state,citation,jobdep,can,estimate,suggestion,reason,free,round(free/2**30,6),count,ar,af,script,sources,'; '.join(list(v['dep'])+list(v['reserved'])),info,v['size'],v['files'],round(v['size']/2**30,6)]
  rows.append(dict(zip(fields,vals)))
-rows.sort(key=lambda r:-r['大小字节'])
+rows.sort(key=lambda r:-r['路径占用字节'])
 with (B/'candidates.csv').open('w') as f:
  w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
 with (B/'category-summary.csv').open('w') as f:
@@ -154,9 +159,9 @@ with (B/'audit-existing.csv').open('w') as f:
  w=csv.writer(f);w.writerow(['path','allocated_bytes','model','structure']);w.writerows(audit_seen)
 summary=dict(total_bytes=whole[0],total_files=whole[1],unique_bytes=whole[2],wide_jobs_bytes=wide[0],wide_jobs_files=wide[1],wide_jobs_raw_bytes=wide[2],checkpoint_payload_bytes=cats[C[5]][0],checkpoint_payload_files=cats[C[5]][1],checkpoint_directory=dirs.get(str(R/'checkpoints')))
 for tag in ['可删','保留一个审计样本后可删','不确定','不能删']:
- rr=[r for r in rows if r['建议']==tag];summary[tag]=dict(bytes=sum(r['可腾字节'] for r in rr),files=sum(r['可腾文件数'] for r in rr),rows=len(rr),occupied_bytes=sum(r['大小字节'] for r in rr))
+ rr=[r for r in rows if r['建议']==tag];summary[tag]=dict(bytes=sum(r['可腾字节'] for r in rr),files=sum(r['可腾文件数'] for r in rr),rows=len(rr),occupied_bytes=sum(r['大小字节'] for r in rr),path_bytes=sum(r['路径占用字节'] for r in rr))
 (B/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
-validation=dict(sum_rows_bytes=sum(r['大小字节'] for r in rows),sum_rows_files=sum(r['文件数'] for r in rows),snapshot_total_bytes=whole[0],snapshot_total_files=whole[1],nonoverlapping=sum(r['大小字节'] for r in rows)==whole[0],scan_errors=J(B/'scan-errors.json'),candidate_rows_with_dependency=[r['路径'] for r in rows if r['可腾字节'] and r['依赖证据']])
+validation=dict(sum_rows_bytes=sum(r['大小字节'] for r in rows),sum_rows_files=sum(r['文件数'] for r in rows),snapshot_total_bytes=whole[0],snapshot_total_files=whole[1],snapshot_unique_bytes=whole[2],nonoverlapping=sum(r['大小字节'] for r in rows)==whole[2],scan_errors=J(B/'scan-errors.json'),candidate_rows_with_dependency=[r['路径'] for r in rows if r['可腾字节'] and r['依赖证据']])
 (B/'validation.json').write_text(json.dumps(validation,ensure_ascii=False,indent=2))
 print(json.dumps(summary,ensure_ascii=False,indent=2),flush=True)
 

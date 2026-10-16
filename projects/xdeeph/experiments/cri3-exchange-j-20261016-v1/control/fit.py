@@ -81,13 +81,14 @@ def figures(data):
 
 def report(data):
  checks=json.loads((E/'overlap-checks.json').read_text());shell=json.loads((C/'shells.json').read_text());conv=json.loads((C/'k-convergence.json').read_text());models=json.loads((C/'models.json').read_text());names=list(map(str,design()['names']));lines=['# CrI3 磁交换与各向异性：结论','']
- lines+=['以下主结果使用验证＋测试 392 个结构。J、K 都按 Cr 磁矩**单位方向向量**定义，单位 meV；J>0 表示铁磁，K>0 表示垂直易轴。模型/DFT 比值的分母使用完全相同的结构集合。','']
+ lines+=['以下主结果使用验证＋测试 392 个结构。J、K 都按 Cr 磁矩**单位方向向量**定义，单位 meV；J>0 表示铁磁，K>0 表示垂直易轴。J 是能量对 Cr 原子对方向点积的负回归系数，K 是对各 Cr 方向垂直分量平方和的负回归系数，每套几何单独拟合能量常数 E0。模型/DFT 比值的分母使用完全相同的结构集合。','']
  for kind,label in [('all_occupied','全部占据带'),('valence','仅价带')]:
   pieces=[]
   for m in models:
    rr={r['coefficient']:r for r in data if r['source']==m['id'] and r['structure_set']=='heldout_392' and r['band_range']==kind}
    pieces.append(f"{m['basis']} {m['stage']}：J1 为 DFT 的 {rr['J1']['model_DFT_ratio']:.4g} 倍，K 为 {rr['K']['model_DFT_ratio']:.4g} 倍")
   lines+=['结论（'+label+'）：'+'；'.join(pieces)+'。','']
+ lines+=['95% 区间由整套几何有放回重抽样 1000 次后，取 2.5% 和 97.5% 分位数得到；比值在同一次重抽样中用模型系数除以配对 DFT 系数。','']
  for kind,label in [('all_occupied','全部占据带 1–280'),('valence','仅价带 113–280')]:
   lines += [f'## {label}：主结果','', '| 来源 | 系数 | 数值 [95% 区间]（meV） | 模型/DFT [95% 区间] |','|---|---|---:|---:|']
   for source in ['DFT']+[m['id'] for m in models]:

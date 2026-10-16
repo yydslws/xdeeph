@@ -25,10 +25,13 @@ def step2():
  grid=convergence();groups=json.loads((C/'groups.json').read_text());tasks=[]
  for source in sources:
   for group,items in groups.items():tasks.append(dict(index=len(tasks),source=source,group=group,items=items,grid=grid))
- # Match the formal task size to the 20-structure pilot while conservatively retaining the full measured wall time.
- # 12 CPUs = 8 x 1.5; memory, time and scratch are observed maxima x 1.5, rounded upward.
- res=dict(cpus=12,memory_MiB=math.ceil(max(r['peak_RSS_bytes'] for r in receipts)*1.5/2**20),time_minutes=math.ceil(max(r['elapsed_seconds'] for r in receipts)*1.5/60),scratch_reserve_bytes=math.ceil(max(r['peak_scratch_bytes'] for r in receipts)*1.5),scale=1.5,pilot_job=receipts[0]['job_id'],pilot_receipts=receipts)
- save(C/'step2-resources.json',res);save(C/'step2-tasks.json',tasks);job=batch('cri3-J-band',f'{C}/step2.py array',res['cpus'],res['memory_MiB'],res['time_minutes'],array=f'0-{len(tasks)-1}');save(C/'step2-submission.json',dict(job_id=job,tasks=len(tasks),array_concurrency_limit=None,resources=res,grid=grid))
+ # Each source has its own measured memory/time/scratch; no concurrency caps.
+ per_source={}
+ for source,r in zip(sources,receipts):per_source[source]=dict(cpus=12,memory_MiB=math.ceil(r['peak_RSS_bytes']*1.5/2**20),time_minutes=max(1,math.ceil(r['elapsed_seconds']*1.5/60)),scratch_reserve_bytes=math.ceil(r['peak_scratch_bytes']*1.5),scale=1.5,pilot_job=r['job_id'])
+ save(C/'step2-resources.json',dict(per_source=per_source,pilot_receipts=receipts));save(C/'step2-tasks.json',tasks);jobs=[]
+ for i,source in enumerate(sources):
+  res=per_source[source];indices=[t['index'] for t in tasks if t['source']==source];job=batch(f'cri3-J-band-{i}',f'{C}/step2.py array',res['cpus'],res['memory_MiB'],res['time_minutes'],array=f'{min(indices)}-{max(indices)}');jobs.append(job);save(C/f'step2-submission-{i}.json',dict(job_id=job,source=source,tasks=len(indices),array_concurrency_limit=None,resources=res,grid=grid))
+ save(C/'step2-submission.json',dict(job_ids=jobs,tasks=len(tasks),array_concurrency_limit=None,resources=per_source,grid=grid));job=':'.join(jobs)
  fitpilot=batch('cri3-J-fit-pilot',f'{C}/fit.py pilot',dependency=job);save(C/'step3-pilot-submission.json',dict(job_id=fitpilot,dependency=job,cpus=8,memory_MiB=32768,time_minutes=240))
  advance=batch('cri3-J-final-submit',f'{C}/advance.py step3',cpus=1,mem=1024,minutes=10,dependency=fitpilot);save(C/'step3-controller.json',dict(job_id=advance,dependency=fitpilot))
  print('SUBMITTED',job,fitpilot,advance,flush=True)

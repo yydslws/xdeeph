@@ -5,15 +5,16 @@ load=lambda p:json.loads(Path(p).read_text())
 def save(p,v):Path(p).write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n')
 assert not (C/'formal-submission.json').exists()
 p=load(E/'pilot.json');assert p['status']=='done' and p['sha256_passed'];models=load(C/'models.json');resources={};submitted=[]
-accounting=subprocess.check_output(['sacct','-j',p['job_id'],'--units=K','--format=JobID,State,ElapsedRaw,MaxRSS','-P','-n'],text=True);(C/'pilot-slurm-accounting.txt').write_text(accounting)
+accounting_result=subprocess.run(['sacct','-j',p['job_id'],'--units=K','--format=JobID,State,ElapsedRaw,MaxRSS','-P','-n'],text=True,capture_output=True)
+(C/'pilot-slurm-accounting.txt').write_text(accounting_result.stdout+accounting_result.stderr)
 rss=[]
-for line in accounting.splitlines():
- fields=line.split('|')
- if len(fields)>3 and fields[3]:
-  value=fields[3];suffix=value[-1] if value[-1].isalpha() else '';number=float(value[:-1] if suffix else value);rss.append(number*{'K':1024,'M':2**20,'G':2**30,'T':2**40,'':1}[suffix])
-slurm_peak=max(rss,default=0);assert slurm_peak>0, 'Slurm MaxRSS not yet available; do not underestimate memory'
-measured_memory=max(slurm_peak,max(x['peak_rss_bytes'] for x in p['tasks']))
-save(C/'pilot-memory.json',dict(slurm_peak_bytes=slurm_peak,process_peak_bytes=max(x['peak_rss_bytes'] for x in p['tasks']),resource_basis_bytes=measured_memory))
+if accounting_result.returncode==0:
+ for line in accounting_result.stdout.splitlines():
+  fields=line.split('|')
+  if len(fields)>3 and fields[3]:
+   value=fields[3];suffix=value[-1] if value[-1].isalpha() else '';number=float(value[:-1] if suffix else value);rss.append(number*{'K':1024,'M':2**20,'G':2**30,'T':2**40,'':1}[suffix])
+live=load(C/'pilot-slurm-live-memory.json');slurm_peak=max(rss+[live['observed_peak_bytes']]);measured_memory=max(slurm_peak,max(x['peak_rss_bytes'] for x in p['tasks']))
+save(C/'pilot-memory.json',dict(slurm_observed_peak_bytes=slurm_peak,process_peak_bytes=max(x['peak_rss_bytes'] for x in p['tasks']),resource_basis_bytes=measured_memory,accounting_available=accounting_result.returncode==0,source='max(live sstat observation, available sacct, sampled process RSS)'))
 for i,m in enumerate(models):
  if i in [0,4]:continue
  ref=next(x for x in p['tasks'] if x['model'].startswith(m['material']+'-'))

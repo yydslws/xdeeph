@@ -8,6 +8,10 @@
 印刷第 6 页（PDF 第 7 页），Supplementary Figure 5 原文：
 > Performance of xDeepH on studying monolayer CrI3. Distribution of the MAE of the Hamiltonian matrix element for test sets of monolayer CrI3. The averaged MAE is 0.36 meV.
 
+![补充图2：NiBr2测试集误差分布](/share/lws/projects/xdeeph/experiments/accuracy-vs-paper-20261016-v1/paper-si/supplementary-figure-2.png)
+
+![补充图5：CrI3测试集误差分布](/share/lws/projects/xdeeph/experiments/accuracy-vs-paper-20261016-v1/paper-si/supplementary-figure-5.png)
+
 两图横轴为 MAE (meV)，纵轴为 Count。图 2 横轴标注 0.500、0.525、0.550、0.575、0.600，纵轴标注 0、2、4、6、8、10、12、14；图 5 横轴标注 0.32、0.34、0.36、0.38、0.40，纵轴标注 0、5、10、15、20、25。图内没有逐结构误差数值、精确分位数或精确极值列表，不将柱形位置估读成精确数值。渲染核对见 page-06.png 和 page-07.png。
 
 印刷第 11 页（PDF 第 12 页），Supplementary Table 3 原文：
