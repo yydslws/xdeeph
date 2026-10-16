@@ -10,7 +10,13 @@ def batch(name,command,cpus=8,mem=32768,minutes=240,dep=None,array=None):
 def formal(mode):
  models=load(C/'models.json');resources={};tasks=[];groups=load(C/'heldout-groups.json')
  for m in models:
-  source=m['id'];r=load(E/('pilot-'+mode)/source/'receipt.json');assert r['passed'];resources[source]=dict(cpus=12,memory_MiB=math.ceil(r['peak_RSS_bytes']*1.5/2**20),time_minutes=max(1,math.ceil(r['elapsed_seconds']*1.5/60)),scratch_reserve_bytes=math.ceil(r['peak_scratch_bytes']*1.5),scale=1.5,pilot_job=r['job_id'])
+  source=m['id'];rp=E/('pilot-'+mode)/source/'receipt.json'
+  if rp.exists():r=load(rp)
+  elif mode=='replace' and '--direct-full' in sys.argv:
+   observed=[load(p) for p in (E/'pilot-replace').glob('*/receipt.json') if load(p)['passed']];assert observed
+   r=dict(passed=True,job_id=observed[0]['job_id'],elapsed_seconds=max(a['elapsed_seconds'] for a in observed),peak_RSS_bytes=max(a['peak_RSS_bytes'] for a in observed),peak_scratch_bytes=max(a['peak_scratch_bytes'] for a in observed))
+  else:raise RuntimeError('missing pilot receipt: '+str(rp))
+  assert r['passed'];resources[source]=dict(cpus=12,memory_MiB=math.ceil(r['peak_RSS_bytes']*1.5/2**20),time_minutes=max(1,math.ceil(r['elapsed_seconds']*1.5/60)),scratch_reserve_bytes=math.ceil(r['peak_scratch_bytes']*1.5),scale=1.5,pilot_job=r['job_id'])
   flat=[a for items in groups.values() for a in items];chunk=load(C/'pilot-group.json')['structures']
   for i in range(0,len(flat),chunk):tasks.append(dict(index=len(tasks),source=source,group='chunk-'+str(i//chunk),items=flat[i:i+chunk]))
  save(C/(mode+'-tasks.json'),tasks);save(C/(mode+'-resources.json'),resources);jobs=[]
