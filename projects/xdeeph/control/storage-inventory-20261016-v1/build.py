@@ -59,6 +59,7 @@ for root,v in regen.items():
  for a in v.get('current_dependencies',[]):
   if not a['exists']:v.setdefault('issues',[]).append('来源缺失: '+a['path'])
 (B/'regeneration-checks.json').write_text(json.dumps(regen,ensure_ascii=False,indent=2))
+reuse_large=(B/'large-directory-categories.csv').exists()
 large={p for p,v in dirs.items() if v[0]>=2**30 or v[1]>=20000};lc=defaultdict(lambda:[0,0]);cats=defaultdict(lambda:[0,0,0]);agg={};audit_seen=[];wide=[0,0,0];whole=[0,0,0];file_plan=[];seen_inode=set()
 def entry(g,cat):
  return agg.setdefault((g,cat),dict(size=0,files=0,logical=0,physical=0,linked_bytes=0,linked_files=0,unique_files=0,dep=Counter(),reserved=Counter(),audit_bytes=0,audit_files=0,ext=Counter(),examples=[],known_cache_files=0))
@@ -78,7 +79,7 @@ with gzip.open(B/'files.tsv.gz','rt') as f:
   whole[0]+=size;whole[1]+=1;whole[2]+=phys
   if p.startswith(str(R/'results/CrI3/dtr-seed-variance-20261010-v1/wide-pilot/jobs')+'/'):
    wide[0]+=size;wide[1]+=1;wide[2]+=size if cat==C[0] else 0
-  q=os.path.dirname(p)
+  q='' if reuse_large else os.path.dirname(p)
   while q.startswith(str(W)):
    if q in large:a=lc[(q,cat)];a[0]+=size;a[1]+=1
    q=os.path.dirname(q)
@@ -139,6 +140,8 @@ for (g,cat),v in agg.items():
   suggestion='不能删';reason='是其它候选重建时需要保留的来源；'+reason;free=count=0
  if g.startswith(str(R/'datasets')) or g.startswith(str(R/'methods')) or g.startswith('/data/'):
   suggestion='不能删';reason='原始图/数据、dataset split或方法文档，强制保留';free=count=0
+ if cat==C[3] and suggestion=='可删' and '具体命令未核实' in script:
+  suggestion='不确定';reason='缓存类型已确认，但具体生成脚本/checkpoint/源图尚未完整对上；不计本轮可腾';can='不确定：未完成生成来源映射';free=count=0
  if cat==C[3] and g in [str(R/'tmp/jax'),str(R/'tmp/v3-gated-evaluation')]:
   suggestion='不确定';reason='已确认是旧JAX编译/自动调优缓存；生成入口及所有checkpoint来源未逐一核实（v3存在缺失原件），本轮不计可腾';can='不确定：缺少逐缓存来源映射';free=count=0
  if v['linked_files']:
@@ -153,8 +156,9 @@ with (B/'candidates.csv').open('w') as f:
  w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
 with (B/'category-summary.csv').open('w') as f:
  w=csv.writer(f);w.writerow(['类别','路径占用字节','文件路径数','去重占用字节']);w.writerows([[c,*v] for c,v in sorted(cats.items(),key=lambda kv:-kv[1][0])])
-with (B/'large-directory-categories.csv').open('w') as f:
- w=csv.writer(f);w.writerow(['目录','类别','占用字节','文件数']);w.writerows([[p,c,*v] for (p,c),v in sorted(lc.items(),key=lambda kv:-kv[1][0])])
+if not reuse_large:
+ with (B/'large-directory-categories.csv').open('w') as f:
+  w=csv.writer(f);w.writerow(['目录','类别','占用字节','文件数']);w.writerows([[p,c,*v] for (p,c),v in sorted(lc.items(),key=lambda kv:-kv[1][0])])
 with (B/'audit-existing.csv').open('w') as f:
  w=csv.writer(f);w.writerow(['path','allocated_bytes','model','structure']);w.writerows(audit_seen)
 summary=dict(total_bytes=whole[0],total_files=whole[1],unique_bytes=whole[2],wide_jobs_bytes=wide[0],wide_jobs_files=wide[1],wide_jobs_raw_bytes=wide[2],checkpoint_payload_bytes=cats[C[5]][0],checkpoint_payload_files=cats[C[5]][1],checkpoint_directory=dirs.get(str(R/'checkpoints')))

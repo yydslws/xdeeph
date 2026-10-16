@@ -33,10 +33,14 @@ for l in sq.stdout.splitlines():
    except Exception:pass
   for v in re.findall(r"['\"](/(?:share/lws|data)/[^'\"\s{}$]+)['\"]",t):add(v,'作业脚本静态路径',p,job)
  (B/('job-'+job+'-source-snapshot.json')).write_text(json.dumps(sources,ensure_ascii=False))
+broad={str(R/x) for x in ['experiments','results','runs','tmp','control','datasets','checkpoints']}|{'/share/lws/slurm'}
+for row in rows:
+ if row['path'] in broad or row['resolved'] in broad:row['kind']='布局/根目录元数据引用；不代表读取全部子树'
 with (B/'dependencies.csv').open('w') as f:
  w=csv.DictWriter(f,fieldnames=['path','resolved','kind','job','source','exists']);w.writeheader();w.writerows(rows)
 d={}
 for a in rows:
+ if a['kind'].startswith('布局/'):continue
  for k in ['path','resolved']:d.setdefault(a[k],[]).append(a['job']+' '+a['kind']+' '+a['source'])
 (B/'dependency-paths.json').write_text(json.dumps(d,ensure_ascii=False,indent=2))
 (B/'job-check-time.json').write_text(json.dumps({'time':datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(),'paths':len(d),'nice':os.getpriority(os.PRIO_PROCESS,0),'ionice':subprocess.check_output(['ionice','-p',str(os.getpid())],text=True)},ensure_ascii=False,indent=2))

@@ -49,9 +49,9 @@ for m in MODELS:
 csvout(E/'settings.csv',settings)
 get=lambda mid,alg,agg:next(x for x in variants if x['model']==mid and x['algorithm']==alg and x['aggregation']==agg)
 if not missing:
- aa=[x for x in variants if x['algorithm']=='a_valid_complex' and x['aggregation']=='structure_mean'];ratios=[x['paper_over_ours'] for x in aa];conclusion=f'结论：在本次完整测试集上，差距主要体现为当前模型预测误差更低，已检验的复数处理、补零和平均权重差异不能解释 {min(ratios):.2f}–{max(ratios):.2f} 倍差距；但论文没有公开足够精确的 MAE 定义和逐样本 split，尚不能证明在完全相同的论文评测协议下也提升同样倍数。'
+ aa=[x for x in variants if x['algorithm']=='a_valid_complex' and x['aggregation']=='structure_mean'];ratios=[x['paper_over_ours'] for x in aa];conclusion=f'结论：在本次完整测试集上，差距主要体现为当前模型预测误差更低，已检验的复数处理、补零和平均权重差异不能解释 {min(ratios):.2f}–{max(ratios):.2f} 倍差距；但已读取的论文正文和补充材料未给出足够精确的 MAE 定义与逐样本 split，尚不能证明在完全相同的论文评测协议下也提升同样倍数。'
 else:conclusion='结论：计算尚未全部完成，不能对全部八个模型下结论。缺失模型：'+', '.join(missing)+'。下表只列完成且核验通过的实测结果。'
-text=conclusion+'\n\n本实验只做 CPU、fp64、batch_size=1 推理，无训练。每个模型使用自己的固定 test split，NiBr2 100 个、CrI3 196 个；四个同材料模型各自 split 的集合是否相同见下文。论文验证集误差与我们的验证集误差不是本报告的比较对象：下面统一比较论文 test 均值与我们重测的 test 均值。\n\n'
+text=conclusion+'\n\nMAE（平均绝对误差）是预测 Hamiltonian 与 DFT 标签的逐元素绝对差均值；eV 乘1000得到 meV，复数处理和纳入元素范围在下文逐一明确。“论文/我们”倍数是论文 test MAE 除以本次 test MAE，越大仅表示两数差距越大。参数量表示可学习标量的数量；球谐最高阶 lmax 表示纳入的最大角动量表示阶数。\n\n本实验只做 CPU、fp64、batch_size=1 推理，无训练。每个模型使用自己的固定 test split，NiBr2 100 个、CrI3 196 个；四个同材料模型各自 split 的集合是否相同见下文。论文验证集误差与我们的验证集误差不是本报告的比较对象：下面统一比较论文 test 均值与我们重测的 test 均值。\n\n'
 text+='## 论文证据\n\n'+(E/'paper-si/findings.md').read_text()+'\n\n'
 download=load(E/'paper-si/download.json');text+=f"补充材料收据：登录节点 `{download['node']}` 下载，{download['bytes']:,} 字节，SHA256 `{download['sha256']}`。原始网址：{download['url']}。正文网址：https://www.nature.com/articles/s43588-023-00424-3 。本地保存 PDF、正文 HTML、逐页提取文字与图页渲染，便于复查。\n\n"
 text+='## 指标定义与实测误差\n\nMAE（平均绝对误差）是预测 Hamiltonian 与图内 DFT 标签之间的绝对差之和除以元素数；eV 乘 1000 转为 meV。所有变体使用同一批原始预测、原版厄米后处理（target_symmetrize=true），不重新训练、不改网络归一化，不因算法不同重新推理。只统计输入图已有 edge_key 原子对，不虚构图外零块。\n\na（当前算法，复用 bs4-model-fix-check 的写法）：将图标签从四个自旋块还原为物理矩阵，在 shape_mask & mask 有效监督元素上算 |Hpred−HDFT|=sqrt(ΔRe²+ΔIm²)，每个复数算一个元素。只计算存在的原子对块，排除轨道补零；“先结构后平均”给每个结构同样权重，“矩阵元合并”用总绝对差除以总有效元素数。\n\nb：在相同有效元素上算 (Σ|ΔRe|+Σ|ΔIm|)/(2N)，实部、虚部各算一个数，零值分量也计入分母。数学上 b/a 在 [1/2, 1/√2] 内，改用这种定义只会让我们的数值更小，不能把我们的低 MAE 放大到论文值。\n\nc：保持 a 的有效监督集合，另外把每个已有块补到 common_orbital_num 的轨道补零位置计入分母；补零预测和标签都为 0，故分子不变，分母 N+Npadding。HDF5 本来只保存物理块，这里显式零扩展，不能将此数值说成网络对未保存 padding 通道的原始误差。另列 physical_all（所有物理矩阵元，包含未监督位置）及 padded_all（所有物理矩阵元再补零）作口径核查；实虚拆分同理。CSV 保留全部 8 种集合/复数口径 × 2 种聚合，另给 e 缺失标记。\n\nd：两种聚合都在表中列出；结构平均为 S⁻¹Σs(Σe error/Ns)，矩阵元合并为 ΣsΣe error/Σs Ns。e（论文精确算法）：补充材料里没有足够定义，不能猜；留空，不将 a 或 b 冒称论文算法。\n\n“论文/我们”用论文 test MAE 0.56 或 0.36 meV 除以同一行我们的 test MAE，仅表示数值比例；不包含未公开协议差异的校正。每格写“MAE meV / 倍数”。\n\n'
@@ -85,5 +85,11 @@ for model,r in completion['formal_resources'].items():text+=f"| {model} | {r['cp
 text+='\nRSS 为0.5秒采样的父/子进程RSS总和，可能包含共享页；scratch 为0.5秒采样的本任务目录文件大小峰值。Slurm sacct 记账数据库在试点结束时不可连接，提交脚本曾因此失败（23520），已改用保存的运行中 sstat 观测峰值 15,106,168 KiB，取其与进程 RSS 较大者再乘 1.5。control/pilot-slurm-live-memory.json 保存原始观测，control/pilot-memory.json 保存资源依据；记账命令返回及各任务 scontrol 状态保存在 control/。sstat 观测不是最终记账峰值，采样可能遗漏瞬时峰值。空间预约复用 smoothness-hopping-bands 所用共享锁协议，扣除其他作业尚未兑现的预约，空间不足等待，不清理他人缓存。\n\n'
 text+=f"/share 事前新增上限512 MiB，低于20 GiB，因此未使用 --confirm-over-20gib。所有原始推理 H 在节点本地 scratch 计算完即删除，仅保留 {len(completion['raw_audit_files'])} 个结构的审计 H；旧实验文件、checkpoint、图与 split 结束 SHA256 校验 {v['files']} 个全部一致。未更新 HANDOFF，未修改/取消其他作业。作业号、耗时、下载 SHA256 与保护校验摘要见 completion.json。\n"
 (E/'report.md').write_text(text)
+completion['wall_seconds_since_first_submission']=time.time()-load(C/'pilot-submission.json')['submitted_time']
+completion['output_sha256']={name:sha(E/name) for name in ['report.md','mae-variants.csv','per-structure.csv','settings.csv'] if (E/name).exists()}
+completion['share_actual_bytes']=tree_bytes(E)
+space_result=subprocess.run(['df','-B1','/share'],text=True,capture_output=True);(C/'share-space-after.txt').write_text(space_result.stdout+space_result.stderr)
+completion['share_space_after']=space_result.stdout
+save(E/'completion.json',completion)
 print(completion['status'],'rows',len(variants),'protected',v['files'],flush=True)
 if missing:sys.exit(1)
