@@ -12,6 +12,7 @@ def make():
  csvout(E/'replacement-fits.csv',fit)
  plot(bins)
  lines=['# CrI3 J 误差分解：结论','','**流程核对通过。** 本次沿用原 CrI3 J 实验的 config 模板、infer_runner、batch_size=1、fp64 CPU 推理和 HDF5 解码方法；a 口径定义为有效 mask 内复数矩阵元误差绝对值的平均。196 个共有测试结构的逐结构与整体 MAE 与 accuracy-vs-paper 相符；原审计结构也重新推理并核对。数值见下表与 consistency.csv。','']
+ lines+=['J1 误差闭合定义为各类一阶能量贡献拟合出的 ΔJ1 之和，除以真实带能量差拟合出的 ΔJ1；接近 1 表示一阶分解能解释交换误差。替换后 J1/DFT 使用同一组结构的 DFT 拟合作分母。','']
  for m in load(C/'models.json'):
   source=m['id'];top=load(C/'category-ranking.json')[source]['top_two'];parts=[]
   for kind,label in [('all_occupied','全部占据'),('valence','仅价带')]:
@@ -19,6 +20,13 @@ def make():
   lines += [f"- **{source}**：按两种能带范围的 |ΔJ1| 合计排序，前两类为 `{top[0]}`、`{top[1]}`。"+'；'.join(parts)+'。']
  lines+=['','以上排名使用单类一阶贡献回归出的 ΔJ1，单位 meV，方向向量归一化；正值表示该类使模型 J1 比 DFT 更大。直接替换保留其余模型 H，把选中类别的误差置零，再完整求解广义本征值。替换消去比例=(原模型 J1−替换后 J1)/(原模型 J1−DFT J1)，这是因果干预检验，不假设一阶近似精确。','', '## 与 NiBr2 的比较','','NiBr2 的修正版分解在七个模型上均通过 0.8–1.2 的 J 闭合门槛，主要项是 Ni onsite 价轨道和 Br onsite，半芯贡献修正后很小；其模型交换强度偏小。CrI3 的模型 J1 偏大，是否同样由 onsite 主导应看本报告的有符号 ΔJ1 和直接替换，而不能因总 MAE 小或误差相关性高预设来源。NiBr2 当时使用 Huber 和按结构 bootstrap，本次严格沿用 CrI3 原实验的普通最小二乘、每几何独立 E0 和按几何 bootstrap，两者数值不直接相减。','', '## 流程一致性','', '|模型|共有测试结构|本次 MAE (meV)|accuracy a (meV)|逐结构最大差 (meV)|','|---|---:|---:|---:|---:|']
  for r in load(C/'consistency-summary.json')['rows']:lines.append(f"|{r['source']}|{r['test_structures']}|{r['new_MAE_meV']:.10g}|{r['reference_MAE_meV']:.10g}|{r['max_per_structure_difference_meV']:.4g}|")
+ lines+=['','## 主要类别的有符号贡献','','ΔJ1 是对单类一阶能量贡献拟合得到的交换系数；正值使模型偏大，负值抵消偏大。下表列出每个模型排名前两类，完整分类以及 J2/J3/K 见 bin-fits.csv。','','|模型|窗口|类别|ΔJ1 [95% CI] (meV)|真实总 ΔJ1 (meV)|','|---|---|---|---:|---:|']
+ for m in load(C/'models.json'):
+  source=m['id'];top=load(C/'category-ranking.json')[source]['top_two']
+  for kind in ['all_occupied','valence']:
+   exact=next(float(r['value_meV']) for r in bins if r['source']==source and r['band_range']==kind and r['bin']=='exact_error' and r['coefficient']=='J1')
+   for name in top:
+    r=next(r for r in bins if r['source']==source and r['band_range']==kind and r['bin']==name and r['coefficient']=='J1');lines.append(f"|{source}|{kind}|{name}|{float(r['value_meV']):.5g} [{float(r['ci95_low_meV']):.5g}, {float(r['ci95_high_meV']):.5g}]|{exact:.5g}|")
  audit=[]
  for p in (E/'pilot-check').glob('*/consistency.csv'):audit += [r for r in csvread(p) if r['audit_max_abs_eV']!='']
  for r in audit:lines+=['',f"原审计样本 {r['source']} / {r['structure_id']}：逐元最大 |ΔH|={float(r['audit_max_abs_eV']):.6g} eV。"]

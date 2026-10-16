@@ -39,7 +39,7 @@ def categories(key,x,counts):
  els=sorted([int(x[i]),int(x[j])]);name='Cr-Cr_hopping' if els==[24,24] else 'I-I_hopping' if els==[53,53] else 'Cr-I_hopping';return {name:np.ones((2*ni,2*nj),bool)}
 
 def decompose(rec,pred,replacements=None):
- keys=rec['edge_key'];counts=np.where(rec['x']==24,14,19);dft=decode_graph_labels(rec['label'],rec['shape_mask'],keys,counts);skeys,_,sb=overlap(str(rec['structure_id']).split('_')[0]);lookup={tuple(k):s for k,s in zip(skeys,sb)};S=[lookup[tuple(k)] for k in keys];sblocks=[linalg.block_diag(s,s) for s in S];deltas=[p-d for p,d in zip(pred,dft)];off=np.r_[0,np.cumsum(counts*2)];cat=[categories(k,rec['x'],counts) for k in keys];names=sorted({name+'__'+spin for d in cat for name in d for spin in ['scalar','spin']});bn={n:i for i,n in enumerate(names)};bins=np.zeros((2,len(names)));true=np.zeros(2);baseenergy=np.zeros(2);pe=np.zeros(2);testerrors=[];ortho=0.;gap112=float('inf');replener={v:np.zeros(2) for v in (replacements or [])}
+ keys=rec['edge_key'];counts=np.where(rec['x']==24,14,19);dft=decode_graph_labels(rec['label'],rec['shape_mask'],keys,counts);skeys,_,sb=overlap(str(rec['structure_id']).split('_')[0]);lookup={tuple(k):s for k,s in zip(skeys,sb)};S=[lookup[tuple(k)] for k in keys];sblocks=[linalg.block_diag(s,s) for s in S];deltas=[p-d for p,d in zip(pred,dft)];off=np.r_[0,np.cumsum(counts*2)];cat=[categories(k,rec['x'],counts) for k in keys];names=sorted({name+'__'+spin for d in cat for name in d for spin in ['scalar','spin']});bn={n:i for i,n in enumerate(names)};bins=np.zeros((2,len(names)));true=np.zeros(2);baseenergy=np.zeros(2);pe=np.zeros(2);testerrors=[];directlinear=np.zeros(2);ortho=0.;gap112=float('inf');replener={v:np.zeros(2) for v in (replacements or [])}
  # Density is in the nonorthogonal AO basis: P=Cocc Cocc†, with C†SC=I.
  for a,b in itertools.product(range(6),repeat=2):
   k=np.array([a/6,b/6,0]);h,_=assemble(keys,counts,dft,k,True);s,_=assemble(keys,counts,sblocks,k,True);hp,_=assemble(keys,counts,pred,k,True);ev,c=linalg.eigh(h,s,subset_by_index=[0,280],driver='gvx',check_finite=False);pv=linalg.eigvalsh(hp,s,subset_by_index=[0,280],driver='gvx',check_finite=False);gap112=min(gap112,float(ev[112]-ev[111]));ortho=max(ortho,float(abs(c.conj().T@s@c-np.eye(281)).max()))
@@ -51,7 +51,7 @@ def decompose(rec,pred,replacements=None):
     scalar,spin=spinparts(delta)
     for name,mask in ca.items():
      for sn,part in [('scalar',scalar),('spin',spin)]:bins[wi,bn[name+'__'+sn]]+=float(np.sum(sensitivity[mask]*part[mask]).real)/36
-   testerrors.append(abs(total-(np.trace(density@(hp-h)).real/36)))
+   directlinear[wi]+=total;testerrors.append(abs(total-(np.einsum('ij,ji->',density,hp-h).real/36)))
   for selection in replener:
    fixed=[]
    for p,delta,ca in zip(pred,deltas,cat):
@@ -61,8 +61,9 @@ def decompose(rec,pred,replacements=None):
      if name in ca:correction+=part*ca[name]
     fixed.append(p-correction)
    hr,_=assemble(keys,counts,fixed,k,True);rv=linalg.eigvalsh(hr,s,subset_by_index=[0,280],driver='gvx',check_finite=False);replener[selection]+=np.array([rv[:280].sum(),rv[112:280].sum()])/36
+ binerror=float(np.max(abs(bins.sum(axis=1)-directlinear)));assert binerror<1e-7,('bin completeness',binerror)
  true=pe-baseenergy;assert max(testerrors)<1e-7 and ortho<1e-8,(max(testerrors),ortho)
- return names,bins,true,baseenergy,pe,replener,dict(contraction_max_error_eV=max(testerrors),S_orthogonality_max_error=ortho,gap_112_113_min_eV=gap112)
+ return names,bins,true,baseenergy,pe,replener,dict(bin_sum_max_error_eV=binerror,contraction_max_error_eV=max(testerrors),S_orthogonality_max_error=ortho,gap_112_113_min_eV=gap112)
 
 def process(rec,pred,source,mode,oldref,reference,replacements=None):
  sid=str(rec['structure_id']);keys=rec['edge_key'];counts=np.where(rec['x']==24,14,19);dft=decode_graph_labels(rec['label'],rec['shape_mask'],keys,counts);valid=[v.real.astype(bool) for v in decode_graph_labels((rec['shape_mask']&rec['mask']).astype(complex),rec['shape_mask'],keys,counts)];vv=np.concatenate([(p-d)[v] for p,d,v in zip(pred,dft,valid)]);row=dict(source=source,structure_id=sid,valid_n=len(vv),valid_abs_sum_eV=float(abs(vv).sum()),MAE_meV=float(abs(vv).mean()*1000),reference_MAE_meV='',absolute_difference_meV='',passed=True,audit_max_abs_eV='')
