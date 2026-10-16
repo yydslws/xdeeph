@@ -71,6 +71,9 @@ for mat in ['NiBr2','CrI3']:
  p=E/f'validation/{mat}/reference.npz'
  if p.exists():deleted.append(dict(path=str(p),bytes=p.stat().st_size));p.unlink()
 completion=dict(status='complete' if complete else 'stopped_or_incomplete',complete=complete,missing=missing,gates=gates,validation=validation,jobs=sorted(jobids),resources_and_timing_receipts=receipts,sha256=dict(files=len(before),all_unchanged=not changed,changed=changed,installation=installation_sha),deleted_only_generated_input_snapshots=deleted,retained_experiment_bytes=sum(p.stat().st_size for p in E.rglob('*') if p.is_file()),share_available_bytes=shutil.disk_usage('/share').free)
+completion['submission_manifests']={p.name:load(p) for p in C.glob('*submission.json')}
+completion['audit_SHA256']={str(p.relative_to(E)):sha(p) for p in (E/'audit').glob('*') if p.is_file()} if (E/'audit').exists() else {}
+completion['resource_settings']={p.name:load(p) for p in C.glob('*resources.json')}
 save(E/'completion.json',completion)
 g=load(E/'structure.json');source=load(E/'paper-source-data/download.json');reason=[]
 for name,r in gates.items():

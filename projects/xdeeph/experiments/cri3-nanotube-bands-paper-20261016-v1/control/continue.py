@@ -7,6 +7,9 @@ def submit(stage):
  subprocess.run([PY,'-B',str(C/'submit.py'),stage],check=True)
 def wait_files(paths,predicate=None):
  while True:
+  for p in paths:
+   failed=p.parent/'checks.json'
+   if not p.exists() and failed.exists() and load(failed).get('passed') is False and load(failed).get('error'):raise RuntimeError(str(failed)+': '+str(load(failed)['error']))
   values=[load(p) for p in paths if p.exists()]
   if len(values)==len(paths):
    if predicate and not all(predicate(x) for x in values):raise RuntimeError('前置检查未通过：'+repr(values))

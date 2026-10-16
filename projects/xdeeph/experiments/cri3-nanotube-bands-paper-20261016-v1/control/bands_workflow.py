@@ -47,8 +47,9 @@ def worker(receipt):
  finally:reservation.close()
 
 def cleanup(receipt):
- r=json.loads(Path(receipt).read_text());assert socket.gethostname()==r['node'];d=Path(r['scratch']);dest=E/'kpoints'/r['model']/r['magnetic_structure'];missing=[i for i in range(KPOINTS) if not (dest/f'k-{i:03}.npy').exists()];save(E/'inference'/r['model']/r['magnetic_structure']/'cleanup.json',dict(job_id=os.environ['SLURM_JOB_ID'],missing_kpoints=missing,scratch=str(d),removed=True));assert d.parent==Path('/tmp') and d.name.startswith('cri3-nanotube-gate-');shutil.rmtree(d)
- if missing:raise RuntimeError(f'missing kpoints: {missing}')
+ r=json.loads(Path(receipt).read_text());assert socket.gethostname()==r['node'];d=Path(r['scratch']);dest=E/'kpoints'/r['model']/r['magnetic_structure'];missing=[i for i in range(KPOINTS) if not (dest/f'k-{i:03}.npy').exists()];save(E/'inference'/r['model']/r['magnetic_structure']/'cleanup.json',dict(job_id=os.environ['SLURM_JOB_ID'],missing_kpoints=missing,scratch=str(d),removed=not missing));assert d.parent==Path('/tmp') and d.name.startswith('cri3-nanotube-gate-')
+ if missing:raise RuntimeError(f'missing kpoints: {missing}; retaining only this task scratch for retry')
+ shutil.rmtree(d)
 
 if __name__=='__main__':
  if sys.argv[1]=='controller':controller(int(sys.argv[2]),sys.argv[3],len(sys.argv)>4 and sys.argv[4]=='pilot')
