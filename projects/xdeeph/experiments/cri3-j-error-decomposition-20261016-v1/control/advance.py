@@ -11,7 +11,8 @@ def formal(mode):
  models=load(C/'models.json');resources={};tasks=[];groups=load(C/'heldout-groups.json')
  for m in models:
   source=m['id'];r=load(E/('pilot-'+mode)/source/'receipt.json');assert r['passed'];resources[source]=dict(cpus=12,memory_MiB=math.ceil(r['peak_RSS_bytes']*1.5/2**20),time_minutes=max(1,math.ceil(r['elapsed_seconds']*1.5/60)),scratch_reserve_bytes=math.ceil(r['peak_scratch_bytes']*1.5),scale=1.5,pilot_job=r['job_id'])
-  for g,items in groups.items():tasks.append(dict(index=len(tasks),source=source,group=g,items=items))
+  flat=[a for items in groups.values() for a in items];chunk=load(C/'pilot-group.json')['structures']
+  for i in range(0,len(flat),chunk):tasks.append(dict(index=len(tasks),source=source,group='chunk-'+str(i//chunk),items=flat[i:i+chunk]))
  save(C/(mode+'-tasks.json'),tasks);save(C/(mode+'-resources.json'),resources);jobs=[]
  for mi,m in enumerate(models):
   rr=resources[m['id']];ix=[a['index'] for a in tasks if a['source']==m['id']];jobs.append(batch(f'cjerr-{mode}-{mi}',f'workflow.py array {mode}',rr['cpus'],rr['memory_MiB'],rr['time_minutes'],array=f'{min(ix)}-{max(ix)}'))
