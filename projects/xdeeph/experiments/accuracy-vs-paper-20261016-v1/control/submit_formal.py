@@ -5,10 +5,19 @@ load=lambda p:json.loads(Path(p).read_text())
 def save(p,v):Path(p).write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n')
 assert not (C/'formal-submission.json').exists()
 p=load(E/'pilot.json');assert p['status']=='done' and p['sha256_passed'];models=load(C/'models.json');resources={};submitted=[]
+accounting=subprocess.check_output(['sacct','-j',p['job_id'],'--units=K','--format=JobID,State,ElapsedRaw,MaxRSS','-P','-n'],text=True);(C/'pilot-slurm-accounting.txt').write_text(accounting)
+rss=[]
+for line in accounting.splitlines():
+ fields=line.split('|')
+ if len(fields)>3 and fields[3]:
+  value=fields[3];suffix=value[-1] if value[-1].isalpha() else '';number=float(value[:-1] if suffix else value);rss.append(number*{'K':1024,'M':2**20,'G':2**30,'T':2**40,'':1}[suffix])
+slurm_peak=max(rss,default=0);assert slurm_peak>0, 'Slurm MaxRSS not yet available; do not underestimate memory'
+measured_memory=max(slurm_peak,max(x['peak_rss_bytes'] for x in p['tasks']))
+save(C/'pilot-memory.json',dict(slurm_peak_bytes=slurm_peak,process_peak_bytes=max(x['peak_rss_bytes'] for x in p['tasks']),resource_basis_bytes=measured_memory))
 for i,m in enumerate(models):
  if i in [0,4]:continue
  ref=next(x for x in p['tasks'] if x['model'].startswith(m['material']+'-'))
- r=dict(cpus=12,memory_MiB=math.ceil(ref['peak_rss_bytes']*1.5/2**20),time_minutes=math.ceil(ref['elapsed_seconds']*1.5/60),scratch_reserve_bytes=math.ceil(ref['peak_scratch_bytes']*1.5),pilot_model=ref['model'],pilot_job_id=ref['job_id'],factor=1.5)
+ r=dict(cpus=12,memory_MiB=math.ceil(measured_memory*1.5/2**20),time_minutes=math.ceil(ref['elapsed_seconds']*1.5/60),scratch_reserve_bytes=math.ceil(ref['peak_scratch_bytes']*1.5),pilot_model=ref['model'],pilot_job_id=ref['job_id'],measured_memory_basis_bytes=measured_memory,factor=1.5)
  resources[m['id']]=r
 save(C/'formal-resources.json',resources)
 for i,m in enumerate(models):

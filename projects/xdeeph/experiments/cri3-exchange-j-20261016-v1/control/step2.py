@@ -65,7 +65,7 @@ def energies(keys,counts,H,S,grids):
  return out,minGap
 def write_rows(p,rows):
  with Path(p).open('w',newline='') as f:
-  w=csv.DictWriter(f,fieldnames=['structure_id','geometry','source','band_range','k_grid','energy_eV']);w.writeheader();w.writerows(rows)
+  w=csv.DictWriter(f,fieldnames=['structure_id','geometry','source','band_range','first_band','last_band','k_grid','energy_eV']);w.writeheader();w.writerows(rows)
 def task(source,items,grids,dest,pilot=False):
  start=time.time();dest.mkdir(parents=True,exist_ok=True);scratch=None;monitor=None;reservation=None;result=dict(source=source,pilot=pilot,passed=False,job_id=os.environ['SLURM_JOB_ID'],node=socket.gethostname(),structure_ids=[a['id'] for a in items]);rows=[]
  try:
@@ -97,7 +97,7 @@ def task(source,items,grids,dest,pilot=False):
     assert set(lookupH)=={tuple(k) for k in keys};H=[lookupH[tuple(k)] for k in keys]
    vals,gap=energies(keys,counts,H,S,grids);mingap=min(mingap,gap)
    for n,values in vals.items():
-    for kind,v in values.items():rows.append(dict(structure_id=item['id'],geometry=g,source=source,band_range=kind,k_grid=f'{n}x{n}x1',energy_eV=v))
+    for kind,v in values.items():rows.append(dict(structure_id=item['id'],geometry=g,source=source,band_range=kind,first_band=1 if kind=='all_occupied' else 113,last_band=280,k_grid=f'{n}x{n}x1',energy_eV=v))
    if source!='DFT':paths[item['id']].unlink() # Only this task's regenerable model H, after both band sums.
    print('ENERGY',source,item['id'],flush=True)
   write_rows(dest/'energies.csv',rows);result.update(passed=True,minimum_direct_gap_eV=mingap)

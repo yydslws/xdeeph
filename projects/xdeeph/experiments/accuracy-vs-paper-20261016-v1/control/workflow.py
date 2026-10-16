@@ -21,6 +21,7 @@ slim=SimpleNamespace(fs=fs)
 def npy(z,k):return np.load(io.BytesIO(z.read(k)),allow_pickle=True)
 exec((C/'merge.py').read_text());exec((C/'reservation.py').read_text())
 MODELS=load(C/'models.json')
+assert load(C/'space-estimate.json')['share_upper_bytes']<=20*2**30 or '--confirm-over-20gib' in sys.argv, 'Use --confirm-over-20gib for a share estimate over 20 GiB'
 def verify():
  before=load(C/'sha256-before.json');after={p:sha(p) for p in before};v=dict(passed=before==after,files=len(before),changed=[p for p in before if before[p]!=after[p]],after=after);return v
 class Monitor:
@@ -64,6 +65,9 @@ def run(index,pilot=False):
     keys=npy(z,f'{i}:edge_key.npy');shape=npy(z,f'{i}:shape_mask.npy');mask=npy(z,f'{i}:mask.npy');label=npy(z,f'{i}:label.npy');counts=np.array([sum(2*int(l)+1 for l in mapping[int(v)]) for v in npy(z,f'{i}:x.npy')]);valid=[v.real.astype(bool) for v in decode_graph_labels((shape&mask).astype(complex),shape,keys,counts,common)];labels=decode_graph_labels(label,shape,keys,counts,common);pred=read_hdf5_blocks(files[sid],keys,counts)
     diffs=[p-l for p,l in zip(pred,labels)];v=np.concatenate([x[w] for x,w in zip(diffs,valid)]);physical=np.concatenate([x.ravel() for x in diffs]);assert np.isfinite(v).all() and v.dtype==np.complex128
     row=dict(material=m['material'],model=m['id'],structure_id=sid,valid_n=len(v),valid_abs_sum_eV=float(abs(v).sum()),valid_ri_sum_eV=float((abs(v.real)+abs(v.imag)).sum()),physical_n=len(physical),physical_abs_sum_eV=float(abs(physical).sum()),physical_ri_sum_eV=float((abs(physical.real)+abs(physical.imag)).sum()),padded_n=int(shape.size),padding_n=int((~shape).sum()),excluded_physical_n=int((shape&~mask).sum()),padded_label_nonzero=int(np.count_nonzero(label[~shape])))
+    assert 0 < row['valid_n'] <= row['physical_n'] <= row['padded_n']
+    assert row['physical_n']+row['padding_n']==row['padded_n']
+    assert row['valid_n']+row['excluded_physical_n']==row['physical_n']
     assert row['padded_label_nonzero']==0;rows.append(row);p=files[sid];raw.append(dict(structure_id=sid,bytes=p.stat().st_size,sha256=sha(p)))
     if pilot and index==4 and i==0:
      audit=E/'audit'/sid;audit.mkdir(parents=True,exist_ok=False);shutil.copy2(p,audit/'hamiltonian_pred.h5');save(audit/'receipt.json',dict(model=m['id'],structure_id=sid,sha256=sha(p),job_id=os.environ['SLURM_JOB_ID']))

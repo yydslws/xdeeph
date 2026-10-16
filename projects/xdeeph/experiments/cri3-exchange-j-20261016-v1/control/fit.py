@@ -12,6 +12,7 @@ def fit_data(data,source,kind,selected,grid,bootstrap=1000):
  y=np.array([lookup[(sid,source,kind,grid)] for sid in ii]);df=np.array([lookup[(sid,'DFT',kind,grid)] for sid in ii]);xc=xx.copy();yc=y.copy();dc=df.copy();groups=np.unique(gg)
  for g in groups:
   mask=gg==g;xc[mask]-=xc[mask].mean(axis=0);yc[mask]-=yc[mask].mean();dc[mask]-=dc[mask].mean()
+ assert np.linalg.matrix_rank(xc)==xc.shape[1],('unidentifiable coefficients',source,kind,len(ii))
  beta=np.linalg.lstsq(xc,yc,rcond=None)[0];den=np.linalg.lstsq(xc,dc,rcond=None)[0];res=yc-xc@beta;rmse=float(np.sqrt(np.mean(res**2)));sst=float(yc@yc);r2=float(1-res@res/sst) if sst else float('nan')
  if not bootstrap:return beta,dict(rmse_meV=rmse,r2_within_geometry=r2)
  grams=np.array([xc[gg==g].T@xc[gg==g] for g in groups]);rhs=np.array([xc[gg==g].T@yc[gg==g] for g in groups]);drhs=np.array([xc[gg==g].T@dc[gg==g] for g in groups]);rng=np.random.default_rng(20261016);counts=rng.multinomial(len(groups),np.full(len(groups),1/len(groups)),size=bootstrap);G=np.einsum('bg,gij->bij',counts,grams);B=counts@rhs;D=counts@drhs;bb=[];dd=[]
@@ -23,6 +24,8 @@ def fit_data(data,source,kind,selected,grid,bootstrap=1000):
  return out
 
 def convergence():
+ from step2 import protect
+ protect([R/'experiments/cri3-nanotube-bands-paper-20261016-v1/control/aggregate.py'])
  data=[]
  for p in (E/'pilot-band').glob('*/energies.csv'):data+=rows(p)
  ids={x['id'] for x in json.loads((C/'convergence-structures.json').read_text())};models=['DFT']+[m['id'] for m in json.loads((C/'models.json').read_text())];out=[]
@@ -49,7 +52,7 @@ def fit_all(data):
    if source!='DFT' and subset=='all_980':continue
    for kind in ['all_occupied','valence']:
     rr=fit_data(data,source,kind,chosen,grid)
-    for r in rr:r.update(source=source,structure_set=subset,band_range=kind,unit='meV',spin_definition='unit_vector');out.append(r)
+    for r in rr:r.update(source=source,structure_set=subset,band_range=kind,first_band=1 if kind=='all_occupied' else 113,last_band=280,unit='meV',spin_definition='unit_vector');out.append(r)
  with (E/'fit.csv').open('w',newline='') as f:
   w=csv.DictWriter(f,fieldnames=list(out[0]));w.writeheader();w.writerows(out)
  return out
@@ -69,9 +72,11 @@ def figures(data):
  plt.rcParams.update({'font.size':20,'axes.unicode_minus':False,'pdf.fonttype':42})
  names=list(map(str,design()['names']));models=['DFT']+[m['id'] for m in json.loads((C/'models.json').read_text())];labels=['DFT','G160 short','B16 short','G160 long','B16 long'];colors=['#555555','#2479b3','#ee973a','#45a16f','#a56aae'];out=E/'figures';out.mkdir(exist_ok=True)
  for kind,title in [('all_occupied','全部占据带（1–280）'),('valence','仅价带（113–280）')]:
-  fig,axes=plt.subplots(1,len(names),figsize=(22,6),layout='constrained')
+  fig,axes=plt.subplots(1,len(names),figsize=(16,7.5),layout='constrained')
   for ax,name in zip(axes,names):
-   rr=[next(r for r in data if r['source']==s and r['structure_set']=='heldout_392' and r['band_range']==kind and r['coefficient']==name) for s in models];v=np.array([r['value_meV'] for r in rr]);lo=np.array([r['ci95_low_meV'] for r in rr]);hi=np.array([r['ci95_high_meV'] for r in rr]);ax.bar(np.arange(5),v,color=colors,width=.75);ax.errorbar(np.arange(5),v,yerr=np.array([v-lo,hi-v]).clip(0),fmt='none',ecolor='black',capsize=5,lw=2);ax.axhline(0,color='black',lw=.8);ax.set_title(name,fontsize=25);ax.set_ylabel('交换系数（meV）' if name.startswith('J') else '各向异性（meV）');ax.set_xticks(np.arange(5),labels,rotation=40,ha='right',fontsize=15);ax.grid(axis='y',alpha=.2)
+   rr=[next(r for r in data if r['source']==s and r['structure_set']=='heldout_392' and r['band_range']==kind and r['coefficient']==name) for s in models];v=np.array([r['value_meV'] for r in rr]);lo=np.array([r['ci95_low_meV'] for r in rr]);hi=np.array([r['ci95_high_meV'] for r in rr]);ax.bar(np.arange(5),v,color=colors,width=.75);ax.vlines(np.arange(5),lo,hi,color='black',lw=2);ax.hlines(lo,np.arange(5)-.12,np.arange(5)+.12,color='black',lw=2);ax.hlines(hi,np.arange(5)-.12,np.arange(5)+.12,color='black',lw=2);ax.axhline(0,color='black',lw=.8);ax.set_title(name,fontsize=25);ax.set_ylabel('交换系数（meV）' if name.startswith('J') else '各向异性（meV）');ax.set_xticks([]);ax.grid(axis='y',alpha=.2)
+  from matplotlib.patches import Patch
+  fig.legend(handles=[Patch(facecolor=c,label=l) for c,l in zip(colors,labels)],loc='outside lower center',ncol=5,frameon=False,fontsize=20)
   fig.suptitle(f'CrI₃：{title}；验证＋测试集 392 个结构；95% 几何 bootstrap 区间',fontsize=25);fig.savefig(out/f'coefficients-{kind}.png',dpi=200);fig.savefig(out/f'coefficients-{kind}.pdf');plt.close(fig)
 
 def report(data):
@@ -88,6 +93,9 @@ def report(data):
   for source in ['DFT']+[m['id'] for m in models]:
    for name in names:
     r=next(r for r in data if r['source']==source and r['structure_set']=='heldout_392' and r['band_range']==kind and r['coefficient']==name);lines.append(f"| {source} | {name} | {r['value_meV']:.6g} [{r['ci95_low_meV']:.6g}, {r['ci95_high_meV']:.6g}] | {r['model_DFT_ratio']:.5g} [{r['ratio_ci95_low']:.5g}, {r['ratio_ci95_high']:.5g}] |")
+ lines+=['','## DFT 全部 980 个结构','', '| 能带范围 | 系数 | 数值 [95% 区间]（meV） |','|---|---|---:|']
+ for r in data:
+  if r['source']=='DFT' and r['structure_set']=='all_980':lines.append(f"|{r['band_range']}|{r['coefficient']}|{r['value_meV']:.6g} [{r['ci95_low_meV']:.6g}, {r['ci95_high_meV']:.6g}]|")
  lines+=['','95% 置信区间：以整套几何为抽样单位，有放回抽取与原集合相同数量的几何，重复 1000 次，每次重拟合 E0、J、K，再取 2.5% 和 97.5% 分位数。比值区间用同一次几何抽样中的模型系数除以 DFT 系数，保留两者相关性；抽样种子 20261016。','']
  unstable=[f"{r['source']}/{r['structure_set']}/{r['band_range']}/{r['coefficient']}" for r in data if r['DFT_bootstrap_denominator_sign_crossing']]
  if unstable:lines+=['DFT bootstrap 分母跨零（比值不稳定）：'+ '；'.join(unstable),'']
@@ -108,16 +116,38 @@ def report(data):
  (E/'report.md').write_text('\n'.join(lines))
 
 def finish():
- before=json.loads((C/'sha256-before.json').read_text());after={p:sha(p) for p in before};save(C/'sha256-after.json',after);mismatches=[p for p in before if before[p]!=after[p]];assert not mismatches,mismatches
+ for p in [E/'band-energies.csv',E/'fit.csv',E/'report.md']+list((E/'figures').glob('*')):
+  assert p.is_file() and p.stat().st_size>0,str(p)
+ before=json.loads((C/'sha256-before.json').read_text());after=json.loads((C/'sha256-after.json').read_text());mismatches=[p for p in before if before[p]!=after[p]];assert not mismatches,mismatches
  receipts=[]
  for p in E.rglob('receipt.json'):
   a=json.loads(p.read_text())
   if 'elapsed_seconds' in a:receipts.append(dict(path=str(p.relative_to(E)),**a))
- save(E/'completion.json',dict(status='complete',job_ids=sorted({r['job_id'] for r in receipts}),receipts=receipts,total_task_elapsed_seconds=sum(r['elapsed_seconds'] for r in receipts),peak_node_local_scratch_bytes=max(r.get('peak_scratch_bytes',0) for r in receipts),peak_RSS_bytes=max(r.get('peak_RSS_bytes',0) for r in receipts),sha256=dict(algorithm='SHA256',protected_file_count=len(before),all_unchanged=True,mismatches=mismatches,before='control/sha256-before.json',after='control/sha256-after.json'),storage=dict(S_count=100,S_bytes=json.loads((E/'overlap-checks.json').read_text())['S_total_bytes'],retained_bytes=sum(p.stat().st_size for p in E.rglob('*') if p.is_file()),raw_model_audit_structure_count=1),outputs=['band-energies.csv','fit.csv','report.md','figures/coefficients-all_occupied.png','figures/coefficients-all_occupied.pdf','figures/coefficients-valence.png','figures/coefficients-valence.pdf'],constraints=dict(cpu_only=True,training=False,DFT_SCF=False,excluded_node='qdd10nb24a01g1')))
+ output_hashes={str(p.relative_to(E)):sha(p) for p in list((E/'overlap').glob('*.npz'))+[E/'band-energies.csv',E/'fit.csv',E/'report.md']+list((E/'figures').glob('*'))+list((E/'audit-one-structure').glob('*')) if p.is_file()}
+ submission_jobs={}
+ for p in C.glob('*.json'):
+  try:
+   v=json.loads(p.read_text())
+   if isinstance(v,dict) and isinstance(v.get('job_id'),str):submission_jobs[p.name]=v['job_id']
+  except (ValueError,TypeError):pass
+ assert all(not r.get('node','').startswith('qdd10nb24a01g1') for r in receipts)
+ assert all(r.get('passed',True) for r in receipts)
+ save(E/'completion.json',dict(status='complete',submission_job_ids=submission_jobs,output_SHA256=output_hashes,job_ids=sorted({r['job_id'] for r in receipts}),receipts=receipts,total_task_elapsed_seconds=sum(r['elapsed_seconds'] for r in receipts),peak_node_local_scratch_bytes=max(r.get('peak_scratch_bytes',0) for r in receipts),peak_RSS_bytes=max(r.get('peak_RSS_bytes',0) for r in receipts),sha256=dict(algorithm='SHA256',protected_file_count=len(before),all_unchanged=True,mismatches=mismatches,before='control/sha256-before.json',after='control/sha256-after.json'),storage=dict(S_count=100,S_bytes=json.loads((E/'overlap-checks.json').read_text())['S_total_bytes'],retained_bytes=sum(p.stat().st_size for p in E.rglob('*') if p.is_file()),raw_model_audit_structure_count=1),outputs=['band-energies.csv','fit.csv','report.md','figures/coefficients-all_occupied.png','figures/coefficients-all_occupied.pdf','figures/coefficients-valence.png','figures/coefficients-valence.pdf'],constraints=dict(cpu_only=True,training=False,DFT_SCF=False,excluded_node='qdd10nb24a01g1')))
+def selfcheck():
+ d=design();known=np.array([1.7,-.4,.2,.075]);assert d['X'].shape[1]==4
+ offsets={g:100+3*i for i,g in enumerate(np.unique(d['geometry']))};fake=[]
+ for sid,g,x in zip(d['ids'],d['geometry'],d['X']):
+  for source,factor in [('DFT',1),('synthetic_model',.37)]:fake.append(dict(structure_id=str(sid),source=source,band_range='all_occupied',k_grid='6x6x1',energy_eV=(offsets[g]+x@(known*factor))/1000))
+ rr=fit_data(fake,'synthetic_model','all_occupied',set(d['ids']),'6x6x1',1000);error=max(abs(r['value_meV']-known[i]*.37) for i,r in enumerate(rr));ratioerror=max(abs(r['model_DFT_ratio']-.37) for r in rr);assert error<1e-9 and ratioerror<1e-9,(error,ratioerror)
+ assert all(abs(r['ratio_ci95_low']-.37)<1e-8 and abs(r['ratio_ci95_high']-.37)<1e-8 for r in rr)
+ save(C/'fit-selfcheck.json',dict(passed=True,known_coefficients_meV=known.tolist(),known_model_DFT_ratio=.37,maximum_coefficient_error_meV=error,maximum_ratio_error=ratioerror,test='recover known magnetic coefficients and paired geometry-bootstrap ratio with arbitrary geometry offsets',bootstrap_replicates=1000))
+
 def run(pilot):
  start=time.time();scratch=Path(tempfile.mkdtemp(prefix='cri3-exchange-fit-'+os.environ['SLURM_JOB_ID']+'-',dir='/tmp'));monitor=Monitor(scratch);dest=E/'pilot-fit' if pilot else E/'final-fit';dest.mkdir(exist_ok=True);success=False
  try:
-  data=collect();fitted=fit_all(data);figures(fitted);report(fitted);success=True
+  if pilot:selfcheck()
+  data=collect();fitted=fit_all(data);figures(fitted);report(fitted)
+  before=json.loads((C/'sha256-before.json').read_text());after={p:sha(p) for p in before};save(C/('sha256-pilot-after.json' if pilot else 'sha256-after.json'),after);assert before==after,'protected input SHA256 changed';success=True
  finally:
   monitor.close();shutil.rmtree(scratch);save(dest/'receipt.json',dict(passed=success,job_id=os.environ['SLURM_JOB_ID'],node=socket.gethostname(),elapsed_seconds=time.time()-start,peak_RSS_bytes=monitor.rss,peak_scratch_bytes=monitor.disk,scratch_removed=True,pilot=pilot))
  if not pilot:finish()

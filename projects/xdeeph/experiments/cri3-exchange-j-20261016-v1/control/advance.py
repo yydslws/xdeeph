@@ -8,7 +8,7 @@ def batch(name,command,cpus=8,mem=32768,minutes=240,dependency=None,array=None):
  s=BASE.replace('cri3-J-band-pilot',name).replace('--cpus-per-task=8',f'--cpus-per-task={cpus}').replace('--mem=32G',f'--mem={mem}M').replace('--time=04:00:00',f'--time={minutes//60:02}:{minutes%60:02}:00')
  # Every worker writes directly to an experiment-local file; cluster-forced stubs are archived below.
  needle='set -euo pipefail';redirect=f'\nexec >"{C}/{name}-${{SLURM_JOB_ID}}_${{SLURM_ARRAY_TASK_ID:-main}}.out" 2>"{C}/{name}-${{SLURM_JOB_ID}}_${{SLURM_ARRAY_TASK_ID:-main}}.err"'
- s=s.replace(needle,needle+redirect);s=s[:s.index('/usr/bin/time -v')]+f'/usr/bin/time -v {P} -B {command}\n';p=C/(name+'.sbatch');p.write_text(s);cmd=['sbatch','--parsable']
+ s=s.replace(needle,needle+redirect+f'\nscontrol show job "$SLURM_JOB_ID" >"{C}/slurm-${{SLURM_JOB_ID}}.txt"');s=s[:s.index('/usr/bin/time -v')]+f'/usr/bin/time -v {P} -B {command}\n';p=C/(name+'.sbatch');p.write_text(s);cmd=['sbatch','--parsable']
  if dependency:cmd+=['--dependency=afterok:'+str(dependency)]
  if array:cmd+=['--array='+array]
  cmd.append(str(p));job=subprocess.check_output(cmd,text=True).strip();return job
