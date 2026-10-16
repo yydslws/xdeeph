@@ -3,13 +3,22 @@ from pathlib import Path
 from collections import defaultdict,Counter
 import os,sys,stat,csv,json,gzip,hashlib,subprocess,time,datetime,re,errno
 R=Path('/share/lws/projects/xdeeph');I=R/'control/storage-inventory-20261016-v1';C=R/'control/cleanup';E=C/'storage-deletion-20261016-evidence';MAN=C/'storage-deletion-20261016.csv';LOG=C/'storage-deletion-20261016-log.csv'
+OLD_E=E;E=C/'storage-deletion-20261016-v2-evidence'
 J=lambda p:json.loads(Path(p).read_text())
 def save(name,obj):
  p=E/name
  with p.open('w') as f:json.dump(obj,f,ensure_ascii=False,indent=2);f.flush();os.fsync(f.fileno())
 def now():return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat()
 def command(args,name,timeout=60):
- a=subprocess.run(args,capture_output=True,text=True,timeout=timeout);(E/name).write_text(a.stdout+'\nSTDERR:\n'+a.stderr+'\nEXIT '+str(a.returncode));return a
+ for attempt in range(4):
+  try:
+   a=subprocess.run(args,capture_output=True,text=True,timeout=timeout*(attempt+1))
+   (E/name).write_text(a.stdout+'\nSTDERR:\n'+a.stderr+'\nEXIT '+str(a.returncode))
+   if a.returncode==0 or attempt==3:return a
+  except subprocess.TimeoutExpired:
+   (E/'tool-retries.log').open('a').write(now()+' timeout '+repr(args)+'\n')
+   if attempt==3:raise
+  (E/'tool-retries.log').open('a').write(now()+' retry '+repr(args)+'\n')
 hashcache={};hashbytes=0
 def sha(p):
  global hashbytes
@@ -39,14 +48,15 @@ def strings(ob):
  elif isinstance(ob,str) and ob.startswith('/'):yield ob
 def dependencies(tag):
  d={};sources={};a=command(['squeue','-h','-o','%i|%u|%T|%j|%Z|%o'],'squeue-'+tag+'.txt');assert a.returncode==0,'squeue failed'
- jobs=[]
+ jobs=[];reviewed=set()
  # Keep all previously established formal, environment and transitive job sources conservatively.
  for p,why in J(I/'dependency-paths.json').items():adddep(d,p,'盘点已知依赖: '+'; '.join(why[:2]))
  for l in a.stdout.splitlines():
   cells=l.split('|');assert len(cells)==6,l
   job,user,state,name,work,cmd=cells;jobs.append(job)
-  sc=command(['scontrol','show','job',job],'scontrol-'+tag+'-'+re.sub(r'[^\w.-]','_',job)+'.txt');assert sc.returncode==0,'scontrol failed '+job
-  m=re.search(r'\bCommand=(\S+)',sc.stdout);cmd=m.group(1) if m else cmd
+  # squeue %o already supplies the actual batch script; no scontrol on compressed arrays.
+  if cmd in reviewed:continue
+  reviewed.add(cmd)
   p=Path(cmd);assert p.is_file(),'无法读取作业脚本 '+cmd
   script=p.read_text(errors='replace');sources[str(p)]=script;adddep(d,str(p),'job '+job+' batch script')
   match=re.search(r'/experiments/([^/]+)/',cmd)
@@ -238,38 +248,50 @@ def preflight():
  save('manifest-complete.json',dict(time=now(),files=len(ok),allocated_bytes=sum(x['allocated_bytes'] for x in ok),manifest_sha256=sha(MAN),skipped_files=len(skip),protected_files=len(hashes)))
  print('PREFLIGHT COMPLETE',len(ok),sum(x['allocated_bytes'] for x in ok),'skips',len(skip),flush=True)
 
+class MissingAnalysis(Exception):pass
+
 def verify_analysis(exp,baseline,analysis):
  ps=analysis.get(exp,[])
  for p in ps:
-  assert Path(p).is_file(),'分析文件缺失 '+p
+  if not Path(p).is_file() or Path(p).stat().st_size==0:raise MissingAnalysis('分析文件缺失或为空 '+p)
   assert p in baseline,'分析文件无baseline '+p
   assert sha(p)==baseline[p]['sha256'],'分析结果变化 '+p
  return True
 
 def execute():
- assert (E/'manifest-complete.json').exists() and not LOG.exists(),'禁止未完成预检/重复执行'
- manifest=J(E/'manifest-complete.json');assert sha(MAN)==manifest['manifest_sha256']
- baseline=J(E/'protected-before.json');analysis=J(E/'analysis-paths.json');rows=list(csv.DictReader(MAN.open()));assert len(rows)==manifest['files']
+ assert (OLD_E/'manifest-complete.json').exists() and not (E/'deleted-files.jsonl').exists(),'禁止未完成预检/重复执行'
+ assert (OLD_E/'deleted-files.jsonl').stat().st_size==0,'上一轮有删除记录，需重新核实'
+ assert not list(csv.DictReader(LOG.open())), '原日志已有删除组，需重新核实'
+ assert os.getpriority(os.PRIO_PROCESS,0)==19
+ command(['df','-B1','/share'],'df-before.txt')
+ manifest=J(OLD_E/'manifest-complete.json');assert sha(MAN)==manifest['manifest_sha256']
+ baseline=J(OLD_E/'protected-before.json');analysis=J(OLD_E/'analysis-paths.json');rows=list(csv.DictReader(MAN.open()));assert len(rows)==manifest['files']
  for r in rows:
   for k in ['size_bytes','allocated_bytes','inode','device','mtime_ns']:r[k]=int(r[k])
  groups=defaultdict(list)
  for r in rows:groups[(r['experiment'],r['category'])].append(r)
  fields=['time','experiment','category','deleted_files','freed_allocated_bytes','freed_GiB','df_available_before','df_available_after','df_delta_bytes','analysis_exists_sha256_unchanged','rmdir_count']
  skipped=[];deleted=[];tally=defaultdict(lambda:[0,0]);completed=[]
- with LOG.open('x') as log,(E/'deleted-files.jsonl').open('x') as journal:
-  w=csv.DictWriter(log,fieldnames=fields);w.writeheader();log.flush();os.fsync(log.fileno())
+ with LOG.open('a') as log,(E/'deleted-files.jsonl').open('x') as journal:
+  w=csv.DictWriter(log,fieldnames=fields);log.flush();os.fsync(log.fileno())
   # Stable, explicit experiment order. Recheck queue at each category group (stricter than once per experiment).
   for index,((exp,cat),items) in enumerate(sorted(groups.items())):
-   deps=dependencies('group-'+str(index)+'-before');before=int(subprocess.check_output(['df','-B1','--output=avail','/share'],text=True).splitlines()[-1]);verify_analysis(exp,baseline,analysis)
+   deps=dependencies('group-'+str(index)+'-before');before=int(subprocess.check_output(['df','-B1','--output=avail','/share'],text=True).splitlines()[-1])
+   try:verify_analysis(exp,baseline,analysis)
+   except MissingAnalysis as ex:
+    skipped.extend(dict(path=x['path'],experiment=exp,category=cat,reason=str(ex),allocated_bytes=x['allocated_bytes']) for x in items);save('skipped-progress.json',skipped);continue
    n=sz=0;parents=set()
+   badregen=[]
    if cat.startswith('b'):
     regen=J(I/'regeneration-checks.json')
     for item in items:
      rr=regen.get(item['group'],regen.get(exp,{}))
      for src in rr.get('sources',[])+rr.get('graphs',[])+[rr.get('script',''),rr.get('graphscript','')]:
-      assert src and Path(src).exists() and (not Path(src).is_file() or Path(src).stat().st_size>0),'输入图生成来源在执行前缺失: '+src
+      if not src or not Path(src).exists() or (Path(src).is_file() and Path(src).stat().st_size==0):badregen.append(src)
    for item in items:
     p=item['path'];why=''
+    if badregen:
+     skipped.append(dict(path=p,experiment=exp,category=cat,reason='输入图生成来源缺失: '+repr(badregen),allocated_bytes=item['allocated_bytes']));continue
     try:
      st=os.lstat(p)
      if str(Path(p).resolve())!=p:why='执行前路径包含符号链接，跳过'
@@ -281,7 +303,8 @@ def execute():
      elif cat.startswith('c'):
       source=item['original']
       if not source or not Path(source).is_file():why='模型原件缺失'
-      elif sha(p)!=sha(source) or sha(source)!=baseline[source]['sha256']:why='模型SHA256与原件/基线不一致'
+      elif sha(source)!=baseline[source]['sha256']:raise RuntimeError('受保护模型原件SHA256变化: '+source)
+      elif sha(p)!=sha(source):why='模型副本SHA256与原件不一致'
      if why:skipped.append(dict(path=p,experiment=exp,category=cat,reason=why,allocated_bytes=item['allocated_bytes']));continue
      # Only an exact manifest regular file is unlinked; no recursive remover exists in this program.
      os.unlink(p);n+=1;sz+=item['allocated_bytes'];tally[cat][0]+=1;tally[cat][1]+=item['allocated_bytes'];parents.add(str(Path(p).parent))
@@ -310,7 +333,7 @@ def execute():
  print('DELETION COMPLETE',sum(v[0] for v in tally.values()),sum(v[1] for v in tally.values()),flush=True)
 
 def postcheck():
- before=J(E/'protected-before.json');hashcache.clear();changes=[];after={}
+ before=J(OLD_E/'protected-before.json');hashcache.clear();changes=[];after={}
  for i,(p,expected) in enumerate(before.items()):
   try:
    actual=sha(p);after[p]=actual
