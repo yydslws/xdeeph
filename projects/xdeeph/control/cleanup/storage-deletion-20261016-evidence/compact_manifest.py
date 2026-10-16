@@ -1,5 +1,6 @@
 from pathlib import Path
-import csv,json,hashlib,os
+import csv,json,hashlib,os,sys
+csv.field_size_limit(sys.maxsize)
 R=Path('/share/lws/projects/xdeeph');C=R/'control/cleanup';E=Path(__file__).parent;M=C/'storage-deletion-20261016.csv'
 assert not (C/'storage-deletion-20261016-log.csv').exists()
 info=json.loads((E/'manifest-complete.json').read_text());analysis=json.loads((E/'analysis-paths.json').read_text())
