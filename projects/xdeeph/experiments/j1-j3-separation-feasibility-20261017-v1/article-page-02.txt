@@ -1,0 +1,118 @@
+Nature Computational Science | Volume 3 | April 2023 | 321–327 322
+Brief Communication https://doi.org/10.1038/s43588-023-00424-3
+The workflow of xDeepH is illustrated in Fig. 1a. First, small-size 
+materials (simulated by small supercells) with diverse atomic and 
+magnetic configurations are calculated by constrained DFT for pre-
+paring datasets. Then deep neural networks representing 
+HDFT ({ℛ𝒯, {ℳ𝒯)  are trained on the datasets. Next, the neural networks 
+are applied to predict H DFT for materials with varying atomic and 
+magnetic structures. Based on H DFT, any electronic properties of 
+materials in the single-particle picture can be computed. By replacing 
+the DFT SCF calculation with deep neural networks, the method 
+greatly reduces the computational cost of electronic-structure cal-
+culation and enables the study of magnetic superstructures (for 
+example, magnetic skyrmions). The critical issue, however, is the 
+design of intelligent neural networks for modeling the mapping func-
+tion ({ℛ𝒯, {ℳ𝒯) ↦HDFT, using as much a priori knowledge as possible 
+for optimizing neural network performance.
+Two physical principles are essential to the deep learning problem 
+here, including the nearsightedness (or locality) principle of elec -
+tronic matter18 and the symmetry principle. Local physical properties 
+satisfying the nearsightedness principle are insensitive to distant 
+change of the chemical environment 18. For instance, charge density 
+is a local property, whereas the Kohn–Sham eigenstates are non-
+local. The latter depends sensitively on the global material structure, 
+which is complicated from the point of view of machine learning. In 
+general, qualities with local properties are more favorable for deep 
+learning than non-local ones19–21. Moreover, the fundamental physical 
+equations are equivariant under symmetry operations (for example, 
+translation, rotation and so on). The symmetry is an inherent prop -
+erty of physical data. Hence the use of symmetry properties could 
+substantially facilitate deep learning. In short, the principles of local-
+ity and symmetry are a priori knowledge of pivotal importance to  
+artificial intelligence.
+Let us first check the locality nature of the deep learning  
+target HDFT ({ℛ𝒯, {ℳ𝒯). In DFT calculations, plane waves and localized 
+orbitals are usually employed as basis functions. The localized  
+basis is preferred, as it is compatible with the locality principle. Under 
+the localized basis, the DFT Hamiltonian can be viewed as an ab initio 
+tight-binding Hamiltonian (see details in ‘DFT Hamiltonian under 
+localized basis’ in Methods). The Hamiltonian matrix block Hij, which 
+describes hopping between atoms i and j, has vanishing values for  
+atom pairs with distance dij > RC. The cut-off radius RC is determined by 
+the spread of orbital functions and usually on the order of a few ång-
+ströms. Importantly, Hij ({ℛ𝒯, {ℳ𝒯)  obeys the nearsightedness princi-
+ple, which is influenced only by changes in the chemical environment 
+of finite range RN.
+Noticeably, the influence induced by changes in {ℛ𝒯 and {ℳ𝒯 are 
+relevant to two kinds of nearsightedness length scales, denoted as RN1 
+and RN2, respectively. Formally, varying {ℛ𝒯  will alter the strong exter-
+nal potential in HDFT, whereas varying {ℳ𝒯  will mainly modify the rela-
+tively weak constraining fields, leading to minor influence on H DFT. It 
+is thus expected that the latter influence on HDFT is weaker in magnitude 
+and shorter in length scale (RN2 < RN1). Our results suggest that RN2 ≈ RC 
+(Supplementary Fig. 1), and RN1 is typically several times larger than 
+RC. The two distinct dependence behaviors of HDFT ({ℛ𝒯, {ℳ𝒯)  should 
+be accurately described together by the deep learning method. This 
+important issue will be addressed in the dataset preparation and neural 
+network design.
+The symmetry principle is another a priori knowledge of essential 
+importance to optimize deep learning performance. On HDFT ({ℛ𝒯, {ℳ𝒯)
+, the fundamental symmetry group is E(3)×{ I, 𝒯𝒯𝒯, which includes the 
+E(3) group (including translation, rotation and spatial inversion) in 
+direct product with identity I  and time reversal 𝒯𝒯 . These symmetry 
+operations may act on the atomic and magnetic structures or on both 
+orbital and spin spaces of HDFT, leading to equivariant transformation 
+requirements, as illustrated in Fig. 1b for spatial rotation and time 
+reversal. With information about one structure, H DFT  of all the 
+(Euclidean and time-reversal symmetries) in the representation of 
+HDFT ({ℛ𝒯, {ℳ𝒯), ensuring efficient and accurate deep learning. E(3) is the 
+Euclidean group in three-dimensional space, I is the identity operator 
+and 𝒯𝒯 is the time-reversal operator. The method is systematically tested 
+to show high precision (submillielectronvolt error) and good transfer-
+ability by example studies of magnetic superstructures ranging from 
+spin-spiral, nanotube and moiré magnets to magnetic skyrmions. Ben-
+efiting from extended capability and state-of-the-art performance, 
+xDeepH could find promising applications in future materials research 
+and stimulate the development of deep learning ab initio methods.
+Results and discussion
+Theoretical framework of xDeepH
+The deep learning DFT Hamiltonian (DeepH) method has been devel-
+oped to improve the efficiency of electronic-structure calculation, 
+which shows great potential to address the accuracy-efficiency dilemma 
+of DFT8,9. A substantial generalization of the method is required to 
+study a broad class of magnetic materials. For non-magnetic systems, 
+HDFT as a function of atomic structure {ℛ𝒯 is calculated by self-consist-
+ent field (SCF) iterations in DFT. The function HDFT ({ℛ𝒯)  is the learning 
+target of DeepH. In contrast, for magnetic systems, HDFT depends not 
+only on atomic structure but also on magnetic structure {ℳ𝒯. T o com-
+pute HDFT for a given {ℳ𝒯 , one needs to apply constrained DFT that 
+employs the Lagrangian approach to constrain magnetic configuration 
+and introduce constraining fields into the Kohn–Sham potential16. In 
+general, the mapping from {ℛ𝒯  and {ℳ𝒯  to the spin–orbital H DFT is 
+unique in constrained DFT17. HDFT for magnetic systems is also calculated 
+by SCF iterations but requires much more computational resource than 
+the non-magnetic counterpart. This is because the additional constrain-
+ing fields should be determined self-consistently, and an enlarged 
+Hamiltonian matrix non-diagonal in spin space must be considered.
+b
+Train HDFT
+H   –1
+R
+URHUR†H
+Equivariance with respect to E(3) × {I,   }
+{   }, {    }
+DFT
+a
+PredictTrain 
+Fig. 1 | Extended deep learning DFT Hamiltonian (xDeepH) method for 
+studying magnetic materials. a, Workflow of xDeepH. Equivariant neural 
+networks (middle) are used to represent the DFT Hamiltonian HDFT (right) as a 
+function of atomic structure {ℛ} and magnetic structure {ℳ} (left). The neural 
+network models are trained on DFT data on small-size structures (blue dashed box) 
+and applied to study magnetic superstructures, such as magnetic skyrmions. The 
+colored arrows denote magnetic moments. b, Equivariance of HDFT ({ℛ}, {ℳ}) 
+with respect to the E(3)×{ I,𝒯𝒯}  group, where E(3) is the Euclidean group in 
+three-dimensional space, I is the identity operator and 𝒯𝒯  is the time-reversal 
+operator. Transformations of rotation R and time-reversal 𝒯𝒯 are illustrated. The 
+colored balls and arrows denote atoms and magnetic moments, respectively.

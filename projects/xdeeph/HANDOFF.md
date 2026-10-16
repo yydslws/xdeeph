@@ -1,5 +1,54 @@
 # xDeepH 当前工作
 
+## 2026-10-17 当前状态
+
+当前主线：外部 onsite 标量平移残差校正，见 `experiments/onsite-shift-correction-20261017-v1/`；先pilot核对、按结构隔离选择校正器，再评估held-out J及oracle。
+
+状态核对时 `squeue -u lws -r` 无RUNNING/PENDING；`sacct` 数据库不可连接，历史作业未据队列空白推定完成。该快照不代表之后并行主线提交的状态。详见 `control/status-20261017/report.md`。
+
+加权训练与独立两倍长训练均有完成产物，旧文字补遗见 `control/status-20261017/weighted-double-long-status.md`。DTR收口见 `results/summaries/dtr-conclusion-20261017/conclusion.md`。
+
+### 10-10 至 10-16 实验索引（每项一句话）
+
+- `accuracy-vs-paper-20261016-v1`：结论：在本次完整测试集上，差距主要体现为当前模型预测误差更低，已检验的复数处理、补零和平均权重差异不能解释 4.62–18.78 倍差距；但已读取的论文正文和补充材料未给出足够精确的 MAE 定义与逐样本 split，尚不能证明在完全相同的论文评测协议下也提升同样倍数。 来源：`experiments/accuracy-vs-paper-20261016-v1/report.md`。
+- `basis-seeds-followup-20261010-v1`：seed后续实验的计划目录；完成结果分别见seed一致性、wide和ensemble实验，不单凭计划认定全部完成。 来源：`experiments/basis-seeds-followup-20261010-v1/PLAN.md`。
+- `batch-dependence-20261010`：batch组成会改变预测，已确认共享归一化依赖；非训练更新导致。 来源：`experiments/batch-dependence-20261010/results.md`。
+- `bs1-test-remeasure-20261010`：三个可测bs4模型改bs1推理后test MAE恶化85.318–193.942倍，13个配置不兼容模型跳过。 来源：`experiments/bs1-test-remeasure-20261010/results.md`。
+- `bs4-model-fix-check-20261016-v1`：三个模型均有修正方案使误差距训练分组口径小于5%，可单结构使用。 来源：`experiments/bs4-model-fix-check-20261016-v1/report.md`。
+- `cri3-bilayer-data-train-20261016-v1`：清华云盘链接失效，未取得双层数据，未下载整包或启动训练。 来源：`experiments/cri3-bilayer-data-train-20261016-v1/report.md`。
+- `cri3-exchange-j-20261016-v1`：全部占据带J1/DFT约4.832–6.735；K随模型差异很大，应按能带/结构口径分别报告。 来源：`experiments/cri3-exchange-j-20261016-v1/report.md`。
+- `cri3-j-error-decomposition-20261016-v1`：J1高估主要来自I onsite p/s标量；G160-long主要为I p与Cr d。 来源：`experiments/cri3-j-error-decomposition-20261016-v1/report.md`。
+- `cri3-nanotube-bands-paper-20261016-v1`：四模型、两磁结构的Γ–Z能带及论文DFT数字对照已完成，逐模型误差见主表。 来源：`experiments/cri3-nanotube-bands-paper-20261016-v1/report.md`。
+- `cri3-wide-degrees-20261012-v1`：5–20 度下，long 的 DTR 是 short 的 1.65–2.59 倍。 来源：`experiments/cri3-wide-degrees-20261012-v1/results.md`。
+- `deps-cuda12-stable-20261011-v1`：新环境里 bs 依赖仍在，最大相对差异 0.0615567；这次换版本没有消除问题。 来源：`experiments/deps-cuda12-stable-20261011-v1/results.md`。
+- `dft-rotation-check-20261014-v1`：原始OpenMX输入未找到，0度H复现条件未能核验；已完成图结构/磁矩方向一致性检查，未运行DFT。 来源：`experiments/dft-rotation-check-20261014-v1/report.md`。
+- `dft-soc-check-20261016-v1`：结论：CrI3 开了自旋轨道耦合；NiBr2 开了自旋轨道耦合。 来源：`experiments/dft-soc-check-20261016-v1/report.md`。
+- `dtr-locality-20261010-v1`：CrI3 审计结构的六配对合并新增 hopping R² 有 94.0% 在跳数 ≥1，但实空间最大份额仅是壳层 1 的 29.9%；NiBr2 审计结构的六配对合并新增 hopping R² 有 91.1% 在跳数 ≥1，但实空间最大份额仅是壳层 4 的 26.7%。 来源：`experiments/dtr-locality-20261010-v1/results.md`。
+- `dtr-physics-20261011-v1`：目前没有证据证明 stage 内 DTR 明显反映 J13 物理误差，也不能按预设标准直接宣布毛刺无害：DTR 的分层相关很弱，但 MAE 对物理误差并没有稳定为正。 来源：`experiments/dtr-physics-20261011-v1/results.md`。
+- `dtr-seed-consistency-20261010-v1`：CrI3 的 long 毛刺方向比 short 更依赖 seed，新增部分多数相关很弱，但三对仍有共享信号；NiBr2 G96 的新增部分共享更强，不能说全是随机长出来的。 来源：`experiments/dtr-seed-consistency-20261010-v1/results.md`。
+- `j-error-decomposition-20261011-v1`：DFT 的 J 在固定价带下拟合很稳：J13=-0.094167，95%区间 [-0.095319, -0.093113]，半宽约±1.17%；但换价带最大变33.75%，没通过先定的“所有设置±10%”标准。 来源：`experiments/j-error-decomposition-20261011-v1/results.md`。
+- `j-error-decomposition-20261012-v2`：修正后，七个模型的一阶近似都通过了 0.8–1.2 的闭合门槛。 来源：`experiments/j-error-decomposition-20261012-v2/results.md`。
+- `magnetic-coverage-20261010-v1`：两材料训练磁矩覆盖288/288球面格；覆盖不足不能统一解释long DTR增加。 来源：`experiments/magnetic-coverage-20261010-v1/results.md`。
+- `ni3d-onsite-shift-20261012-v1`：Ni d逐结构/原子平移是J偏小主因，G96-long42替DFT平移使比值0.724→0.968，联合Br p约0.983–0.990。 来源：`experiments/ni3d-onsite-shift-20261012-v1/results.md`。
+- `nibr2-depth5-short-20261013-v1`：五层短训练没有通过预设J门槛。 来源：`experiments/nibr2-depth5-short-20261013-v1/results.md`。
+- `nibr2-double-long-20261011-v1`：加长训练后，J13 仍停在原 long 的水平附近，末段也基本不涨了。 来源：`experiments/nibr2-double-long-20261011-v1/results.md`。
+- `nibr2-spiral-bands-paper-20261016-v1`：论文DFT带隙1.291052 eV；B20-short中点对齐MAE=1.781881 meV，单结构short优于long。 来源：`experiments/nibr2-spiral-bands-paper-20261016-v1/report.md`。
+- `nibr2-spiral-energy-20261016-v1`：long螺旋态比铁磁低约370–430 meV/Ni；3×3数据J1/J3混叠，属于不可信外推。 来源：`experiments/nibr2-spiral-energy-20261016-v1/report.md`。
+- `onsite-magnetic-dependence-20261013-v1`：近邻磁不变量仅解释约−7.5%至7.6%的总一阶J误差，简单描述量不足以解释大部分误差。 来源：`experiments/onsite-magnetic-dependence-20261013-v1/results.md`。
+- `onsite-weighted-retrain-20261013-v1`：加权best J=0.7738 [0.7462,0.8046]、全矩阵MAE为原long 0.982倍，未过门槛，独立两倍长训练状态已在新补遗补齐。 来源：`experiments/onsite-weighted-retrain-20261013-v1/results.md`。
+- `seed-ensemble-20261011-v1`：CrI3 long平均后DTR保留0.77–0.88，存在共享残差或幅度不均；NiBr2 long平均H的J=0.6511、seed均值0.6496，未明显受损。 来源：`experiments/seed-ensemble-20261011-v1/results.md`。
+- `smoothness-derivative-ranking-20261014-v1`：52模型求导后基函数间/seed内离散比最高0.72，低于2门槛，各组不能可靠排名。 来源：`experiments/smoothness-derivative-ranking-20261014-v1/figure-notes.md`。
+- `smoothness-figure-20261013-v1`：原子自身onsite高阶远小于验证误差；单路径观察不替代物理精度。 来源：`experiments/smoothness-figure-20261013-v1/figure-notes.md`。
+- `smoothness-hopping-bands-20261014-v1`：第9阶以上hopping/验证误差最高5.522%；NiBr2能量第3阶以上占低阶0.50%–6.07%，不能直接沿用onsite极光滑结论。 来源：`experiments/smoothness-hopping-bands-20261014-v1/figure-notes.md`。
+- `smoothness-robustness-20261014-v1`：五位置onsite高阶≤0.601%验证误差，hopping最高5.522%；约5%是量级而非严格上界。 来源：`experiments/smoothness-robustness-20261014-v1/figure-notes.md`。
+- `supercell-residual-source-20261015-v1`：主要超胞残差来自原有 TRLayerNorm 的填充边贡献；不是另外发现了一个新的归一化模块。 来源：`experiments/supercell-residual-source-20261015-v1/report.md`。
+- `supercell-size-test-20261015-v1`：1. 不校正时，NiBr2 超胞 H MAE（按模型和胞平均四结构）为 1298.6–4917.3 μeV，DFT 带隙中点 ±3 eV 内本征值 MAE 为 22.056–127.71 meV。 来源：`experiments/supercell-size-test-20261015-v1/report.md`。
+- `zenodo-xdeeph-dataset-check-20261015-v1`：CrI3公开包没有S且980结构含100套坐标，不能共用一个S；两包ID与本地图一致，抽样H吻合。 来源：`experiments/zenodo-xdeeph-dataset-check-20261015-v1/report.md`。
+
+## 历史：2026-10-06（原文保留）
+
+# xDeepH 当前工作
+
 ## 当前实验定义
 
 Basis Size Comparison：CrI3 / NiBr2；Gaussian 96 / 128 / 160；Bessel 12 / 16 / 20；

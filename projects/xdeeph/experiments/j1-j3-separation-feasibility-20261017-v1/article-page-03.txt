@@ -1,0 +1,137 @@
+Nature Computational Science | Volume 3 | April 2023 | 321–327
+ 323
+Brief Communication https://doi.org/10.1038/s43588-023-00424-3
+symmetry-related structures can be predicted via equivariant trans -
+formations. Thus, the benefit of incorporating a symmetry principle 
+into deep learning is considerable. The equivariance transformations 
+of the DFT Hamiltonian required by the E(3)×{ I, 𝒯𝒯𝒯 symmetry group 
+are described in ‘Equivariance transformations of DFT Hamiltonian’  
+in Methods.
+The Euclidean symmetry requirements can be preserved using 
+the framework of ENNs22,23. All of the feature vectors in ENNs have the 
+equivariant form xlm, which carries the irreducible representation of 
+the SO(3) group of dimension 2l  + 1, where l is an integer and m is an 
+integer or half-integer varying between −l and l. Feature vectors can be 
+converted to equivariant tensors (or vice versa) to construct the DFT 
+Hamiltonian via the Wigner–Eckart theorem: l 1 ⊗ l2 = |l1 − l2| ⊕ ⋯ ⊕  
+(l1 + l2), which changes tensor product ‘⊗’ into direct sum ‘⊕’ . How to 
+realize Euclidean equivariance is described in ‘Realization of Euclidean 
+equivariance’ in Methods.
+However, it seems difficult to handle the time-reversal equivari-
+ance within the original ENN framework, because time reversal intro-
+duces a non-trivial transformation of the DFT Hamiltonian in the  
+spin space (equation (2) in Methods), and complex-valued quantities  
+are prevalent in the problem. We find that this problem is  
+solved by applying the transformation 
+1
+2
+⊗
+1
+2
+=0 ⊕1 . Details of the 
+time-reversal symmetry are described in Supplementary Section 2. 
+Under the 0 ⊕ 1 representation, the effect of the time-reversal operator 
+becomes very simple: the signs are flipped for the imaginary part of 
+the l = 0 vector and the real part of the l  = 1 vector, and all others are 
+unchanged. This means, if we want to introduce time-reversal sym -
+metry to the ENN, we need to let the ENN output the real and imaginary 
+parts of the l = 0 and l = 1 vectors separately and introduce an additional 
+index t (t = 0, 1) into the rotation-equivariant vectors to mark their 
+‘time-reversal parity’: xl,tm 𝒯𝒯⟶ (−1)txl,tm . This additional parity should be 
+taken care of for all the input, output and internal vectors throughout 
+the ENN, but it can be treated in exactly the same way as the spatial 
+inversion. Spatial-inversion symmetry is already implemented in our 
+ENN framework, so introducing another parity index is a straightfor-
+ward generalization. Therefore, all the symmetry requirements by the 
+E(3)×{ I, 𝒯𝒯𝒯 group can be obeyed by the generalized ENN framework.
+Here we describe the ENN architecture for xDeepH. xDeepH  
+is based on a message-passing neural network4, using graphs of vertices 
+and edges to represent materials. Each atom associated with nuclear 
+charge Zi and magnetic moment m i is denoted by a vertex. Atomic  
+pairs with non-zero Hij are connected by directional edges associated 
+with interatomic distance vector rij. These features of vertices and 
+edges are input to an embedding layer, which is used to construct initial 
+equivariant feature vectors of different l. Each vector is also labeled by 
+the spatial-inversion and time-reversal parities (p, t). For instance, rij 
+has (p = 1, t = 0), and mi has (p = 0, t = 1). The ENN iteratively updates 
+the equivariant features for vertices vi and edges eij by updating them 
+using features of their neighborhood as proposed in DeepH-E311. Note 
+that non-linear activation functions are allowed for l = 0 vectors only, 
+and only even or odd activation functions are allowed to act on vectors 
+with p = 1 or t = 1. Otherwise, the equivariance of the ENN will get broken. 
+Importantly, interaction between vectors of different l is implemented 
+using a tensor product layer 22, zl3m3 = ∑m1 ,m2Cl1l2l3m1m2m3 xl1m1 yl2m2 , that 
+improves the capacity of ENN, where Cl1l2l3m1m2m3 are Clebsch-Gordan 
+coefficients and x, y, z  are equivariant vectors. Moreover, as the  
+feature vectors are translation invariant, the translation invariance  
+of ENN is respected. Contributions from different atoms are aggre -
+gated by summation such that the updated features are invariant  
+with respect to atomic permutations.
+An overview of the neural network architecture of xDeepH is 
+presented in Fig. 2. xDeepH embeds atomic and magnetic structures 
+as initial vertex and edge features, followed by successive vertex layers 
+and edge layers to update corresponding features. Distant 
+information of atomic structure {ℛ𝒯 is aggregated into features upon 
+successive stacking of layers. The influence of the local magnetic 
+moment on the DFT Hamiltonian is more localized. Regarding this 
+locality, we introduce magnetic information {ℳ𝒯  to the message-  
+passing neural network with strict locality, as illustrated in the  
+magnetic moment layer in Fig. 2b. We find that the approach makes  
+training more efficient and accurate compared with treating {ℛ𝒯  
+and {ℳ𝒯 on an equal footing (see ablation studies in Supplementary 
+Table 1). Finally, equivariant features on edges eij are used to construct 
+Hij. The xDeepH model is trained using DFT datasets by minimizing 
+the loss function defined as the mean-squared errors of the DFT 
+Hamiltonian matrix elements. Constraint DFT calculations are per-
+formed by using the OpenMX package 24. DFT datasets are prepared 
+by calculating many magnetic configurations for any given atomic 
+structure, which increases the learning weight on the subtle magnetic 
+effects. More details are described in ‘Dataset preparation’ in Meth-
+ods. A previous study developed the deep neural network SpookyNet 
+to learn the total energy and atomic forces of molecules, which not 
+only considers the nuclear degrees of freedom as input but also takes 
+the electronic degrees of freedom (including the total charge and 
+spin) into account 6. It is also based on the ENN method. A compre -
+hensive comparison between xDeepH and SpookyNet is presented 
+in Supplementary Section 7.
+Capability of xDeepH
+The performance of xDeepH is tested by example studies of increas-
+ing complexity. The first case study is on monolayer NiBr2, in which 
+spin-spiral magnetism exists25. We prepare DFT datasets by calculating 
+supercells of monolayer NiBr2 with equilibrium lattice structure and 
+random magnetic moment orientations at Ni sites (Extended Data  
+Fig. 1a), and use them for training, validation and testing. The distribu-
+tion of the mean absolute error (MAE; defined for the DFT Hamiltonian 
+matrix elements, if not mentioned explicitly) for the test set is shown 
+in Supplementary Fig. 2. The average MAE is as low as 0.56 meV. This 
+ensures reliable predictions of band structures for changing magnetic 
+configurations (Supplementary Fig. 3). Then xDeepH is applied to study 
+the band structure of the 19 × 1 spiral magnetism and obtains results 
+that are well consistent with DFT (Extended Data Fig. 1b), demonstrat-
+ing the good generalization ability of the method.
+The second case study is on nanotubes of monolayer CrI3, which 
+is one of the most investigated two-dimensional magnetic materials26. 
+Recent research on CrI3 nanotubes has revealed an intriguing magnetic 
+transition from ferromagnetism to curved magnetism with increas -
+ing nanotube diameter 27. The corresponding electronic-structure 
+study, however, is lacking. We prepare DFT datasets by calculating flat 
+monolayer sheets of CrI3 with randomly perturbed atomic and mag -
+netic configurations, and apply the trained xDeepH for the research 
+(Extended Data Fig. 1c). On the test sets of monolayer sheets, the aver-
+aged MAE is down to 0.36 meV, and the band structures predicted by 
+xDeepH match well with DFT results, showing quite high prediction 
+accuracy (Supplementary Figs. 5 and 6). T est calculations are per -
+formed to compare the computational cost between xDeepH and 
+DFT. The results indicate that the efficiency advantage of xDeepH over 
+DFT is substantial and becomes more considerable as the system size 
+increases (Supplementary Section 5). We further use xDeepH to study 
+(16, 16) CrI3 nanotubes for the two magnetic configurations proposed 
+by ref. 27. As the curved lattice and magnetism are unseen during 
+the training process, this is a strict test for xDeepH, especially on its 
+equivariant performance. Remarkably, the predicted band structure 
+(Extended Data Fig. 1d) and electric susceptibility (Supplementary  
+Fig. 7) are in perfect agreement with DFT benchmark data. The varia-
+tion in magnetism has a subtle influence on the band structure (Sup-
+plementary Fig. 8), and the subtle magnetic effects are well captured 
+by xDeepH. Therefore, this method is promising for studying magnetic 
+superstructures.

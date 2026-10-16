@@ -1,0 +1,150 @@
+Nature Computational Science | Volume 3 | April 2023 | 321–327
+ 325
+Brief Communication https://doi.org/10.1038/s43588-023-00424-3
+hl1l2m1σ1 ,m2σ2 R⟶
+∑
+m′1 ,σ′1 ,m′2 ,σ′2
+D
+l1 ⊗
+1
+2
+m1σ1 ,m′1σ′1 (R)[D
+l2 ⊗
+1
+2
+m2σ2 ,m′2σ′2 (R)]
+∗
+hl1l2
+m′1σ′1 ,m′2σ′2 ,
+(1)
+where the superscript * denotes the complex conjugate, and Dl1 ⊗
+1
+2 (R) 
+is the direct product of Wigner D-matrices Dl(R) and D12 (R), which act 
+on the orbital and spin spaces, respectively. Under 𝒯𝒯, {ℳ𝒯 changes sign, 
+{ℛ𝒯 is unchanged and HDFT is transformed by an antiunitary operator. 
+As real-valued orbital functions are employed here, the time-reversal 
+transformation gives
+hl1l2m1σ1 ,m2σ2 𝒯𝒯⟶ ⎧⎨
+⎩
+(hl1l2
+m1 (−σ1 ),m2 (−σ2 ))
+∗
+σ1 =σ2
+− (hl1l2
+m1 (−σ1 ),m2 (−σ2 ))
+∗
+σ1 ≠σ2.
+(2)
+On spatial inversion, {ℛ𝒯 and {ℳ𝒯 have odd and even parities, respec-
+tively. hl1l2 also has a well-defined parity, which is (−1)l1 +l2. Moreover, 
+HDFT ({ℛ𝒯 − r0, {ℳ𝒯)  is invariant under spatial translation, where r 0 
+denotes the origin and only the relative atomic positions are relevant 
+to the problem. Besides, H DFT  is equivariant under atomic 
+permutation.
+Realization of Euclidean equivariance
+T o maintain Euclidean equivariance, all the input, internal and output 
+feature vectors of ENNs are required to be equivariant. If a rotation R 
+is applied to the input coordinates of ENNs, the equivariant feature 
+vectors will transform accordingly: xlm R⟶ ∑m′Dlmm′ (R)xlm′, where the 
+equivariant feature vector xlm carries the irreducible representation of 
+the SO(3) group of dimension 2l  + 1, l is an integer or half-integer,  
+and m is an integer or half-integer varying between − l and l .  
+Moreover, feature vectors can be converted to equivariant tensors (or 
+vice versa) via the Wigner–Eckart theorem: l1 ⊗ l2 = |l1 − l2| ⊕ ⋯ ⊕ (l1 + l2),  
+which changes tensor product ‘⊗’ into direct sum ‘⊕’ . For example, a 
+representation of l 1 ⊗ l2 is constructed by Xl1l2m1m2 = ∑l3 ,m3Cl1l2l3m1m2m3 xl3m3 ,  
+where Cl1l2l3m1m2m3  are Clebsch–Gordan coefficients. The   
+equivariant rotation transformation rule of the tensor is 
+Xl1l2m1 ,m2 R⟶ ∑m′1 ,m′2Dl1m1 ,m′1 (R)Dl2m2 ,m′2 (R)Xl1l2m′1 ,m′2 . When excluding the spin 
+degrees of freedom and selecting real-valued Dl(R) for the orbital space, 
+hl1l2m1 ,m2  follows the same transformation rule as Xl1l2m1 ,m2  (equation ( 1)). 
+Thus, the spin-unpolarized DFT Hamiltonian can be represented by 
+the tensor, making the rotation-equivariant property preserved. In 
+contrast, using ENNs to construct the spin–orbital DFT Hamiltonian 
+is more complicated for the following reasons. First, the DFT Hamilto-
+nian matrix subblock corresponds to a special representation of 
+(l1 ⊗
+1
+2
+) ⊗ (l∗2 ⊗ 12 ∗), where l* denotes a representation whose rotation 
+transformation matrix is the complex conjugate of that for the repre-
+sentation l. Second, complex-valued quantities are generally involved 
+in half-integer representations, but only real-valued ENNs are currently 
+available for practical computation. The problem is addressed in the 
+DeepH-E3 method11, which proposes to convert the representation l* 
+into l by unitary transformation, and reduce half-integer representa-
+tions into integer ones by applying the Wigner–Eckart theorem.
+Neural network model
+On notations of building blocks in Fig. 2, ‘E3Linear’ is defined as
+E3Linear(x)
+l
+cm = ∑
+c′
+Wlcc′ xlc′m +blc, (3)
+where l is the angular momentum quantum number, m is the magnetic 
+quantum number, c  denotes the channel index, and Wlcc′ and blc are 
+learnable weights. T o preserve equivariance requirements, biases 
+blc ≠0 only for equivariant features x with l = 0, even spatial-inversion 
+index and even time-reversal index.
+‘(Ux) ⊗ (V y)’ denotes the tensor product operation between  
+features x and y, where U and V are learnable parameters. ‘E3Layer -
+Norm’ is used to normalize the feature while preserving equivariance11:
+E3LayerNorm(x)
+l
+cm =glc xlcm −μlmσl +ϵ +hlc, (4)
+where μlm and σl are the mean and the standard deviation of features, 
+respectively, glc and hlc are learnable weights, and ϵ is denominator for 
+realizing numerical stability. hlc has the same equivariance require -
+ments as blc in equation (3).
+The layer of ‘Non-linearity’ produces the non-linearity activation 
+function or the scalar gate on features x with l = 0 or l > 0, respectively. 
+For l = 0 features with even spatial-inversion index and even time-
+reversal index, the activation function sigmoid linear unit is used. In 
+addition, for other l = 0 features, the odd activation function tanh is 
+used to preserve equivariance with respect to spatial inversion and 
+time reversal.
+‘Embedding’ is used to construct initial features and transform 
+the interatomic distance vector r ij and magnetic moment m iinto  
+equivariant vectors. Initial vertex features v(0)i  are vector embeddings  
+of nuclear charge Zi. Initial edge features e(0)ij  are interatomic distances 
+|rij| expanded by Gaussian functions. Real spherical harmonics Y lm  
+acting on the vector input rij and mi are used to introduce equivariant 
+features with arbitrary l , and update vertex and edge features.  
+Inputs Ylm(mi) for non-magnetic atoms i are set to zero.
+In the magnetic moment layer, ‘MLP’ is multilayer perceptron, and 
+‘ Aggregation’ is used to aggregate the magnetic moment information 
+in the RC range to the edge feature elij :
+Slik =MLPlleft(escalarik ),k ∈𝒩𝒩i (5)
+Wljk′ =MLPlright(escalarjk′ ),k′ ∈𝒩𝒩j (6)
+Aggregation
+l
+(Sl,Wl, r, m)
+= ( ∑
+k∈𝒩𝒩i
+Slik (Yl( ̂rik)‖Yl( ̂mi)‖Yl( ̂mk)))‖‖‖‖
+( ∑
+k′ ∈𝒩𝒩j
+Wljk′ (Yl( ̂rjk′ )‖Yl( ̂mj)‖Yl( ̂mk′ ))) ,
+(7)
+where ‘scalar’ means spatial-inversion-even and time-reversa-even 
+equivariant feature with l  = 0, 𝒩𝒩i  is the set of neighbors of atom i , S  
+and W  are the outputs of equations (5 ) and (6 ), ̂r  and ̂m are unit  
+vectors of r and m, respectively, and ‘∥’ denotes vector concatenation. 
+Equation (7) introduces strict locality in the same spirit as ref. 15.
+Details of neural network training
+The xDeepH model was implemented with PyT orch, PyT orch Geometric 
+and e3nn23 libraries. The initial vertex and edge features were 64-dimen-
+sional. For the vertex and edge layers, equivariant vertex and edge 
+features were set to be 64 × 0eE + 32 × 1oE + 16 × 1eE + 16 × 2eE + 8 × 3o
+E + 8 × 4eE, where 64 × 0eE denotes 64 time-reversal-even equivariant 
+vectors carrying the l = 0 representation with even parity, and 32 × 0oE 
+denotes 32 time-reversal-even equivariant vectors carrying the l  = 1 
+representation with odd parity. For the intermediate magnetic moment 
+layer, equivariant edge features were set to be 64 × 0eE + 32 × 1oE + 16 × 
+1eE + 16 × 2eE + 8 × 3oE + 8 × 4eE + 64 × 0eO + 32 × 1oO + 16 × 1eO + 16 × 
+2eO + 8 × 3oO + 8 × 4eO, where 64 × 0eO denotes 64 time-reversal-odd 
+equivariant vectors carrying the l = 0 representation with even parity. 
+The output features of the last magnetic moment layer were set to carry 
+the irreducible representation required to construct the target Ham-
+iltonian matrix. Finally, the final edge features were passed through a 

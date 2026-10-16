@@ -1,0 +1,127 @@
+Nature Computational Science | Volume 3 | April 2023 | 321–327 326
+Brief Communication https://doi.org/10.1038/s43588-023-00424-3
+E3Linear layer to obtain the Hamiltonian matrix block. l = 0 to l = 4 was 
+used for Ylm(rij) and Ylm(mi). The neural network we use included three 
+vertex layers, three edge layers and three magnetic moment layers.
+Training was performed on an NVIDIA RTX 3090 graphics pro -
+cessing unit with a batch size of 1. The initial learning rate was set to 
+be 0.002, which decreases by a factor of 0.5 when the loss does not 
+decrease after 120 epochs. Supplementary Table 3 summarizes the 
+number of parameters of the neural network models and the data 
+splitting used for training, validation and testing, respectively, in each 
+dataset. For NiBr 2, we found that the deep learning model without 
+E3LayerNorm can achieve slightly lower loss. As a result, we used the 
+model without E3LayerNorm for this dataset, which brings a small 
+difference in the number of parameters.
+Computational details
+DFT calculations were performed by the OpenMX software package 
+(version 3.9)24 using pseudo-atomic localized basis functions, norm-
+conserving pseudopotentials and the Perdew–Berke–Ernzerhof-type 
+exchange-correlation functional. Constraint DFT as implemented in 
+OpenMX is applied to study systems with specified magnetic configu-
+rations. In all calculations, we constrain the orientation of magnetic 
+atoms (Ni and Cr) with 0.5 eV as the prefactor of spin constraint. The 
+spin–orbit coupling is included in the DFT calculations. For NiBr2, the 
+basis sets of Ni6.0H-s3p2d1 and Br7.0-s3p2d2 are used, including 14 
+basis functions for Ni with cut-off radius rc = 6.0 bohr and 19 basis func-
+tions for Br with rc = 7.0 bohr. The DFT + U method with a Hubbard cor-
+rection of U = 4.0 eV is applied to describe the 3d orbitals of Ni. For CrI3, 
+the basis sets of Cr6.0-s3p2d1 and I7.0-s3p2d2 pseudo-atomic orbitals 
+are used, including 14 basis functions for Cr with r c = 6.0 bohr and 19 
+basis functions for I with rc = 7.0 bohr. The convergence of basis sets in 
+the DFT calculations is confirmed by test calculations (Supplementary 
+Section 6.1). The influence of basis-set size on the training efficiency of 
+xDeepH is also checked (Supplementary Section 6.2). The energy cut-
+off is set to be 300 rydberg. T o generate datasets, a Monkhorst–Pack 
+k-mesh of 7 × 7 × 1 is used for supercell calculations of monolayer NiBr2 
+with 27 atoms, monolayer CrI3 with 32 atoms and bilayer CrI3 with 64 
+atoms. Meanwhile, a Monkhorst–Pack k-mesh of 3 × 15 × 1 is used for 
+monolayer NiBr2 with 19 × 1 spiral magnetism (114 atoms), 1 × 1 × 13 for 
+(16, 16) CrI3 nanotubes (256 atoms) and 3 × 5 × 1 for the 2 × 1 supercell 
+of twisted bilayer CrI3 with twist angle 81.79° (224 atoms).
+Dataset preparation
+The datasets in this work involve systems with randomly perturbed 
+atomic and magnetic configurations. Magnetic configurations are 
+constrained by specifying orientations of local magnetic moments of 
+magnetic sites (Ni or Cr). For uniform sampling of magnetic moment 
+orientations, we first generate M x, My, Mz ≈ N(0, 1) for each magnetic 
+site, where N(0, 1) stands for standard normal distribution. They are 
+then normalized by dividing √M2x +M2y +M2z. The resulting distribution 
+of magnetic orientation vector is equivalent to uniform distribution 
+on the unit sphere.
+For monolayer NiBr 2, we prepare DFT datasets by calculating 
+500 3 × 3 supercells of NiBr 2 with 27 atoms at the equilibrium lattice 
+structure with random magnetic moment orientations. For monolayer 
+CrI3, 100 different atomic structures of 2 × 2 supercells with 32 atoms 
+are prepared by introducing random atomic displacements (up to 
+0.1 Å) to the equilibrium lattice structure. For each atomic structure, 10 
+random magnetic configurations are generated with random magnetic 
+moment orientations. In total, 1,000 supercell structures with random 
+atomic and magnetic configurations are included in the datasets of 
+monolayer CrI 3. Training sets of bilayer CrI 3 are composed of 2 × 2 
+supercells containing 64 atoms. T o simulate a local environment of 
+different interlayer stacking patterns, the second layer is arranged 
+with an overall shift with respect to the first layer. The overall shift is 
+sampled by a uniform 16 × 16 grid of the supercell, yielding 256 atomic 
+configurations. In addition, random displacements up to 0.1 Å are intro-
+duced to each atom about their equilibrium positions. For each atomic 
+configuration, 10 random magnetic configurations are generated with 
+the aforementioned method. In total, 2,560 bilayer CrI 3 supercells 
+with 256 unique atomic configurations and 2,560 unique magnetic 
+configurations are prepared. All datasets are randomly divided into 
+training, validation and test sets with a ratio of 6:2:2.
+Data availability
+Source data for Extended Data Figs. 1 and 2 is available with this 
+paper. The dataset used to train the deep learning model is available 
+at Zenodo29.
+Code availability
+The code used in the current study is available at GitHub (https://github.
+com/mzjb/xDeepH) and Zenodo30.
+References
+1. Nagaosa, N. & Tokura, Y. Topological properties and  
+dynamics of magnetic skyrmions. Nat. Nanotechnol. 8,  
+899–911 (2013).
+2. Behler, J. & Parrinello, M. Generalized neural-network 
+representation of high-dimensional potential-energy surfaces. 
+Phys. Rev. Lett. 98, 146401 (2007).
+3. Zhang, L., Han, J., Wang, H., Car, R. & E, W. Deep potential 
+molecular dynamics: a scalable model with the accuracy of 
+quantum mechanics. Phys. Rev. Lett. 120, 143001 (2018).
+4. Gilmer, J., Schoenholz, S. S., Riley, P. F., Vinyals, O. & Dahl, G. E. 
+Neural message passing for quantum chemistry. In Proc.  
+34th International Conference on Machine Learning Vol. 70, 
+1263–1272 (JMLR.org, 2017); http://proceedings.mlr.press/v70/
+gilmer17a.html
+5. Schütt, K. T., Sauceda, H. E., Kindermans, P.-J., Tkatchenko, A. & 
+Müller, K.-R. SchNet—a deep learning architecture for molecules 
+and materials. J. Chem. Phys. 148, 241722 (2018).
+6. Unke, O. T. et al. Spookynet: learning force fields with electronic 
+degrees of freedom and nonlocal effects. Nat. Commun. 12, 7273 
+(2021).
+7. Schütt, K. T., Gastegger, M., Tkatchenko, A., Müller, K.-R. & Maurer, 
+R. J. Unifying machine learning and quantum chemistry with a 
+deep neural network for molecular wavefunctions. Nat. Commun. 
+10, 5024 (2019).
+8. Li, H. et al. Deep-learning density functional theory Hamiltonian 
+for efficient ab initio electronic-structure calculation. Nat. 
+Comput. Sci. 2, 367–377 (2022).
+9. Li, H. & Xu, Y. Improving the efficiency of ab initio electronic-
+structure calculations by deep learning. Nat. Comput. Sci. 2, 
+418–419 (2022).
+10. Unke, O. T. et al. SE(3)-equivariant prediction of molecular 
+wavefunctions and electronic densities. In 35th Conference 
+on Neural Information Processing Systems 14434–14447 
+(Curran Associates, 2021); https://openreview.net/
+forum?id=auGY2UQfhSu
+11. Gong, X. et al. General framework for E(3)-equivariant neural 
+network representation of density functional theory Hamiltonian. 
+Preprint at https://arxiv.org/abs/2210.13955 (2022).
+12. Su, M., Yang, J.-H., Xiang, H.-J. & Gong, X.-G. Efficient prediction of 
+density functional theory hamiltonian with graph neural network. 
+Preprint at https://arxiv.org/abs/2205.05475 (2022).
+13. Zhong, Y., Yu, H., Su, M., Gong, X. & Xiang, H. Transferable E(3) 
+equivariant parameterization for hamiltonian of molecules and 
+solids. Preprint at https://arxiv.org/abs/2210.16190 (2022).
+14. Batzner, S. et al. E(3)-equivariant graph neural networks for  
+data-efficient and accurate interatomic potentials. Nat. Commun. 
+13, 2453 (2022).

@@ -1,0 +1,129 @@
+Nature Computational Science | Volume 3 | April 2023 | 321–327 324
+Brief Communication https://doi.org/10.1038/s43588-023-00424-3
+Finally, we try a challenging study on quantum materials with 
+magnetic skyrmions. For this, we choose the moiré-twisted bilayer 
+CrI3 (Extended Data Fig. 2a), which has recently been predicted to 
+have magnetic skyrmions originating from the stacking-dependent 
+interlayer magnetic coupling of CrI3 (ref. 28). The influence of magnetic 
+skyrmions on electronic properties has rarely been studied before. The 
+neural network models are trained on DFT datasets obtained for sample 
+structures with a fixed twist angle θ  = 60°, and then applied to study 
+moiré-twisted structures of varying θ. Band structures and density of 
+states obtained from xDeepH match well with the DFT results for a new 
+twist angle θ = 81.79° (Supplementary Fig. 9), verifying the reliability of 
+the approach. Next, we consider a twist angle of θ = 63.48°, which has 
+magnetic skyrmions in a large supercell 28, as illustrated in Extended 
+Data Fig. 2a. For the ferromagnetic configuration, an extremely flat 
+valence band emerges in the system (Extended Data Fig. 2b), which 
+originates from the moiré twist. Noticeably, the flat band disappears 
+in the presence of magnetic skyrmions (Extended Data Fig. 2c), indicat-
+ing strong coupling between the two entities. This intriguing physics 
+relevant to flat bands and magnetic skyrmions will be further explored 
+in our future work.
+Discussion
+The xDeepH method enables efficient electronic-structure calculations 
+of large-scale magnetic materials, opening opportunities to explore 
+emergent quantum physics and diverse magnetic systems, such as 
+magnetic alloys, collinear or non-collinear magnetic systems, and peri-
+odic or non-periodic magnets. Moreover, the theoretical framework 
+of xDeepH could find general applications in future development of 
+deep learning ab initio methods, including the investigation of many-
+body interactions. For instance, xDeepH can be adapted to design 
+neural networks in full respect of fundamental physical principles for 
+representing other physical quantities, which is useful for exploring 
+general physical effects relevant to spin dynamics, electron–magnon 
+and phonon–magnon coupling, and so on. A more detailed discussion 
+is included in Supplementary Section 9. However, the current xDeepH 
+approach is not without limitations. For instance, considerable time is 
+required to perform spin-constrained DFT calculations and for train-
+ing neural network models, which hinders the dataset preparation 
+and neural network training, respectively. In-depth research is thus 
+needed to develop advanced spin-constrained DFT algorithms and to 
+optimize the neural network architecture.
+Methods
+DFT Hamiltonian under localized basis
+Localized basis is compatible with the locality principle. The orbital 
+functions have the form ϕiplm(r)= Ripl(r)Ylm( ̂r) , where the radial function 
+Ripl(r) is centered at the ith atom, p is the multiplicity index, and the 
+angular part Ylm( ̂r)  is the spherical harmonics of degree l and order m. 
+Herein the spin degree of freedom must be considered, which is labeled 
+by σ = ±1/2. The matrix element is then written as [Hij]
+p1p2 ;l1l2
+m1σ1 ,m2σ2, where the 
+subscript ‘DFT’ is omitted for simplicity. Hij is the Hamiltonian matrix 
+block describing hopping between atoms i and j. A notation of  
+Hamiltonian matrix subblock h ≡[Hij]
+p1p2
+ is introduced, the elements 
+of which have the form hl1l2m1σ1 ,m2σ2.
+Equivariance transformations of DFT Hamiltonian
+T o study magnetic systems, one must consider an additional input 
+of {ℳ𝒯 and take the spin space of the electronic Hamiltonian into 
+account. The Hamiltonian matrix subblock is the basic transforma-
+tion unit of symmetry operations. For instance, if applying an rota-
+tion R on {ℛ𝒯 and {ℳ𝒯, the Hamiltonian matrix subblock h  will 
+transform as follows:
+E3Linear
+z
+yx
+Non-linearity
+E3LayerNorm
+E3Linear
+MLP
+Interaction
+(∑   )
+∑     (vertex update)Vertex layer
+Edge layer
+Vertex layer
+Edge layer
+Magnetic moment
+layer
+Embedding
+Zi, rij, mi
+Y (rij)
+eij
+Hij
+eij(0)vi(0)
+eij(L)
+eij(L + 1)
+eij(L + 1)
+eij(L)
+eij(L)
+vj(L + 1)
+vi(L) vj(L)
+vi(L + 1)
+vi(L + 1)
+Magnetic moment
+layer
+Interaction
+Hamiltonian
+construction
+MLP Aggregation
+Interaction
+a b c
+Y (rik), Y (rjk/uni2032)
+Y (mk), Y (mk/uni2032)
+(k ∈    i, k/uni2032 ∈    j)
+Y (rij)
+(U x) ⊗ (V y)
+Y (rij)
+Y (mi)
+ǁ rij ǁ
+ǁ rij ǁ
+ǁ r ǁ
++
+ǁ
+ǁ
+ǁ
+Fig. 2 | Neural network architecture of xDeepH. a, Workflow of the xDeepH 
+model. Initial vertex and edge features are embedded by one-hot encoding and 
+Gaussian expansion, respectively. Features are updated alternately by vertex 
+layer and edge layer with interatomic distance vectors rij equipped with spherical 
+harmonics Ylm. Subsequently, a magnetic moment layer with strict locality is used 
+to include the magnetic moments mi of atoms as input. Finally, a Hamiltonian 
+construction layer is employed to build the DFT Hamiltonian matrix block Hij.  
+b, Details of the vertex layer (top), edge layer (middle) and magnetic moment layer 
+(bottom), containing the ‘Interaction’ block. c, Details of the ‘Interaction’ block. 
+The superscript (L) refers to the Lth layer. ∥ denotes vector concatenation and ⋅ 
+denotes element-wise multiplication. ∑𝒩𝒩  denotes the summation of neighbors 
+for features, which is only valid for the vertex layer.

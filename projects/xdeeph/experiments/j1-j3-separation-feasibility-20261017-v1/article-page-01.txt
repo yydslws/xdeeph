@@ -1,0 +1,73 @@
+Nature Computational Science | Volume 3 | April 2023 | 321–327
+ 321
+nature computational science
+https://doi.org/10.1038/s43588-023-00424-3
+Brief Communication
+Deep-learning electronic-structure 
+calculation of magnetic superstructures
+He Li    1,2,3,7, Zechen Tang1,7, Xiaoxun Gong1,4, Nianlong Zou    1, 
+Wenhui Duan    1,2,3,5  & Yong Xu    1,2,5,6 
+Ab initio studies of magnetic superstructures are indispensable to research 
+on emergent quantum materials, but are currently bottlenecked by the 
+formidable computational cost. Here, to break this bottleneck, we have 
+developed a deep equivariant neural network framework to represent the 
+density functional theory Hamiltonian of magnetic materials for efficient 
+electronic-structure calculation. A neural network architecture 
+incorporating a priori knowledge of fundamental physical principles, 
+especially the nearsightedness principle and the equivariance requirements 
+of Euclidean and time-reversal symmetries (E(3)×{ I, 𝒯𝒯𝒯), is designed, which 
+is critical to capture the subtle magnetic effects. Systematic experiments on 
+spin-spiral, nanotube and moiré magnets were performed, making the 
+challenging study of magnetic skyrmions feasible.
+The subject of magnetic superstructures, such as magnetic skyrmions, 
+moiré magnetism and spin-spiral magnets, has attracted intensive 
+research interest, opening opportunities to explore emergent physics 
+in quantum materials, including the skyrmion Hall effect, the topo -
+logical Hall effect, flat-band physics and so on1. Ab initio calculations 
+based on density functional theory (DFT) has become an indispensa-
+ble tool for research, but is only applicable to the study of small-scale 
+superstructures owing to the high computational cost. The recent 
+development of deep learning ab initio methods2–15 has shed light on 
+solving this bottleneck problem; these methods use artificial neural 
+networks to learn from ab initio data and apply neural networks for 
+material simulation without invoking ab initio codes, enabling the 
+study of large-scale material systems. However, current methods are 
+usually designed to treat systems without magnetism, which neglects 
+the dependence of material properties on magnetic structure; thus, 
+they are not suitable for the purpose.
+A key challenge of deep learning DFT calculations is to design deep 
+neural network models to represent the DFT Hamiltonian H DFT for 
+efficient electronic-structure simulation8,9. This problem has recently 
+been investigated for non-magnetic systems7–13. The counterpart prob-
+lem for magnetic systems is of great importance but faces some critical 
+challenges. First, an extra dependence on magnetic structure {ℳ𝒯  
+is introduced into HDFT (Fig. 1a), which is physically distinct from the 
+dependence on atomic structure {ℛ𝒯. Second, the spin degrees of 
+freedom are usually negligible in the non-magnetic case, but become 
+essential for magnetic systems. Consequently, H DFT becomes non-
+diagonal in spin space, leading to a larger number of non-zero matrix 
+elements (Fig. 1a). Third, satisfying fundamental symmetry conditions 
+is a prerequisite for achieving good performance in deep learning 
+problems8–11. Generalized symmetry requirements for neural network 
+models of H DFT are imposed by symmetry operations on both {ℳ𝒯  
+and {ℛ𝒯. This important issue has not been addressed before. Last but 
+not least, high-precision calculations are required to describe the 
+subtle magnetic effects, setting high standards for method develop-
+ment. In this context, substantial generalization of deep learning DFT 
+methods is urgently demanded by the research field.
+In this work, we develop an extended deep learning DFT Hamilto-
+nian (xDeepH) method, including theoretical framework, numerical 
+algorithm and computational code, which learns the dependence of the 
+spin–orbital DFT Hamiltonian on atomic and magnetic structures by 
+deep equivariant neural network (ENN) models, enabling efficient elec-
+tronic-structure calculation of large-scale magnetic materials. As a 
+critical innovation, we design an ENN architecture to incorporate physi-
+cal insights and respect the fundamental symmetry group E(3)×{ I, 𝒯𝒯𝒯 
+Received: 2 December 2022
+Accepted: 1 March 2023
+Published online: 26 April 2023
+ Check for updates
+1State Key Laboratory of Low Dimensional Quantum Physics and Department of Physics, Tsinghua University, Beijing, China. 2Tencent Quantum 
+Laboratory, Tencent, Shenzhen, China. 3Institute for Advanced Study, Tsinghua University, Beijing, China. 4School of Physics, Peking University, 
+Beijing, China. 5Frontier Science Center for Quantum Information, Beijing, China. 6RIKEN Center for Emergent Matter Science (CEMS), Wako, Japan. 
+7These authors contributed equally: He Li, Zechen Tang.  e-mail: duanw@tsinghua.edu.cn; yongxu@mail.tsinghua.edu.cn
