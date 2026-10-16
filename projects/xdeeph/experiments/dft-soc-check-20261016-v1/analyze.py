@@ -101,7 +101,10 @@ def report(summary,diag,fit):
  lines=[];decisions={}
  for mat,hal in [('CrI3','I'),('NiBr2','Br')]:
   mx=max(r['imag_max'] for r in summary if r['source']=='graph' and r['material']==mat and r['block_type']==hal+'_onsite_p' and r['spin_block'] in ['uu','dd'])
-  decisions[mat]='没开自旋轨道耦合' if mx<=1e-8 else ('不确定（存在明显虚部，需结合下列形状和拟合残差判断）' if mx>1e-5 else '不确定（虚部处于中间量级）')
+  d=next(r for r in diag if r['source']=='graph' and r['material']==mat and r['element']==hal and r['shell']=='p1')
+  f=next((r for r in fit if r['source']=='graph' and r['material']==mat and r['element']==hal and r['shell']=='p1'),None)
+  confirmed=mx>1e-5 and f is not None and f['residual_relative']<1e-3 and d['antisymmetric_max_eV']<1e-8 and d['opposite_spin_max_eV']<1e-8 and d['structure_variation_max_eV']<1e-3
+  decisions[mat]='开了自旋轨道耦合' if confirmed else ('没开自旋轨道耦合' if mx<=1e-8 else '不确定')
  lines += [f"结论：CrI3 {decisions['CrI3']}；NiBr2 {decisions['NiBr2']}。",'', '判断范围为指定数据中的原始 DFT Hamiltonian；没有读取 DFT 输入开关，不反推具体输入参数。CrI3 公开原始样本与全部本地图分别检查；NiBr2 由全部本地图及旧实验已验证的公开样本映射判断。', '',f"本次实际检查本地图 CrI3 {nstruct['CrI3']} 个、NiBr2 {nstruct['NiBr2']} 个结构，未使用 split 取子集。公开 CrI3 100_1 样本{'存在并已检查' if public.exists() else '已不存在，跳过'}。",'', '**计算原理与约定**','',
  'OpenMX 使用 px、py、pz 等实数轨道；旧实验对 NiBr2 overlaps.h5 的逐文件检查记录为 float64（sample-inspection.json），也支持实数轨道基组。NiBr2 原始 S 文件已由旧实验删除，本次只读该收据，不重新下载。', '',
  '在没有 SOC、实数势及沿 z 的交换场的前提下，H↑↑、H↓↓ 应为纯实数，虚部仅剩数值噪声。非共线交换场可使自旋非对角块为复数，因此 H↑↓、H↓↑ 虚部本身不是 SOC 证据。DFT+U 也可能使 Cr、Ni onsite d 块变复数，故将其单独列出，以 I、Br onsite p 及 hopping 同自旋块为主要证据。', '',
