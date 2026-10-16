@@ -64,6 +64,12 @@ def bands(g,mid):
  for name,ix in zip(['Gamma','X','S','Y'],ticks[:4]):row[name+'_VB_eV']=float(shifted[ix,1215]);row[name+'_CB_eV']=float(shifted[ix,1216])
  save(dest/'summary.json',row);return row
 
+def report_checks(checks):
+ text=['# 结论','','前置检查四模型均通过用户更新后的相对差≤1e-8，继续CPU螺旋能带试点；正式能带与最终对比尚未完成。','','相对差为114原子FM与3×3 FM按几何边配对的全部复数Hamiltonian矩阵元差值Frobenius范数，除以3×3参考范数。前两模型复用作业22895已完成的实测，其余模型由续跑试点实测。','','|模型|实测相对差|阈值|测量作业|','|---|---:|---:|---|']
+ for r in checks:text.append(f"|{r['model']}|{r['relative_Frobenius']:.12e}|1e-8|{r['measurement_job_id']}|")
+ text+=['','论文源数据已取得，论文DFT带隙1.291052eV；论文xDeepH相对DFT的中点对齐MAE=5.434985meV，最大误差23.576667meV。详细源数据与零点说明见control/attempt-22895/report.md，最终报告将保留并整合这些说明。']
+ (E/'report.md').write_text('\n'.join(text)+'\n')
+
 def run(pilot,index):
  global started,scratch,mon,meta
  started=time.time();assert os.environ.get('SLURM_JOB_ID');assert socket.gethostname()!='qdd10nb24a01g1';assert not os.environ.get('CUDA_VISIBLE_DEVICES');est=load(C/'space-estimate.json');assert est['share_estimated_bytes']<=20*2**30 or '--confirm-over-20gib' in sys.argv
@@ -75,12 +81,18 @@ def run(pilot,index):
   if pilot:
    # Gate every model before any spiral/band production.
    for m in MODELS:
+    previous=next((r for r in load(C/'attempt-22895/checks.json') if r['model']==m['id']),None)
+    if previous is not None:
+     row=dict(previous,threshold=1e-8,passed=previous['relative_Frobenius']<=1e-8,measurement_job_id='22895',reused_measurement=True);checks.append(row);save(E/'checks.json',checks)
+     if not row['passed']:raise RuntimeError('STOP_PRECONDITION: reused FM measurement exceeds 1e-8')
+     continue
     model=model_copy(m);pref=load(C/('padding-reference-'+m['id']+'.json'))['reference'];h=[]
     for name,a in [('FM-3x3',moments(base,axis,perp,aa,False)),('FM-19x1',moments(rect,axis,perp,aa,False))]:
      d,graph,p,_=infer(m,model,[a],m['id']+'-'+name,pref);hb=blocks(graph,p['FM'])[0];h.append(hb);discard(d)
-    u=np.concatenate([v.ravel() for v in h[1]]);v=np.concatenate([h[0][ref].ravel() for ref in refs]);rel=float(np.linalg.norm(u-v)/np.linalg.norm(v));row=dict(model=m['id'],relative_Frobenius=rel,threshold=1e-10,passed=rel<=1e-10);checks.append(row);save(E/'checks.json',checks);shutil.rmtree(model);del h,u,v
-    if not row['passed']:raise RuntimeError('STOP_PRECONDITION: '+m['id']+' FM relative difference exceeds 1e-10')
+    u=np.concatenate([v.ravel() for v in h[1]]);v=np.concatenate([h[0][ref].ravel() for ref in refs]);rel=float(np.linalg.norm(u-v)/np.linalg.norm(v));row=dict(model=m['id'],measurement_job_id=os.environ['SLURM_JOB_ID'],reused_measurement=False,relative_Frobenius=rel,threshold=1e-8,passed=rel<=1e-8);checks.append(row);save(E/'checks.json',checks);shutil.rmtree(model);del h,u,v
+    if not row['passed']:raise RuntimeError('STOP_PRECONDITION: '+m['id']+' FM relative difference exceeds 1e-8')
    index=2
+   report_checks(checks)
   m=MODELS[index];model=model_copy(m);pref=load(C/('padding-reference-'+m['id']+'.json'))['reference'];a=moments(rect,axis,perp,aa,True);d,graph,p,_=infer(m,model,[a],m['id']+'-spiral-19x1',pref);g=blocks(graph,p['spiral']);bands(g,m['id'])
   if pilot:
    dest=E/'audit';dest.mkdir();shutil.copy2(p['spiral'],dest/'hamiltonian_pred.h5');save(dest/'receipt.json',dict(model=m['id'],structure='spiral',sha256=sha(dest/'hamiltonian_pred.h5'),bytes=(dest/'hamiltonian_pred.h5').stat().st_size,graph_sha256=sha(graph)))

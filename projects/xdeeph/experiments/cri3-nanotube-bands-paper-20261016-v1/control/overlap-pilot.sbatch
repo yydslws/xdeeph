@@ -13,5 +13,6 @@ set -euo pipefail
 export CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu PYTHONDONTWRITEBYTECODE=1
 export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 MKL_NUM_THREADS=8
 export I_MPI_ROOT=/data/apps/intel/2025.3.1/mpi/2021.17
+export I_MPI_FABRICS=shm I_MPI_PIN=0
 export LD_LIBRARY_PATH=/data/apps/intel/2025.3.1/mpi/2021.17/lib:/data/apps/intel/2025.3.1/mkl/2025.3/lib:/data/apps/intel/2025.3.1/compiler/2025.3/lib:${LD_LIBRARY_PATH:-}
 /usr/bin/time -v /share/lws/environments/deeph-xlafix/bin/python -B experiments/cri3-nanotube-bands-paper-20261016-v1/control/validate_overlap.py
