@@ -51,7 +51,7 @@ def plot(data):
  models=[m['id'] for m in load(C/'models.json')];names=sorted({r['bin'] for r in data if r['bin'] not in ['DFT','model','exact_error','first_order_total']});scores={n:sum(abs(float(r['value_meV'])) for r in data if r['coefficient']=='J1' and r['bin']==n) for n in names};names=sorted(names,key=scores.get,reverse=True)
  fig,axs=plt.subplots(2,1,figsize=(20,13),layout='constrained');colors=['#287eb4','#ed9835','#43a16c','#a56aae']
  def chinese(n):
-  n=n.replace('Cr_onsite_','Cr自身 ').replace('I_onsite_','I自身 ').replace('_hopping','跳跃').replace('__scalar',' 无自旋').replace('__spin',' 自旋');return n
+  n=n.replace('Cr_onsite_','Cr自身 ').replace('I_onsite_','I自身 ').replace('_hopping','跳跃').replace('__scalar',' 自旋无关').replace('__spin',' 自旋相关');return n
  for ax,kind,title in zip(axs,['all_occupied','valence'],['全部占据带（1–280）','仅价带（113–280）']):
   for mi,m in enumerate(models):
    rr=[next(r for r in data if r['source']==m and r['band_range']==kind and r['bin']==n and r['coefficient']=='J1') for n in names];v=np.array([float(r['value_meV']) for r in rr]);lo=np.array([float(r['ci95_low_meV']) for r in rr]);hi=np.array([float(r['ci95_high_meV']) for r in rr]);x=np.arange(len(names))+(mi-1.5)*.2;ax.bar(x,v,.19,color=colors[mi],label=m.replace('CrI3-','').replace('-seed42',''));ax.vlines(x,lo,hi,color='black',lw=.8)
