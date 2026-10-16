@@ -12,4 +12,4 @@
 export CUDA_VISIBLE_DEVICES=""
 export PYTHONDONTWRITEBYTECODE=1
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-exec /usr/bin/time -v python3 -B experiments/cri3-bilayer-data-train-20261016-v1/pilot.py
+exec /usr/bin/time -v python3 -B experiments/cri3-bilayer-data-train-20261016-v1/pilot.py "$@"

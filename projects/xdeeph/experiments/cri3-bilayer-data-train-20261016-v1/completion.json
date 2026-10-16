@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "status": "stage_a_finished_link_invalid",
+  "overall_goal_completed": false,
+  "stopped_after": "stage_a",
+  "confirm_over_20gib": false,
+  "timestamp": "2026-10-16T10:46:21.760472+08:00",
+  "jobs": [
+    {
+      "job_id": 22890,
+      "kind": "network_pilot",
+      "node": "qdd10nb24a09g1",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "requested_gpus": 0,
+      "requested_cpus": 1,
+      "requested_memory_mib": 512,
+      "max_rss_kib": 23732,
+      "process_wall_seconds": 1.56,
+      "slurm_runtime": "00:00:02",
+      "evidence": "slurm-22890.txt"
+    },
+    {
+      "job_id": 22892,
+      "kind": "inventory_pilot",
+      "node": "qdd10nb24a09g1",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "requested_gpus": 0,
+      "requested_cpus": 1,
+      "requested_memory_mib": 512,
+      "max_rss_kib": 73772,
+      "process_wall_seconds": 14.03,
+      "slurm_runtime": "00:00:15",
+      "evidence": "slurm-22892.txt"
+    },
+    {
+      "job_id": 22893,
+      "kind": "network_confirm",
+      "node": "qdd10nb24a09g1",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "requested_gpus": 0,
+      "requested_cpus": 1,
+      "requested_memory_mib": 35,
+      "max_rss_kib": 22068,
+      "process_wall_seconds": 0.65,
+      "slurm_runtime": "00:00:01",
+      "evidence": "slurm-22893.txt"
+    },
+    {
+      "job_id": 22894,
+      "kind": "final_protection",
+      "node": "qdd10nb24a09g1",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "requested_gpus": 0,
+      "requested_cpus": 1,
+      "requested_memory_mib": 109,
+      "max_rss_kib": 37380,
+      "process_wall_seconds": 6.47,
+      "slurm_runtime": "00:00:07",
+      "evidence": "slurm-22894.txt"
+    }
+  ],
+  "job_process_seconds_sum": 22.709999999999997,
+  "max_rss_kib": 73772,
+  "new_dataset_structures": 0,
+  "raw_structure_samples_retained": 0,
+  "raw_scratch_peak_bytes": 0,
+  "archive_downloaded": false,
+  "crc32_verification": "not_run_no_accessible_zip",
+  "training": "not_started",
+  "test_mae": "not_measured",
+  "training_curve": "not_generated_no_training",
+  "sha256": {
+    "protected_files": 44,
+    "unchanged": true,
+    "before": "sha256-before.json",
+    "intermediate": "sha256-after.json",
+    "after": "sha256-final.json",
+    "artifacts": "artifacts-sha256.json",
+    "baseline_timing_limitation": "Lightweight preliminary text reads preceded the baseline; graph and model payload reads followed it."
+  },
+  "space": {
+    "share_available_bytes_at_finalize": 3579834765312,
+    "new_logical_bytes": 97247,
+    "new_allocated_bytes": 109568,
+    "peak_experiment_allocated_bytes": 109568,
+    "peak_scope": "experiment files plus directory metadata; monotonic accumulation, no dataset downloads or graph scratch; global /share fluctuations are not attributed to this task",
+    "graph_fp32_gib_formula": "22.405618273482027 * r",
+    "graph_fp64_nominal_gib_formula": "44.811236546964054 * r",
+    "r": "unknown: bilayer mean blocks / 1016",
+    "checkpoint_fp64_nominal_gib_per_snapshot": 0.33397902362048626,
+    "total_added_bytes_estimate": null,
+    "space_1_5x_gate_passed": false
+  },
+  "limitations": [
+    "Source URL returns HTTP 200 HTML saying Link does not exist; ZIP filename, length, Range support and directory unverified.",
+    "fp64 conflicts with actual fp32 G160-short reference; no training config written.",
+    "Initial two CPU jobs inherited external SBATCH log paths; only their four newly generated logs were relocated into this experiment.",
+    "sacct database unavailable; measured RSS comes from /usr/bin/time -v."
+  ],
+  "pending_stages": [
+    "valid_link_and_zip_audit",
+    "stage_b",
+    "stage_c",
+    "stage_d"
+  ]
+}

@@ -95,7 +95,7 @@ def run(pilot,index):
  if pilot:launch(receipt)
 
 def batch(name,cpus,mem,seconds,command,dependency=None):
- path=C/(name+'.sbatch');path.write_text('#!/bin/bash\n#SBATCH --job-name=nibr2-paper-'+name+'\n#SBATCH --partition=gpu\n#SBATCH --exclude=qdd10nb24a01g1\n#SBATCH --cpus-per-task='+str(cpus)+'\n#SBATCH --mem='+str(mem)+'M\n#SBATCH --time='+str(max(1,math.ceil(seconds/60)))+'\n#SBATCH --output='+str(C/(name+'-%j.out'))+'\n#SBATCH --error='+str(C/(name+'-%j.err'))+'\nset -euo pipefail\ncd '+str(R)+'\nexport CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 PYTHONDONTWRITEBYTECODE=1\nexec '+PY+' -B '+str(C/'workflow.py')+' '+command+'\n');args=['sbatch','--parsable']
+ path=C/(name+'.sbatch');path.write_text('#!/bin/bash\n#SBATCH --job-name=nibr2-paper-'+name+'\n#SBATCH --partition=gpu\n#SBATCH --exclude=qdd10nb24a01g1\n#SBATCH --cpus-per-task='+str(cpus)+'\n#SBATCH --mem='+str(mem)+'M\n#SBATCH --time='+str(max(1,math.ceil(seconds/60)))+'\n#SBATCH --output='+str(C/(name+'-%j.out'))+'\n#SBATCH --error='+str(C/(name+'-%j.err'))+'\nset -euo pipefail\ncd '+str(R)+'\nexport CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 PYTHONDONTWRITEBYTECODE=1\nexec '+PY+' -B '+str(C/'workflow.py')+' '+command+'\n');args=['sbatch','--parsable','--output='+str(C/(name+'-%j.out')),'--error='+str(C/(name+'-%j.err'))]
  if dependency:args+=['--dependency='+dependency]
  return subprocess.check_output(args+[str(path)],text=True).strip().split(';')[0]
 def launch(receipt):
