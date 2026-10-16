@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-16T11:26:04+00:00
+Last checked: 2026-10-16T11:35:47+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -16,7 +16,6 @@ No jobs.
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 15313 | evaluation |  | all-trained-evaluation-20261001 | UNKNOWN |  |
 | 15393 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 15397 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
 | 15399 | evaluation |  | basis-dependencies-20261003 | UNKNOWN |  |
