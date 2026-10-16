@@ -20,7 +20,7 @@ def make():
   lines += [f"- **{source}**：按两种能带范围的 |ΔJ1| 合计排序，前两类为 `{top[0]}`、`{top[1]}`。"+'；'.join(parts)+'。']
  lines+=['','以上排名使用单类一阶贡献回归出的 ΔJ1，单位 meV，方向向量归一化；正值表示该类使模型 J1 比 DFT 更大。直接替换保留其余模型 H，把选中类别的误差置零，再完整求解广义本征值。替换消去比例=(原模型 J1−替换后 J1)/(原模型 J1−DFT J1)，这是因果干预检验，不假设一阶近似精确。','', '## 与 NiBr2 的比较','','NiBr2 的修正版分解在七个模型上均通过 0.8–1.2 的 J 闭合门槛，主要项是 Ni onsite 价轨道和 Br onsite，半芯贡献修正后很小；其 DFT J13 为负，正的误差贡献使 J 向零移动，因而模型 |J| 偏小。CrI3 的 DFT J1 为正，模型 J1 偏大，是否同样由 onsite 主导应看本报告的有符号 ΔJ1 和直接替换，而不能因总 MAE 小或误差相关性高预设来源。NiBr2 当时使用 Huber 和按结构 bootstrap，本次严格沿用 CrI3 原实验的普通最小二乘、每几何独立 E0 和按几何 bootstrap，两者数值不直接相减。','', '## 流程一致性','', '|模型|共有测试结构|本次 MAE (meV)|accuracy a (meV)|逐结构最大差 (meV)|','|---|---:|---:|---:|---:|']
  for r in load(C/'consistency-summary.json')['rows']:lines.append(f"|{r['source']}|{r['test_structures']}|{r['new_MAE_meV']:.10g}|{r['reference_MAE_meV']:.10g}|{r['max_per_structure_difference_meV']:.4g}|")
- lines+=['','## 主要类别的有符号贡献','','ΔJ1 是对单类一阶能量贡献拟合得到的交换系数；正值使模型偏大，负值抵消偏大。下表列出每个模型排名前两类，完整分类以及 J2/J3/K 见 bin-fits.csv。','','|模型|窗口|类别|ΔJ1 [95% CI] (meV)|真实总 ΔJ1 (meV)|','|---|---|---|---:|---:|']
+ lines+=['','## 主要类别的有符号贡献','','ΔJ1 是对单类一阶能量贡献拟合得到的交换系数；正值使模型偏大，负值抵消偏大。下表列出每个模型排名前两类，完整分类以及 J2/J3/K 见 bin-fits.csv。图展示按全部模型和窗口 |ΔJ1| 合计排名的前九类，其余类别有符号求和并以同批几何 bootstrap 计算区间；该合计不表示这些项彼此同源。','','|模型|窗口|类别|ΔJ1 [95% CI] (meV)|真实总 ΔJ1 (meV)|','|---|---|---|---:|---:|']
  for m in load(C/'models.json'):
   source=m['id'];top=load(C/'category-ranking.json')[source]['top_two']
   for kind in ['all_occupied','valence']:
@@ -49,13 +49,23 @@ def plot(data):
  from matplotlib import font_manager
  font=R/'experiments/cri3-nanotube-bands-paper-20261016-v1/fonts/wqy/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc';font_manager.fontManager.addfont(str(font));plt.rcParams.update({'font.family':font_manager.FontProperties(fname=str(font)).get_name(),'font.size':17,'axes.unicode_minus':False,'pdf.fonttype':42})
  models=[m['id'] for m in load(C/'models.json')];names=sorted({r['bin'] for r in data if r['bin'] not in ['DFT','model','exact_error','first_order_total']});scores={n:sum(abs(float(r['value_meV'])) for r in data if r['coefficient']=='J1' and r['bin']==n) for n in names};names=sorted(names,key=scores.get,reverse=True)
- fig,axs=plt.subplots(2,1,figsize=(20,13),layout='constrained');colors=['#287eb4','#ed9835','#43a16c','#a56aae']
+ allnames=list(names);names=allnames[:9];others=allnames[9:]
+ if others:
+  raw=csvread(E/'bin-contributions.csv');extra=[]
+  for m in models:
+   for kind in ['all_occupied','valence']:
+    sums={}
+    for r in raw:
+     if r['source']==m and r['band_range']==kind and r['bin'] in others:sums[r['structure_id']]=sums.get(r['structure_id'],0.)+float(r['contribution_eV'])
+    ids=sorted(sums);co,bo,rm,r2=regress([sums[i] for i in ids],ids);lo,hi=np.percentile(bo[:,0,0],[2.5,97.5]);extra.append(dict(source=m,band_range=kind,bin='其他类别合计',coefficient='J1',value_meV=float(co[0,0]),ci95_low_meV=float(lo),ci95_high_meV=float(hi)))
+  data=data+extra;names+=['其他类别合计']
+ fig,axs=plt.subplots(2,1,figsize=(20,12),layout='constrained');colors=['#287eb4','#ed9835','#43a16c','#a56aae']
  def chinese(n):
   n=n.replace('Cr_onsite_','Cr自身 ').replace('I_onsite_','I自身 ').replace('_hopping','跳跃').replace('__scalar',' 自旋无关').replace('__spin',' 自旋相关');return n
  for ax,kind,title in zip(axs,['all_occupied','valence'],['全部占据带（1–280）','仅价带（113–280）']):
   for mi,m in enumerate(models):
    rr=[next(r for r in data if r['source']==m and r['band_range']==kind and r['bin']==n and r['coefficient']=='J1') for n in names];v=np.array([float(r['value_meV']) for r in rr]);lo=np.array([float(r['ci95_low_meV']) for r in rr]);hi=np.array([float(r['ci95_high_meV']) for r in rr]);x=np.arange(len(names))+(mi-1.5)*.2;ax.bar(x,v,.19,color=colors[mi],label=m.replace('CrI3-','').replace('-seed42',''));ax.vlines(x,lo,hi,color='black',lw=.8)
-  ax.axhline(0,color='black',lw=.8);ax.set_xticks(np.arange(len(names)),[chinese(n) for n in names],rotation=65,ha='right',fontsize=11);ax.set_ylabel('该类造成的 ΔJ1（meV）');ax.set_title(title+'；95% 几何 bootstrap 区间');ax.grid(axis='y',alpha=.2)
+  ax.axhline(0,color='black',lw=.8);ax.set_xticks(np.arange(len(names)),[chinese(n) for n in names],rotation=30,ha='right',fontsize=15);ax.set_ylabel('该类造成的 ΔJ1（meV）');ax.set_title(title+'；95% 几何 bootstrap 区间');ax.grid(axis='y',alpha=.2)
  handles,labels=axs[0].get_legend_handles_labels();fig.legend(handles,labels,loc='outside upper center',ncol=4,frameon=False);fig.savefig(E/'J1-error-by-category.png',dpi=200);fig.savefig(E/'J1-error-by-category.pdf');plt.close(fig)
 def main(pilot):
  start=time.time();scratch=Path(tempfile.mkdtemp(prefix='cri3-jerr-report-',dir='/tmp'));mon=Monitor(scratch);dest=E/('report-pilot' if pilot else 'report-final');dest.mkdir(exist_ok=True);passed=False
