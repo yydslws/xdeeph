@@ -22,3 +22,6 @@
 跟踪器既有500行硬截断，本轮发现2200行，自动表不能覆盖所有后续实验。遵照仅文档要求未改代码；登记源可被发现器读取，但下次刷新仍会截断且重建current.md手动附加段。完整索引与README入口保留，不宣称永久修复自动刷新。
 
 保护：135个旧文件在文档编写阶段起止SHA256完全一致，76份submission源另逐项复核一致；未打开checkpoint、图或split，无删除。首次只读浏览先于hash基线，故核验不覆盖该最初浏览时间段。见 `preservation-check.json`、`preservation-start.json`、`preservation-end.json`。HANDOFF历史原文已程序验证逐字保留。
+
+
+主线后续执行状态见 [mainline-progress.md](mainline-progress.md)：两个pilot已通过，全量200任务及最终汇总25109已提交；该进展由主线更新，原上表保留任务2完成时的时间快照。

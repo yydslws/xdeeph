@@ -6,6 +6,7 @@ from pathlib import Path
 R=Path('/share/lws/projects/xdeeph');E=Path(__file__).resolve().parents[1];C=E/'control'
 sys.path[:0]=[str(C/'deps'),str(C),str(R/'code'),str(R/'control/storage-slim-20261011/v2')]
 import numpy as np
+import h5py
 from scipy import linalg
 import storage_slim as slim
 from evaluation import physical_consistency as pc
@@ -162,7 +163,9 @@ def infer_chunk(m,kind,chunk,chunk_size=20):
     with oldfile.open() as f:old_cr={(r['structure_id'],r['source']):float(r['energy_eV']) for r in csv.DictReader(f) if r['band_range']=='all_occupied' and r['k_grid']=='6x6x1'}
    with zipfile.ZipFile(graph) as z:
     for i,sid in enumerate(ids):
-     rec=record(z,i);counts,S=sb_for(rec,material,p);sites=onsite(rec,S);pred=pc.read_hdf5_blocks(predictions[sid],rec['edge_key'],counts);dft=pc.decode_graph_labels(rec['label'],rec['shape_mask'],rec['edge_key'],counts,19)
+     rec=record(z,i);assert rec['magmom'].dtype==np.float64
+     with h5py.File(predictions[sid]) as h:assert h['entries'].dtype==np.complex128,('prediction precision',sid,h['entries'].dtype)
+     counts,S=sb_for(rec,material,p);sites=onsite(rec,S);pred=pc.read_hdf5_blocks(predictions[sid],rec['edge_key'],counts);dft=pc.decode_graph_labels(rec['label'],rec['shape_mask'],rec['edge_key'],counts,19)
      output=dest(m)/kind/f'{sid}.npz';output.parent.mkdir(parents=True,exist_ok=True)
      if kind=='train':write_train(output,rec,pred,dft,sites,sid)
      else:
