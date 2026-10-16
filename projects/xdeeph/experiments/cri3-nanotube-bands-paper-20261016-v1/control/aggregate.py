@@ -17,7 +17,7 @@ def csvout(p,rows):
  with p.open('w',newline='') as f:
   w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 font_manager.fontManager.addfont(str(E/'fonts/wqy/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'));plt.rcParams.update({'font.family':'WenQuanYi Zen Hei','font.size':17,'axes.unicode_minus':False,'pdf.fonttype':42})
-missing=[];allbands={};summary=[];csvrows=[];comparisons=list(csv.DictReader((E/'paper-comparison.csv').open()));pairdiff=[]
+missing=[];allbands={};summary=[];csvrows=[];comparisons=[r for r in csv.DictReader((E/'paper-comparison.csv').open()) if r['model'] not in {m['id'] for m in models}];pairdiff=[]
 for m in models:
  for mag in ['radial','fm']:
   files=[E/'kpoints'/m['id']/mag/f'k-{i:03}.npy' for i in range(60)]
@@ -47,7 +47,7 @@ with np.load(E/'paper-source-data/edfig1d.npz') as paper:
     for j,b in enumerate(bands):ax.plot(np.linspace(0,1,60),ref[b],'.',color='black',ms=1.6,label='论文 DFT' if j==0 else None,rasterized=True)
     ax.set_ylim(lo,hi);ax.set_xlim(0,1);ax.spines['bottom' if row==0 else 'top'].set_visible(False);y=0 if row==0 else 1;d=.012;kw=dict(transform=ax.transAxes,color='k',clip_on=False,lw=1);ax.plot((-d,d),(y-d,y+d),**kw);ax.plot((1-d,1+d),(y-d,y+d),**kw)
    axs[0,col].set_title('磁矩沿径向' if mag=='radial' else '铁磁：磁矩沿 x 方向',pad=15);axs[0,col].tick_params(bottom=False,labelbottom=False);axs[1,col].set_xticks([0,1],['Γ','Z']);axs[1,col].set_xlabel('沿管轴的波矢路径')
-  axs[0,0].legend(frameon=False,fontsize=12,ncol=1,loc='upper right');fig.supylabel('能量相对各自带隙中点（eV）',x=.025);fig.suptitle('CrI₃ (16,16) 理想纳米管：'+('四模型对照' if len(selected)>1 else selected[0]['id']),fontsize=20);fig.subplots_adjust(left=.105,right=.98,top=.89,bottom=.12);fig.savefig(E/(name+'.png'),dpi=220);fig.savefig(E/(name+'.pdf'));plt.close(fig)
+  handles,labels=axs[0,0].get_legend_handles_labels();fig.legend(handles,labels,frameon=False,fontsize=12,ncol=5,loc='lower center',bbox_to_anchor=(.53,.01));fig.supylabel('能量相对各自带隙中点（eV）',x=.025);fig.suptitle('CrI₃ (16,16) 理想纳米管：'+('四模型对照' if len(selected)>1 else selected[0]['id']),fontsize=20);fig.subplots_adjust(left=.105,right=.98,top=.89,bottom=.17);fig.savefig(E/(name+'.png'),dpi=220);fig.savefig(E/(name+'.pdf'));plt.close(fig)
  if not missing:
   for m in models:plot([m],m['id'])
   plot(models,'four-model-overlay')
