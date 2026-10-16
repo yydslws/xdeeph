@@ -4,7 +4,7 @@ E=Path(__file__).resolve().parents[1];os.environ['MPLCONFIGDIR']=str(E/'control/
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
-font_manager.fontManager.addfont(str(E/'fonts/NotoSansSC.ttf'));plt.rcParams.update({'font.family':'Noto Sans SC','font.size':17,'axes.unicode_minus':False,'pdf.fonttype':42})
+font_manager.fontManager.addfont(str(E/'fonts/wqy/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'));plt.rcParams.update({'font.family':'WenQuanYi Zen Hei','font.size':17,'axes.unicode_minus':False,'pdf.fonttype':42})
 with np.load(E/'paper-source-data/edfig1d.npz') as z:
  fig,axs=plt.subplots(2,2,figsize=(13,8.2),sharex=True,gridspec_kw={'hspace':.09,'wspace':.18})
  for col,mag in enumerate(['radial','fm']):

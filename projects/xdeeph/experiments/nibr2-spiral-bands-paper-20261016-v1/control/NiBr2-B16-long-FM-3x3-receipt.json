@@ -1,0 +1,142 @@
+{
+  "code_sha256": {
+    "runner.py": "12c92b03ae3792f2cf14a700cb93251cd4e070b872763316b7c035c2d410372a",
+    "workflow.py": "ea2e8de0a3ff87843001423e6f92c00f167b30562716b54a18c96a2107c6cf46",
+    "geometry.py": "54cf4d66730f73c247e328dc16e054ef5d79ded596c2028629b84ca55d1b92a3"
+  },
+  "tag": "NiBr2-B16-long-FM-3x3",
+  "model": "NiBr2-B16-long",
+  "job_id": "22902",
+  "seconds": 130.60605645179749,
+  "runtime": {
+    "devices": [
+      "cpu:0"
+    ],
+    "x64": true,
+    "norms": [
+      [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sector": "E",
+          "rows": 1053,
+          "Qreal": 109783613340.32191,
+          "Qpad": 11117903.542097045,
+          "real_rows": 1026,
+          "S_per_row": 104268500.70642357,
+          "effective_reference_S_per_row": 104268500.70642357
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sector": "O",
+          "rows": 1053,
+          "Qreal": 2206677238.983324,
+          "Qpad": 0.0,
+          "real_rows": 1026,
+          "S_per_row": 2095609.9135644103,
+          "effective_reference_S_per_row": 2095609.9135644103
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sector": "E",
+          "rows": 1053,
+          "Qreal": 6016332.717752443,
+          "Qpad": 44847.74961424217,
+          "real_rows": 1026,
+          "S_per_row": 5756.106806616035,
+          "effective_reference_S_per_row": 5756.106806616034
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sector": "O",
+          "rows": 1053,
+          "Qreal": 42532345.496204466,
+          "Qpad": 0.0,
+          "real_rows": 1026,
+          "S_per_row": 40391.59116448667,
+          "effective_reference_S_per_row": 40391.59116448667
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sector": "E",
+          "rows": 1053,
+          "Qreal": 1988622.7558100545,
+          "Qpad": 1928.526650151836,
+          "real_rows": 1026,
+          "S_per_row": 1890.3620916051343,
+          "effective_reference_S_per_row": 1890.3620916051343
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sector": "O",
+          "rows": 1053,
+          "Qreal": 275322.58163115673,
+          "Qpad": 0.0,
+          "real_rows": 1026,
+          "S_per_row": 261.4649398206617,
+          "effective_reference_S_per_row": 261.46493982066164
+        }
+      ]
+    ]
+  },
+  "configuration": {
+    "system": {
+      "note": "NiBr2 spiral energy CPU fp64 batch_size=1",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/nibr2-paper-22902-tusn4vf7/NiBr2-B16-long-FM-3x3/inputs",
+      "outputs_dir": "/tmp/nibr2-paper-22902-tusn4vf7/NiBr2-B16-long-FM-3x3/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "NiBr2-B16-long-FM-3x3",
+        "graph_type": "HSwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/nibr2-paper-22902-tusn4vf7/NiBr2-B16-long",
+      "load_model_type": "best",
+      "load_model_epoch": 661,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "graph_sha256": "a72d806cd6241740d3e0c08fdd11c0d17bf0a01302a9f37e169335d9cecd0ee2",
+  "raw": [
+    {
+      "structure": "FM",
+      "bytes": 21108168,
+      "sha256": "ecfd5f8b62f6eac7dbf14ba935363ca38d8d10c7d095fd5eba319a5f7ab5e7e0"
+    }
+  ]
+}

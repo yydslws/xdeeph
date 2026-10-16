@@ -20,16 +20,16 @@ class Monitor:
   while not self.stop.wait(.5):self.sample()
  def close(self):self.sample();self.stop.set();self.thread.join()
 class Task:
- def __init__(self,index):
-  self.model=models[index];self.dest=E/'gates'/self.model['id'];self.dest.mkdir(parents=True,exist_ok=True);self.start=time.time();reserve=8*2**30
-  if (C/'gate-resources.json').exists():reserve=json.loads((C/'gate-resources.json').read_text())['scratch_reserve_bytes']
+ def __init__(self,index,destination=None,resources='gate-resources.json'):
+  self.model=models[index];self.dest=Path(destination) if destination else E/'gates'/self.model['id'];self.dest.mkdir(parents=True,exist_ok=True);self.start=time.time();reserve=8*2**30
+  if (C/resources).exists():reserve=json.loads((C/resources).read_text())['scratch_reserve_bytes']
   self.reservation=Reservation(reserve,self.dest);self.scratch=Path(tempfile.mkdtemp(prefix='cri3-nanotube-gate-'+os.environ['SLURM_JOB_ID']+'-',dir='/tmp'));self.reservation.start(self.scratch);self.monitor=Monitor(self.scratch)
   self.runtime=self.scratch/'model';self.runtime.mkdir();mp=Path(self.model['source'])
   for n in ['train.toml','variables.json']:shutil.copy2(mp/n,self.runtime/n)
   for kind in ['params','states']:
    p=mp/kind/'best.pytree'/f'epoch_{self.model["epoch"]}';shutil.copytree(p,self.runtime/kind/'best.pytree'/p.name)
   self.seq=0;self.results={};self.runs=[]
- def infer(self,tag,meta,records,ids,mode='normal',reference=None,refedges=None):
+ def infer(self,tag,meta,records,ids,mode='normal',reference=None,refedges=None,audit=False):
   self.seq+=1;d=self.scratch/f'{self.seq:03}-{tag}';d.mkdir();graph=d/'inputs/graph'/f'{tag}.infer-HwithM.memory.npz';geom.write_graph(graph,meta,records,ids)
   cfg=tomllib.loads((R/'results/CrI3/se-taylor-v1-fp64-x64in/capacity-scan-gaussian-n160/job/config.toml').read_text());cfg['system'].update(device='cpu',float_type='fp64');cfg['model'].update(model_dir=str(self.runtime),load_model_epoch=self.model['epoch'],diffusion_iterations=self.model['diffusion_iterations']);cfg['data'].update(inputs_dir=str(d/'inputs'),outputs_dir=str(d/'outputs'));cfg['data']['graph']['dataset_name']=tag;cfg['data']['dataloader']['batch_size']=1;cfg['data']['dataloader']['edge_budget']=max(8192,2*max(len(r['edge_key']) for r in records));(d/'inputs/.jax_jit_cache').mkdir();(d/'config.toml').write_text(tomli_w.dumps(cfg));save(d/'options.json',dict(mode=mode,ids=ids,batches=[[i] for i in range(len(ids))],reference=reference or {},reference_nononsite_edges=refedges))
   env={**os.environ,'CUDA_VISIBLE_DEVICES':'','JAX_PLATFORMS':'cpu','JAX_ENABLE_X64':'1','PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':os.environ['SLURM_CPUS_PER_TASK'],'TMPDIR':str(self.scratch),'XDG_CACHE_HOME':str(self.scratch/'cache'),'MPLCONFIGDIR':str(self.scratch/'mpl'),'JAX_COMPILATION_CACHE_DIR':str(self.scratch/'jax-cache'),'JAX_COMPILATION_CACHE_MAX_SIZE':str(2*2**30),'JAX_PERSISTENT_CACHE_ENABLE_XLA_CACHES':'none','PYTHONPATH':str(R/'code')};start=time.time()
@@ -40,7 +40,10 @@ class Task:
   files={p.parent.name:p for p in (d/'outputs').rglob('hamiltonian_pred.h5')};assert set(files)==set(ids),(list(files),ids)
   out={}
   for sid,p in files.items():
-   with h5py.File(p) as h:out[sid]={tuple(json.loads(k)):h[k][()] for k in h}
+   if audit:
+    dest=E/'audit';dest.mkdir(exist_ok=True);shutil.copy2(p,dest/'hamiltonian_pred.h5')
+   with h5py.File(p) as h:
+    pairs=h['atom_pairs'][()];entries=h['entries'][()];bound=h['chunk_boundaries'][()];shapes=h['chunk_shapes'][()];out[sid]={tuple(map(int,k)):entries[bound[e]:bound[e+1]].reshape(tuple(shapes[e])).astype(np.complex128) for e,k in enumerate(pairs)}
   receipt=dict(tag=tag,seconds=time.time()-start,calls=calls,runtime=runtime);save(self.dest/(tag+'-receipt.json'),receipt);self.runs.append(receipt);self.monitor.sample();shutil.rmtree(d);print('DONE',self.model['id'],tag,receipt['seconds'],flush=True);return out,calls
  def close(self,success,error=None):
   self.monitor.close();self.reservation.peak=max(self.reservation.peak,self.monitor.peak);self.reservation.close();save(self.dest/'checks.json',dict(self.results,passed=success,error=error));save(self.dest/'receipt.json',dict(job_id=os.environ['SLURM_JOB_ID'],model=self.model['id'],passed=success,error=error,elapsed_seconds=time.time()-self.start,peak_RSS_bytes=self.monitor.rss,peak_scratch_bytes=self.monitor.peak,node=socket.gethostname(),scratch_removed=True));shutil.rmtree(self.scratch)
@@ -70,7 +73,7 @@ def run(index):
    x,pos,lat=geom.plane(g,(size,size));keys,blocks=geom.overlap(x,pos,lat,t.scratch/f'overlap-{size}');planes.append(geom.record(base,x,pos,lat,keys,g['Cr_median_train_moment_uB']));del blocks
   p32,_=t.infer('plane32',meta,[planes[0]],['plane32'],'supercell',reference,refedges);p128,_=t.infer('plane128',meta,[planes[1]],['plane128'],'supercell',reference,refedges)
   def geomkey(k,dims):
-   rx,ry,rz,i,j=k;i-=1;j-=1;cell=lambda a:np.array([a//8//dims,a//8%dims,0]);shift=cell(j)-cell(i)+np.array([rx,ry,rz])*[dims,dims,1];return (i%8,j%8,*map(int,shift))
+   rx,ry,rz,i,j=k;cell=lambda a:np.array([a//8//dims,a//8%dims,0]);shift=cell(j)-cell(i)+np.array([rx,ry,rz])*[dims,dims,1];return (i%8,j%8,*map(int,shift))
   table={}
   for k,b in p32['plane32'].items():table.setdefault(geomkey(k,2),b)
   num=den=0.;maxabs=0
