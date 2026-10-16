@@ -1,0 +1,64 @@
+                                                                                                                                                       11
+
+
+
+
+
+
+
+
+
+
+Supplementary   Figure   12.            Workflow   and   application   of   deep-learning   models,   including   SpookyNet   and
+xDeepH,   which   are   used   to   study   (a)   atomic   structure   and   (b)   electronic   structure,    respectively.      The
+atomic   coordinate   ({⃗ri})   and   nuclear   charge   ({Zi})   are   inputs   to   both   ENNs.     The   input   of   SpookyNet
+also  includes  two  integer  number,  the  total  charge  (Q)  and  spin  (S)  of  the  molecule.   In  contrast,  xDeepH
+considers   magnetic   moments   of   individual   atoms   ({⃗mi})   as   vector   input.     SpookyNet   predicts   the   total
+energy  (E),  and  xDeepH  predicts  the  DFT  Hamiltonian  matrix  (H ).
+
+
+are   kept   equivariant   (not   simply   invariant).    Thus,   xDeepH   can   explicitly   preserve   the   rotational
+and   time-reversal   equivariance   with   respect   to   magnetic   features,   which   is   critical   for   achieving
+good  performance.   In  brief,  the  two  ENNs  have  their  own  advantages:   The  ENN  of  SpookyNet  is
+computationally  more  eﬀicient  for  predicting  invariant  physical  quantities,  and  the  ENN  of  xDeepH
+is  more  desirable  for  predicting  equivariant  physical  quantities.
+
+
+                                 Supplementary   Section   8.       Summary   of   the   dataset
+
+
+
+
+Supplementary   Table   3.          Number   of   parameters   of   neural   network   models   and   the   data   splitting   used   for
+training,  validation  and  test,  respectively,  in  each  dataset.
+                           System                                           Number  ofntraining       nvalidation    ntest
+                                                          parameters
+                           Monolayer  NiBr2            2125259                           300                            100                            100
+                           Monolayer  CrI3                 2126632                           588                            196                            196
+                           Bilayer  CrI3                            2126632                           1498                         499                            499
+
+
+
+
+
+                      Supplementary   Section   9.       Discussion   on   applications   of   xDeepH
+
+                               Supplementary   Section   9.1.       Study   of   magnetic   alloys
+
+   Magnetic   alloys   with   magnetic   moments   contributed   by   impurities   can   be   studied   by   xDeepH
+using  the  following  procedures:
+   1)   Prepare   DFT   datasets:     First,   a   suitable   size   of   supercell   is   selected,   which   should   be   not
+too  small  for  avoiding  artificial  interactions  between  periodic  images  but  not  too  large  for  making
+the  ab  initio  calculations  affordable.   Then,  magnetic  impurities  are  introduced  into  the  supercells
+with  varying  impurity  concentrations,  random  impurity  distributions,  and  random  magnetic  orien-
+tations.   If  the  magnetic  impurities  are  prone  to  be  clustered,   supercells  with  clustered  impurities
+should   also   be   carefully   considered.     The   guiding   principle   is   that   the   generated   samples   should
+include   diverse   kinds   of   local   chemical   environments,   especially   those   close   to   environments   in
+realistic  material  systems.   Finally,  DFT  calculations  are  performed  to  calculate  the  Hamiltonians
+of  these  supercells  with  random  atomic  and  magnetic  structures  for  the  generation  of  datasets.
+   2)   Train   neural   network   models:     Use   part   of   datasets   for   neural-network   training.      Test   the
+performance  of  neural  networks  by  the  remaining  datasets.
+   3)   Predict   electronic   properties   of   new   structures:     Give   a   new   structure   unseen   in   the   DFT
+datasets.    The   trained   neural   networks   of   xDeepH   will   be   used   to   predict   its   DFT   Hamiltonian.
+Then  all  the  electronic  properties  of  this  structure  in  the  single-particle  picture  could  be  calculated
+from  the  predicted  DFT  Hamiltonian.

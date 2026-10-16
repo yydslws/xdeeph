@@ -10,6 +10,7 @@
 #SBATCH --output=/share/lws/projects/xdeeph/experiments/cri3-exchange-j-20261016-v1/control/step1-pilot-%j.out
 #SBATCH --error=/share/lws/projects/xdeeph/experiments/cri3-exchange-j-20261016-v1/control/step1-pilot-%j.err
 set -euo pipefail
+/share/lws/environments/deeph-xlafix/bin/python -B experiments/cri3-exchange-j-20261016-v1/control/relocate_logs.py
 export CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu JAX_ENABLE_X64=1 PYTHONDONTWRITEBYTECODE=1
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK OPENBLAS_NUM_THREADS=$SLURM_CPUS_PER_TASK MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export I_MPI_ROOT=/data/apps/intel/2025.3.1/mpi/2021.17 I_MPI_FABRICS=shm I_MPI_PIN=0

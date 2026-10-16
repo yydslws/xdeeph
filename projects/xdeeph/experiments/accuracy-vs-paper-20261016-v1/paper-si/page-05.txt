@@ -1,0 +1,48 @@
+                                                                                                                                                      4
+
+   With   Eq.    (6),   we   can   obtain   the   unitary   transformation Q,   which   can   convert   the   equivariant
+vector  under  real  spherical  harmonics  to  the  Hamiltonian  matrix  sub-block:
+                                                                                     1    0      1    0 
+
+
+                                             1                                      0  −i    0    1     .
+                                          v2 ⊗ 12  = Qv0⊕1; Q =    1√2                0    i      0    1                                            (9)
+                                                                                      1    0   −1   0
+
+
+                             Supplementary   Section   2.4.       Realization   of   equivariance
+
+   Under  the  basis  set  of  real  spherical  harmonics  for  the  spin  degrees  of  freedom {|0⟩, |y⟩, |z⟩, |x⟩},
+the  equivariant  requirement  [Eq.   (2)]  with  respect  to  time  reversal  becomes
+
+                                                  0    0      0    1                         1    0      0      0   
+
+
+                            1                    0    0   −1   0      Kv1                 0  −1    0      0      (v0⊕1)∗ .
+         v0⊕1 = Q†v         2 ⊗ 12    T−→ Q†       0  −1    0    0               2 ⊗ 12  =      0    0   −1    0                                  (10)
+                                                   1    0      0    0                           0    0      0   −1
+
+   We   find   that   under   this   basis,   the   equivariant   transformation   of   time   reversal   becomes   simple:
+the  equivariant  vectors  for  the  real  part  of l = 0  and  the  imaginary  part  of l = 1  are  time-reversal-
+even,   and   the   equivariant   vectors   for   the   real   part   of l  =  1   and   the   imaginary   part   of l  =  0   are
+time-reversal-odd.   Since  the  equivariant  vectors  for  different l  and  their  real  or  imaginary  part  can
+be  constructed  separately  [1],  the  requirement  [Eq.   (10)]  can  be  achieved  by  adding  an  extra  index
+marking  the  “time-revsersal  parity”  in  equivariant  vectors.
+
+
+    Supplementary   Section   3.       Ablation   studies   on   the   magnetic   moment   layer   with   strict
+                                                                      locality
+
+   We  performed  ablation  studies  to  test  the  performance  of  the  magnetic  moment  layer  with  strict
+locality.    We   trained   two   models   on   datasets   of   monolayer   CrI3,   the   model   used   by   xDeepH   and
+the   another   model   treating   the   atomic   and   magnetic   information   on   an   equal   footing.    Then   we
+computed   the   mean   squared   errors   (MSE)   of   Hamiltonian   matrix   for   test   sets.    Our   experiments
+indicate   that   the   magnetic   moment   layer   with   strict   locality   inspired   by   a   priori   knowledge   of
+nearsightedness  is  more  advantageous  in  both  eﬀiciency  and  accuracy  (Supplementary  Table                                               1).
+
+
+ Supplementary  Table  1.            Results  for  ablation  studies  on  the  magnetic  moment  layer  with  strict  locality.
+                                                             Test  set  MSE         Number  of              Training  time  for
+                                                             (10−6eV2)              parameters              one  epoch  (second)
+              Baseline                                                                            0.44                                        2126632                           980
+              No  magnetic  moment  layer                1.19                                        3013737                           1100

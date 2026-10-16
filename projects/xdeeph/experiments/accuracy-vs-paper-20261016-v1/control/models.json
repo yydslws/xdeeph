@@ -1,0 +1,4013 @@
+[
+  {
+    "id": "NiBr2-G160-short",
+    "basis": "G160",
+    "stage": "short",
+    "seed": 42,
+    "material": "NiBr2",
+    "source": "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-gaussian-n160-model",
+    "epoch": 143,
+    "kind": "best",
+    "validation_mae": 6.681693048449233e-05,
+    "mae_source": "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-gaussian-n160-model/params/best.pytree/epoch_143/metrics/metrics",
+    "diffusion_iterations": 2,
+    "split": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-30_02-55-42/dataset_split.json",
+    "train_config": {
+      "system": {
+        "note": "DeepH-pack v3 NiBr2 capacity-scan-gaussian-n160",
+        "device": "gpu*1",
+        "float_type": "fp32",
+        "random_seed": 42,
+        "log_level": "info",
+        "jax_memory_preallocate_percent": 90,
+        "show_train_process_bar": false,
+        "_is_initialized": true,
+        "_filesystem_ready": true,
+        "_has_logger": true,
+        "_devices_type": "gpu",
+        "_devices_used_gpu_idx": [
+          0
+        ],
+        "_devices_gpu_quantity": 1,
+        "_devices_cpu_node_num": 1,
+        "_devices_cpu_quantity": 128,
+        "_np_float_type": "<class 'numpy.float32'>",
+        "_devices": [
+          "cuda:0"
+        ],
+        "_random_stream": "Array((), dtype=key<fry>) overlaying:\n[1012194634 3152801799]",
+        "_jnp_float_type": "<class 'jax.numpy.float32'>",
+        "_sharding": {
+          "data_way": 1,
+          "mesh": "Mesh('data': 1, axis_types=(Auto,))",
+          "data_pspec": "P('data',)",
+          "data_2nd_pspec": "P(None, 'data')",
+          "trivial_pspec": "P()",
+          "data_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P('data',), memory_kind=device)",
+          "data_2nd_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(None, 'data'), memory_kind=device)",
+          "trivial_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(), memory_kind=device)"
+        }
+      },
+      "data": {
+        "inputs_dir": "/share/lws/projects/xdeeph/code/NiBr2",
+        "outputs_dir": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160/outputs",
+        "_outputs_dir": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-30_02-55-42",
+        "_model_dir": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-30_02-55-42/model",
+        "_log_path": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-30_02-55-42/deepx.log",
+        "_dataset_split_json": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-30_02-55-42/dataset_split.json",
+        "dft": {
+          "data_dir_depth": 0,
+          "validation_check": true,
+          "_path": "/share/lws/projects/xdeeph/code/NiBr2/dft"
+        },
+        "graph": {
+          "dataset_name": "NiBr2-mag",
+          "graph_type": "HSwithM",
+          "storage_type": "memory",
+          "disk_shards_num": 1,
+          "disk_shards_indices": "",
+          "disk_mem_buffer_size": 2048,
+          "common_orbital_types": [],
+          "parallel_num": 64,
+          "only_save_graph": false,
+          "_path": "/share/lws/projects/xdeeph/code/NiBr2/graph",
+          "_npz_file": "/share/lws/projects/xdeeph/code/NiBr2/graph/NiBr2-mag.train-HSwithM.memory.npz",
+          "_graph_type": "train-HSwithM"
+        },
+        "dataloader": {
+          "sampler_type": "by_structure",
+          "batch_size": 1,
+          "multi_way_jit_num": 1,
+          "edge_budget": 8192,
+          "budget_structure_num": 1024,
+          "async_loading": true,
+          "num_workers": 4,
+          "buffer_size": 16,
+          "grid_edge_budget": 4096,
+          "triad_budget": 4096,
+          "third_center_rcut": 6.0,
+          "augment_inversion": false,
+          "augment_time_reversal": false
+        },
+        "split": {
+          "train_size": 300,
+          "validate_size": 100,
+          "test_size": 100,
+          "dataset_split_json": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160"
+        }
+      },
+      "model": {
+        "net_type": "xeagle",
+        "target_type": "H",
+        "_model_type": "xeagle-H",
+        "advanced": {
+          "vr_focus_size": 256,
+          "basis_num": 160,
+          "basis_type": "gaussian",
+          "gaussian_basis_rmax": 7.2,
+          "net_irreps": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+          "latent_irreps": "",
+          "latent_edge_cutoff": 100.0,
+          "latent_scalar_dim": -1,
+          "num_blocks": 3,
+          "num_heads": 2,
+          "diffusion_iterations": 2,
+          "diffusion_grad_samples": 2,
+          "enable_bs3b_layer": false,
+          "bs3b_orbital_types": [],
+          "consider_parity": false,
+          "standardize_gauge": false,
+          "basis_rmax": 7.5
+        }
+      },
+      "process": {
+        "train": {
+          "strategy": "standard",
+          "max_epoch": 3000,
+          "ahead_of_time_compile": false,
+          "drop": {
+            "dropout_rate": 0.0
+          },
+          "loss": {
+            "type": "mae",
+            "energy_schedule": [
+              [
+                0,
+                1.0
+              ]
+            ],
+            "force_schedule": [
+              [
+                0,
+                10.0
+              ]
+            ],
+            "stress_schedule": [
+              [
+                0,
+                0.0
+              ]
+            ]
+          },
+          "optimizer": {
+            "type": "muon",
+            "init_learning_rate": 0.00025,
+            "clip_norm_factor": 1.0,
+            "muon_beta": 0.999,
+            "muon_weight": 0.001,
+            "muon_eps": 1e-08,
+            "muon_ns_steps": 5,
+            "muon_adamw_betas": [
+              0.9,
+              0.999
+            ],
+            "muon_adamw_weight": 0.001
+          },
+          "scheduler": {
+            "type": "warmup_cosine_decay",
+            "min_learning_rate_scale": 0.001,
+            "monitor_train_loss_only": false,
+            "wcd_init_scale": 0.01,
+            "wcd_warmup_steps": 1000,
+            "wcd_decay_steps": 44000,
+            "wcd_end_scale": 0.0001
+          },
+          "checkpoint": {
+            "best": true,
+            "latest": false,
+            "latest_interval": 100,
+            "latest_num": 10
+          },
+          "continued": {
+            "enable": false,
+            "new_training_data": false,
+            "new_optimizer": false,
+            "previous_output_dir": "",
+            "load_model_type": "latest",
+            "load_model_epoch": -1
+          }
+        }
+      }
+    },
+    "params_size": 15327336,
+    "split_counts": {
+      "train": 300,
+      "validate": 100,
+      "test": 100
+    },
+    "test_ids": [
+      "101",
+      "102",
+      "105",
+      "113",
+      "119",
+      "130",
+      "136",
+      "151",
+      "153",
+      "154",
+      "158",
+      "165",
+      "168",
+      "171",
+      "174",
+      "179",
+      "180",
+      "191",
+      "197",
+      "198",
+      "199",
+      "212",
+      "214",
+      "216",
+      "219",
+      "22",
+      "223",
+      "226",
+      "230",
+      "242",
+      "244",
+      "251",
+      "253",
+      "263",
+      "264",
+      "27",
+      "270",
+      "277",
+      "279",
+      "28",
+      "282",
+      "291",
+      "298",
+      "30",
+      "306",
+      "307",
+      "308",
+      "310",
+      "314",
+      "317",
+      "32",
+      "324",
+      "328",
+      "338",
+      "34",
+      "340",
+      "342",
+      "347",
+      "36",
+      "362",
+      "364",
+      "365",
+      "367",
+      "368",
+      "373",
+      "379",
+      "38",
+      "385",
+      "386",
+      "387",
+      "39",
+      "390",
+      "392",
+      "408",
+      "411",
+      "414",
+      "417",
+      "418",
+      "431",
+      "433",
+      "438",
+      "439",
+      "44",
+      "447",
+      "466",
+      "475",
+      "479",
+      "49",
+      "490",
+      "491",
+      "493",
+      "54",
+      "67",
+      "69",
+      "7",
+      "71",
+      "77",
+      "79",
+      "81",
+      "87"
+    ],
+    "graph": "/share/lws/projects/xdeeph/datasets/NiBr2-graph/NiBr2-mag.train-HSwithM.memory.npz",
+    "run_record": {
+      "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "basis": {
+        "absolute_basis_num": 160,
+        "basis_num": 160,
+        "basis_num_status": "resolved",
+        "basis_type": "gaussian",
+        "effective_basis_num": 160
+      },
+      "batch_size": 1,
+      "budget": 44000.0,
+      "current_capacity_candidate": true,
+      "directional_benchmark": {
+        "manifest_path": "/share/lws/projects/xdeeph/results/NiBr2/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/benchmark_manifest.json",
+        "protocol_id": "directional-response-benchmark-v2",
+        "reliability": {
+          "block_metadata": "unavailable",
+          "reason": "explicit orbital-pair/spin-block metadata is absent"
+        },
+        "response_profile": "full_rotation",
+        "response_summary": {
+          "full": {
+            "mean": 7.524963009804777,
+            "median": 8.474530768119445,
+            "p90": 11.80438425643779,
+            "worst": 11.987134718094488
+          },
+          "hopping": {
+            "mean": 1.9720061337950132,
+            "median": 2.220050093708877,
+            "p90": 3.0940746576060327,
+            "worst": 3.1414502361281884
+          },
+          "onsite": {
+            "mean": 7.261973457149019,
+            "median": 8.178279617913953,
+            "p90": 11.392107572837412,
+            "worst": 11.568731315827925
+          }
+        },
+        "response_summary_path": "/share/lws/projects/xdeeph/results/NiBr2/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/response_summary.csv",
+        "result_path": "/share/lws/projects/xdeeph/results/NiBr2/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/models/capacity-scan-gaussian-n160",
+        "smoothness_summary": {
+          "max": 0.0019662786514930844,
+          "mean": 0.0018128195022188624,
+          "median": 0.0018261154985600935,
+          "p90": 0.0019242827563523816,
+          "worst": 0.0019662786514930844,
+          "worst_structure": "294"
+        },
+        "status": "reported",
+        "updated_at": "2026-09-30T10:57:01.383159+00:00"
+      },
+      "display_name": "gaussian-basis160",
+      "evaluation": {
+        "capacity_plan_path": "/share/lws/projects/xdeeph/control/evaluations/capacity-scan/NiBr2/short/capacity-evaluation-plan.json",
+        "formal_metric": {
+          "details_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-gaussian-n160/metrics-detail.csv",
+          "directional_taylor_residual": 0.0002969809224,
+          "directional_taylor_residual_mean": 0.0002969809224,
+          "directional_taylor_residual_median": 0.00029686513605000004,
+          "directional_taylor_residual_p90": 0.00033695082381,
+          "directional_taylor_residual_worst": 0.0003497460158,
+          "directional_taylor_residual_worst_structure": "181",
+          "protocol_id": "se-taylor-v1",
+          "result_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-gaussian-n160/results.csv"
+        },
+        "radial_diagnostic": {},
+        "response": {},
+        "status": "completed",
+        "submission_preflight": {
+          "checks": {
+            "/share/lws/projects/xdeeph/code": {
+              "checked_path": "/share/lws/projects/xdeeph/code",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/experiments": {
+              "checked_path": "/share/lws/projects/xdeeph/experiments",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/results": {
+              "checked_path": "/share/lws/projects/xdeeph/results",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/runs": {
+              "checked_path": "/share/lws/projects/xdeeph/runs",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/tmp": {
+              "checked_path": "/share/lws/projects/xdeeph/tmp",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/slurm": {
+              "checked_path": "/share/lws/slurm",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            }
+          },
+          "minimum_free_bytes": 1073741824,
+          "status": "ok",
+          "submit_allowed": true
+        }
+      },
+      "experiment_id": "nibr2-capacity-scan-20260929",
+      "experiment_type": "basis_capacity_scan",
+      "learning_rate": 0.00025,
+      "material": "NiBr2",
+      "num_blocks": 3,
+      "pareto_status": "pareto",
+      "run_id": "capacity-scan-gaussian-n160",
+      "run_type": "short",
+      "schema_version": "xdeeph-lifecycle-v1",
+      "seed": 42,
+      "source": {
+        "evaluation": "",
+        "index": "/share/lws/projects/xdeeph/experiments/basis-size-comparison-20260929/manifest.json",
+        "migrated_at": "2026-10-06T11:07:19.280338+00:00"
+      },
+      "source_run": "",
+      "stage": "short",
+      "training": {
+        "best_step": "",
+        "checkpoint_identity": "NiBr2/v3-capacity-scan-gaussian-n160-2026-09-30_02-55-42",
+        "checkpoint_path": "/share/lws/projects/xdeeph/checkpoints/NiBr2/capacity-scan-gaussian-n160/model",
+        "config_path": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160/config.toml",
+        "indexed_status": "",
+        "job_id": "",
+        "status": "completed"
+      },
+      "validation": {
+        "accuracy_gate": {
+          "best_mae": 5.94206e-05,
+          "factor": 1.2,
+          "scope": {
+            "budget": 44000.0,
+            "material": "NiBr2",
+            "stage": "short"
+          },
+          "threshold": 7.130471999999999e-05
+        },
+        "accuracy_gate_pass": true,
+        "best_material_mae": 5.94206e-05,
+        "gate_threshold": 7.130471999999999e-05,
+        "mae": 6.681693e-05,
+        "test_loss": null,
+        "test_mae": 6.54808e-05
+      }
+    },
+    "train_log": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-30_02-55-42/deepx.log"
+  },
+  {
+    "id": "NiBr2-B20-short",
+    "basis": "B20",
+    "stage": "short",
+    "seed": 42,
+    "material": "NiBr2",
+    "source": "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n20-model",
+    "epoch": 143,
+    "kind": "best",
+    "validation_mae": 7.506454858230427e-05,
+    "mae_source": "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n20-model/params/best.pytree/epoch_143/metrics/metrics",
+    "diffusion_iterations": 2,
+    "split": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-bessel-n20/outputs/2026-09-30_05-32-06/dataset_split.json",
+    "train_config": {
+      "system": {
+        "note": "DeepH-pack v3 NiBr2 capacity-scan-bessel-n20",
+        "device": "gpu*1",
+        "float_type": "fp32",
+        "random_seed": 42,
+        "log_level": "info",
+        "jax_memory_preallocate_percent": 90,
+        "show_train_process_bar": false,
+        "_is_initialized": true,
+        "_filesystem_ready": true,
+        "_has_logger": true,
+        "_devices_type": "gpu",
+        "_devices_used_gpu_idx": [
+          0
+        ],
+        "_devices_gpu_quantity": 1,
+        "_devices_cpu_node_num": 1,
+        "_devices_cpu_quantity": 128,
+        "_np_float_type": "<class 'numpy.float32'>",
+        "_devices": [
+          "cuda:0"
+        ],
+        "_random_stream": "Array((), dtype=key<fry>) overlaying:\n[1012194634 3152801799]",
+        "_jnp_float_type": "<class 'jax.numpy.float32'>",
+        "_sharding": {
+          "data_way": 1,
+          "mesh": "Mesh('data': 1, axis_types=(Auto,))",
+          "data_pspec": "P('data',)",
+          "data_2nd_pspec": "P(None, 'data')",
+          "trivial_pspec": "P()",
+          "data_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P('data',), memory_kind=device)",
+          "data_2nd_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(None, 'data'), memory_kind=device)",
+          "trivial_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(), memory_kind=device)"
+        }
+      },
+      "data": {
+        "inputs_dir": "/share/lws/projects/xdeeph/code/NiBr2",
+        "outputs_dir": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-bessel-n20/outputs",
+        "_outputs_dir": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-bessel-n20/outputs/2026-09-30_05-32-06",
+        "_model_dir": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-bessel-n20/outputs/2026-09-30_05-32-06/model",
+        "_log_path": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-bessel-n20/outputs/2026-09-30_05-32-06/deepx.log",
+        "_dataset_split_json": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-bessel-n20/outputs/2026-09-30_05-32-06/dataset_split.json",
+        "dft": {
+          "data_dir_depth": 0,
+          "validation_check": true,
+          "_path": "/share/lws/projects/xdeeph/code/NiBr2/dft"
+        },
+        "graph": {
+          "dataset_name": "NiBr2-mag",
+          "graph_type": "HSwithM",
+          "storage_type": "memory",
+          "disk_shards_num": 1,
+          "disk_shards_indices": "",
+          "disk_mem_buffer_size": 2048,
+          "common_orbital_types": [],
+          "parallel_num": 64,
+          "only_save_graph": false,
+          "_path": "/share/lws/projects/xdeeph/code/NiBr2/graph",
+          "_npz_file": "/share/lws/projects/xdeeph/code/NiBr2/graph/NiBr2-mag.train-HSwithM.memory.npz",
+          "_graph_type": "train-HSwithM"
+        },
+        "dataloader": {
+          "sampler_type": "by_structure",
+          "batch_size": 1,
+          "multi_way_jit_num": 1,
+          "edge_budget": 8192,
+          "budget_structure_num": 1024,
+          "async_loading": true,
+          "num_workers": 4,
+          "buffer_size": 16,
+          "grid_edge_budget": 4096,
+          "triad_budget": 4096,
+          "third_center_rcut": 6.0,
+          "augment_inversion": false,
+          "augment_time_reversal": false
+        },
+        "split": {
+          "train_size": 300,
+          "validate_size": 100,
+          "test_size": 100,
+          "dataset_split_json": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-bessel-n20"
+        }
+      },
+      "model": {
+        "net_type": "xeagle",
+        "target_type": "H",
+        "_model_type": "xeagle-H",
+        "advanced": {
+          "vr_focus_size": 256,
+          "basis_num": 20,
+          "basis_type": "bessel",
+          "gaussian_basis_rmax": 7.2,
+          "net_irreps": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+          "latent_irreps": "",
+          "latent_edge_cutoff": 100.0,
+          "latent_scalar_dim": -1,
+          "num_blocks": 3,
+          "num_heads": 2,
+          "diffusion_iterations": 2,
+          "diffusion_grad_samples": 2,
+          "enable_bs3b_layer": false,
+          "bs3b_orbital_types": [],
+          "consider_parity": false,
+          "standardize_gauge": false,
+          "basis_rmax": 7.5
+        }
+      },
+      "process": {
+        "train": {
+          "strategy": "standard",
+          "max_epoch": 3000,
+          "ahead_of_time_compile": false,
+          "drop": {
+            "dropout_rate": 0.0
+          },
+          "loss": {
+            "type": "mae",
+            "energy_schedule": [
+              [
+                0,
+                1.0
+              ]
+            ],
+            "force_schedule": [
+              [
+                0,
+                10.0
+              ]
+            ],
+            "stress_schedule": [
+              [
+                0,
+                0.0
+              ]
+            ]
+          },
+          "optimizer": {
+            "type": "muon",
+            "init_learning_rate": 0.00025,
+            "clip_norm_factor": 1.0,
+            "muon_beta": 0.999,
+            "muon_weight": 0.001,
+            "muon_eps": 1e-08,
+            "muon_ns_steps": 5,
+            "muon_adamw_betas": [
+              0.9,
+              0.999
+            ],
+            "muon_adamw_weight": 0.001
+          },
+          "scheduler": {
+            "type": "warmup_cosine_decay",
+            "min_learning_rate_scale": 0.001,
+            "monitor_train_loss_only": false,
+            "wcd_init_scale": 0.01,
+            "wcd_warmup_steps": 1000,
+            "wcd_decay_steps": 44000,
+            "wcd_end_scale": 0.0001
+          },
+          "checkpoint": {
+            "best": true,
+            "latest": false,
+            "latest_interval": 100,
+            "latest_num": 10
+          },
+          "continued": {
+            "enable": false,
+            "new_training_data": false,
+            "new_optimizer": false,
+            "previous_output_dir": "",
+            "load_model_type": "latest",
+            "load_model_epoch": -1
+          }
+        }
+      }
+    },
+    "params_size": 15210856,
+    "split_counts": {
+      "train": 300,
+      "validate": 100,
+      "test": 100
+    },
+    "test_ids": [
+      "101",
+      "102",
+      "105",
+      "113",
+      "119",
+      "130",
+      "136",
+      "151",
+      "153",
+      "154",
+      "158",
+      "165",
+      "168",
+      "171",
+      "174",
+      "179",
+      "180",
+      "191",
+      "197",
+      "198",
+      "199",
+      "212",
+      "214",
+      "216",
+      "219",
+      "22",
+      "223",
+      "226",
+      "230",
+      "242",
+      "244",
+      "251",
+      "253",
+      "263",
+      "264",
+      "27",
+      "270",
+      "277",
+      "279",
+      "28",
+      "282",
+      "291",
+      "298",
+      "30",
+      "306",
+      "307",
+      "308",
+      "310",
+      "314",
+      "317",
+      "32",
+      "324",
+      "328",
+      "338",
+      "34",
+      "340",
+      "342",
+      "347",
+      "36",
+      "362",
+      "364",
+      "365",
+      "367",
+      "368",
+      "373",
+      "379",
+      "38",
+      "385",
+      "386",
+      "387",
+      "39",
+      "390",
+      "392",
+      "408",
+      "411",
+      "414",
+      "417",
+      "418",
+      "431",
+      "433",
+      "438",
+      "439",
+      "44",
+      "447",
+      "466",
+      "475",
+      "479",
+      "49",
+      "490",
+      "491",
+      "493",
+      "54",
+      "67",
+      "69",
+      "7",
+      "71",
+      "77",
+      "79",
+      "81",
+      "87"
+    ],
+    "graph": "/share/lws/projects/xdeeph/datasets/NiBr2-graph/NiBr2-mag.train-HSwithM.memory.npz",
+    "run_record": {
+      "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "basis": {
+        "absolute_basis_num": 20,
+        "basis_num": 20,
+        "basis_num_status": "resolved",
+        "basis_type": "bessel",
+        "effective_basis_num": 20
+      },
+      "batch_size": 1,
+      "budget": 44000.0,
+      "current_capacity_candidate": true,
+      "directional_benchmark": {
+        "manifest_path": "/share/lws/projects/xdeeph/results/NiBr2/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/benchmark_manifest.json",
+        "protocol_id": "directional-response-benchmark-v2",
+        "reliability": {
+          "block_metadata": "unavailable",
+          "reason": "explicit orbital-pair/spin-block metadata is absent"
+        },
+        "response_profile": "full_rotation",
+        "response_summary": {
+          "full": {
+            "mean": 7.524413072043341,
+            "median": 8.472966254129688,
+            "p90": 11.805556103530712,
+            "worst": 11.98773999040893
+          },
+          "hopping": {
+            "mean": 1.9718412399383258,
+            "median": 2.2197982565993266,
+            "p90": 3.0936266311269662,
+            "worst": 3.1413280062266735
+          },
+          "onsite": {
+            "mean": 7.261448332855284,
+            "median": 8.176680777100609,
+            "p90": 11.392804209416846,
+            "worst": 11.568836088170038
+          }
+        },
+        "response_summary_path": "/share/lws/projects/xdeeph/results/NiBr2/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/response_summary.csv",
+        "result_path": "/share/lws/projects/xdeeph/results/NiBr2/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/models/capacity-scan-bessel-n20",
+        "smoothness_summary": {
+          "max": 0.0011383669045601126,
+          "mean": 0.001067992736415967,
+          "median": 0.0010676195877563279,
+          "p90": 0.0011131853545164314,
+          "worst": 0.0011383669045601126,
+          "worst_structure": "294"
+        },
+        "status": "reported",
+        "updated_at": "2026-09-30T10:57:01.503416+00:00"
+      },
+      "display_name": "bessel-basis20",
+      "evaluation": {
+        "capacity_plan_path": "/share/lws/projects/xdeeph/control/evaluations/capacity-scan/NiBr2/short/capacity-evaluation-plan.json",
+        "formal_metric": {
+          "details_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-bessel-n20/metrics-detail.csv",
+          "directional_taylor_residual": 0.0002786400125,
+          "directional_taylor_residual_mean": 0.0002786400125,
+          "directional_taylor_residual_median": 0.00029058496935,
+          "directional_taylor_residual_p90": 0.00030407756418,
+          "directional_taylor_residual_worst": 0.0003164973223,
+          "directional_taylor_residual_worst_structure": "256",
+          "protocol_id": "se-taylor-v1",
+          "result_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-bessel-n20/results.csv"
+        },
+        "radial_diagnostic": {},
+        "response": {},
+        "status": "completed",
+        "submission_preflight": {
+          "checks": {
+            "/share/lws/projects/xdeeph/code": {
+              "checked_path": "/share/lws/projects/xdeeph/code",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/experiments": {
+              "checked_path": "/share/lws/projects/xdeeph/experiments",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/results": {
+              "checked_path": "/share/lws/projects/xdeeph/results",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/runs": {
+              "checked_path": "/share/lws/projects/xdeeph/runs",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/tmp": {
+              "checked_path": "/share/lws/projects/xdeeph/tmp",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/slurm": {
+              "checked_path": "/share/lws/slurm",
+              "free_bytes": 1691982819328,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            }
+          },
+          "minimum_free_bytes": 1073741824,
+          "status": "ok",
+          "submit_allowed": true
+        }
+      },
+      "experiment_id": "nibr2-capacity-scan-20260929",
+      "experiment_type": "basis_capacity_scan",
+      "learning_rate": 0.00025,
+      "material": "NiBr2",
+      "num_blocks": 3,
+      "pareto_status": "pareto",
+      "run_id": "capacity-scan-bessel-n20",
+      "run_type": "short",
+      "schema_version": "xdeeph-lifecycle-v1",
+      "seed": 42,
+      "source": {
+        "evaluation": "",
+        "index": "/share/lws/projects/xdeeph/experiments/basis-size-comparison-20260929/manifest.json",
+        "migrated_at": "2026-10-06T11:07:19.038832+00:00"
+      },
+      "source_run": "",
+      "stage": "short",
+      "training": {
+        "best_step": "",
+        "checkpoint_identity": "NiBr2/v3-capacity-scan-bessel-n20-2026-09-30_05-32-06",
+        "checkpoint_path": "/share/lws/projects/xdeeph/checkpoints/NiBr2/capacity-scan-bessel-n20/model",
+        "config_path": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-bessel-n20/config.toml",
+        "indexed_status": "",
+        "job_id": "",
+        "status": "completed"
+      },
+      "validation": {
+        "accuracy_gate": {
+          "best_mae": 5.94206e-05,
+          "factor": 1.2,
+          "scope": {
+            "budget": 44000.0,
+            "material": "NiBr2",
+            "stage": "short"
+          },
+          "threshold": 7.130471999999999e-05
+        },
+        "accuracy_gate_pass": false,
+        "best_material_mae": 5.94206e-05,
+        "gate_threshold": 7.130471999999999e-05,
+        "mae": 7.506455e-05,
+        "test_loss": null,
+        "test_mae": 7.396426e-05
+      }
+    },
+    "train_log": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-bessel-n20/outputs/2026-09-30_05-32-06/deepx.log"
+  },
+  {
+    "id": "NiBr2-G160-long",
+    "basis": "G160",
+    "stage": "long",
+    "seed": 42,
+    "material": "NiBr2",
+    "source": "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-gaussian-n160-long-model",
+    "epoch": 661,
+    "kind": "best",
+    "validation_mae": 3.0386794605874456e-05,
+    "mae_source": "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-gaussian-n160-long-model/params/best.pytree/epoch_661/metrics/metrics",
+    "diffusion_iterations": 2,
+    "split": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-02/dataset_split.json",
+    "train_config": {
+      "system": {
+        "note": "DeepH-pack v3 NiBr2 capacity-scan-gaussian-n160-long",
+        "device": "gpu*1",
+        "float_type": "fp32",
+        "random_seed": 42,
+        "log_level": "info",
+        "jax_memory_preallocate_percent": 90,
+        "show_train_process_bar": false,
+        "_is_initialized": true,
+        "_filesystem_ready": true,
+        "_has_logger": true,
+        "_devices_type": "gpu",
+        "_devices_used_gpu_idx": [
+          0
+        ],
+        "_devices_gpu_quantity": 1,
+        "_devices_cpu_node_num": 1,
+        "_devices_cpu_quantity": 128,
+        "_np_float_type": "<class 'numpy.float32'>",
+        "_devices": [
+          "cuda:0"
+        ],
+        "_random_stream": "Array((), dtype=key<fry>) overlaying:\n[1012194634 3152801799]",
+        "_jnp_float_type": "<class 'jax.numpy.float32'>",
+        "_sharding": {
+          "data_way": 1,
+          "mesh": "Mesh('data': 1, axis_types=(Auto,))",
+          "data_pspec": "P('data',)",
+          "data_2nd_pspec": "P(None, 'data')",
+          "trivial_pspec": "P()",
+          "data_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P('data',), memory_kind=device)",
+          "data_2nd_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(None, 'data'), memory_kind=device)",
+          "trivial_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(), memory_kind=device)"
+        }
+      },
+      "data": {
+        "inputs_dir": "/share/lws/projects/xdeeph/code/NiBr2",
+        "outputs_dir": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160-long/outputs",
+        "_outputs_dir": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-02",
+        "_model_dir": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-02/model",
+        "_log_path": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-02/deepx.log",
+        "_dataset_split_json": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-02/dataset_split.json",
+        "dft": {
+          "data_dir_depth": 0,
+          "validation_check": true,
+          "_path": "/share/lws/projects/xdeeph/code/NiBr2/dft"
+        },
+        "graph": {
+          "dataset_name": "NiBr2-mag",
+          "graph_type": "HSwithM",
+          "storage_type": "memory",
+          "disk_shards_num": 1,
+          "disk_shards_indices": "",
+          "disk_mem_buffer_size": 2048,
+          "common_orbital_types": [],
+          "parallel_num": 64,
+          "only_save_graph": false,
+          "_path": "/share/lws/projects/xdeeph/code/NiBr2/graph",
+          "_npz_file": "/share/lws/projects/xdeeph/code/NiBr2/graph/NiBr2-mag.train-HSwithM.memory.npz",
+          "_graph_type": "train-HSwithM"
+        },
+        "dataloader": {
+          "sampler_type": "by_structure",
+          "batch_size": 1,
+          "multi_way_jit_num": 1,
+          "edge_budget": 8192,
+          "budget_structure_num": 1024,
+          "async_loading": true,
+          "num_workers": 4,
+          "buffer_size": 16,
+          "grid_edge_budget": 4096,
+          "triad_budget": 4096,
+          "third_center_rcut": 6.0,
+          "augment_inversion": false,
+          "augment_time_reversal": false
+        },
+        "split": {
+          "train_size": 300,
+          "validate_size": 100,
+          "test_size": 100,
+          "dataset_split_json": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160-long"
+        }
+      },
+      "model": {
+        "net_type": "xeagle",
+        "target_type": "H",
+        "_model_type": "xeagle-H",
+        "advanced": {
+          "vr_focus_size": 256,
+          "basis_num": 160,
+          "basis_type": "gaussian",
+          "gaussian_basis_rmax": 7.2,
+          "net_irreps": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+          "latent_irreps": "",
+          "latent_edge_cutoff": 100.0,
+          "latent_scalar_dim": -1,
+          "num_blocks": 3,
+          "num_heads": 2,
+          "diffusion_iterations": 2,
+          "diffusion_grad_samples": 2,
+          "enable_bs3b_layer": false,
+          "bs3b_orbital_types": [],
+          "consider_parity": false,
+          "standardize_gauge": false,
+          "basis_rmax": 7.5
+        }
+      },
+      "process": {
+        "train": {
+          "strategy": "standard",
+          "max_epoch": 3000,
+          "ahead_of_time_compile": false,
+          "drop": {
+            "dropout_rate": 0.0
+          },
+          "loss": {
+            "type": "mae",
+            "energy_schedule": [
+              [
+                0,
+                1.0
+              ]
+            ],
+            "force_schedule": [
+              [
+                0,
+                10.0
+              ]
+            ],
+            "stress_schedule": [
+              [
+                0,
+                0.0
+              ]
+            ]
+          },
+          "optimizer": {
+            "type": "muon",
+            "init_learning_rate": 0.00025,
+            "clip_norm_factor": 1.0,
+            "muon_beta": 0.999,
+            "muon_weight": 0.001,
+            "muon_eps": 1e-08,
+            "muon_ns_steps": 5,
+            "muon_adamw_betas": [
+              0.9,
+              0.999
+            ],
+            "muon_adamw_weight": 0.001
+          },
+          "scheduler": {
+            "type": "warmup_cosine_decay",
+            "min_learning_rate_scale": 0.001,
+            "monitor_train_loss_only": false,
+            "wcd_init_scale": 0.01,
+            "wcd_warmup_steps": 4000,
+            "wcd_decay_steps": 202000,
+            "wcd_end_scale": 0.0001
+          },
+          "checkpoint": {
+            "best": true,
+            "latest": false,
+            "latest_interval": 100,
+            "latest_num": 10
+          },
+          "continued": {
+            "enable": false,
+            "new_training_data": false,
+            "new_optimizer": false,
+            "previous_output_dir": "",
+            "load_model_type": "latest",
+            "load_model_epoch": -1
+          }
+        }
+      }
+    },
+    "params_size": 15327336,
+    "split_counts": {
+      "train": 300,
+      "validate": 100,
+      "test": 100
+    },
+    "test_ids": [
+      "101",
+      "102",
+      "105",
+      "113",
+      "119",
+      "130",
+      "136",
+      "151",
+      "153",
+      "154",
+      "158",
+      "165",
+      "168",
+      "171",
+      "174",
+      "179",
+      "180",
+      "191",
+      "197",
+      "198",
+      "199",
+      "212",
+      "214",
+      "216",
+      "219",
+      "22",
+      "223",
+      "226",
+      "230",
+      "242",
+      "244",
+      "251",
+      "253",
+      "263",
+      "264",
+      "27",
+      "270",
+      "277",
+      "279",
+      "28",
+      "282",
+      "291",
+      "298",
+      "30",
+      "306",
+      "307",
+      "308",
+      "310",
+      "314",
+      "317",
+      "32",
+      "324",
+      "328",
+      "338",
+      "34",
+      "340",
+      "342",
+      "347",
+      "36",
+      "362",
+      "364",
+      "365",
+      "367",
+      "368",
+      "373",
+      "379",
+      "38",
+      "385",
+      "386",
+      "387",
+      "39",
+      "390",
+      "392",
+      "408",
+      "411",
+      "414",
+      "417",
+      "418",
+      "431",
+      "433",
+      "438",
+      "439",
+      "44",
+      "447",
+      "466",
+      "475",
+      "479",
+      "49",
+      "490",
+      "491",
+      "493",
+      "54",
+      "67",
+      "69",
+      "7",
+      "71",
+      "77",
+      "79",
+      "81",
+      "87"
+    ],
+    "graph": "/share/lws/projects/xdeeph/datasets/NiBr2-graph/NiBr2-mag.train-HSwithM.memory.npz",
+    "run_record": {
+      "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "basis": {
+        "absolute_basis_num": 160,
+        "basis_num": 160,
+        "basis_num_status": "resolved",
+        "basis_type": "gaussian",
+        "effective_basis_num": 160
+      },
+      "batch_size": 1,
+      "budget": 202000.0,
+      "current_capacity_candidate": true,
+      "directional_benchmark": {
+        "analysis_summary": {},
+        "block_metadata": {
+          "reason": "no explicit metadata recorded",
+          "status": "unavailable"
+        },
+        "evaluation_id": "",
+        "evaluation_set": "",
+        "job_graph_path": "",
+        "manifest_path": "",
+        "protocol_id": "directional-response-benchmark-v2",
+        "response_profile": "full_rotation",
+        "response_summary": {
+          "full": {},
+          "hopping": {},
+          "onsite": {}
+        },
+        "result_path": "/share/lws/projects/xdeeph/results/NiBr2/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/models/capacity-scan-gaussian-n160-long",
+        "smoothness_summary": {},
+        "stability": {},
+        "status": "eligible_pending",
+        "submission": "not_planned"
+      },
+      "display_name": "gaussian-basis160",
+      "evaluation": {
+        "capacity_plan_path": "/share/lws/projects/xdeeph/results/NiBr2/evaluations-v3/capacity-scan-20260929-long/capacity-evaluation-plan.json",
+        "directional_reliability": {
+          "unreliable_directional_points": null,
+          "unreliable_points": null,
+          "unreliable_radial_points": null
+        },
+        "formal_metric": {
+          "details_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-gaussian-n160-long/metrics-detail.csv",
+          "directional_taylor_residual": 0.0003176335808,
+          "directional_taylor_residual_mean": 0.0003176335808,
+          "directional_taylor_residual_median": 0.00031972965155,
+          "directional_taylor_residual_p90": 0.00034756969005,
+          "directional_taylor_residual_worst": 0.0003530614151,
+          "directional_taylor_residual_worst_structure": "294",
+          "protocol_id": "se-taylor-v1",
+          "result_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-gaussian-n160-long/results.csv"
+        },
+        "radial_diagnostic": {
+          "response_amplitude": null,
+          "snr": null,
+          "taylor_residual": null
+        },
+        "response": {
+          "details_path": "",
+          "full": null,
+          "hopping": null,
+          "onsite": null,
+          "orbital_pair": "unavailable",
+          "spin_block": "unavailable",
+          "status": "unavailable"
+        },
+        "status": "completed",
+        "submission_preflight": {
+          "checks": {
+            "/share/lws/projects/xdeeph/code": {
+              "checked_path": "/share/lws/projects/xdeeph/code",
+              "free_bytes": 1677270355968,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/experiments": {
+              "checked_path": "/share/lws/projects/xdeeph/experiments",
+              "free_bytes": 1677270355968,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/results": {
+              "checked_path": "/share/lws/projects/xdeeph/results",
+              "free_bytes": 1677270355968,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/runs": {
+              "checked_path": "/share/lws/projects/xdeeph/runs",
+              "free_bytes": 1677270355968,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/tmp": {
+              "checked_path": "/share/lws/projects/xdeeph/tmp",
+              "free_bytes": 1677270355968,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/slurm": {
+              "checked_path": "/share/lws/slurm",
+              "free_bytes": 1677270355968,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            }
+          },
+          "minimum_free_bytes": 1073741824,
+          "status": "ok",
+          "submit_allowed": true
+        }
+      },
+      "experiment_id": "nibr2-capacity-scan-20260929",
+      "experiment_type": "basis_capacity_scan",
+      "learning_rate": 0.00025,
+      "material": "NiBr2",
+      "num_blocks": 3,
+      "pareto_status": "dominated",
+      "run_id": "capacity-scan-gaussian-n160-long",
+      "run_type": "long",
+      "schema_version": "xdeeph-lifecycle-v1",
+      "seed": 42,
+      "source": {
+        "evaluation": "",
+        "index": "/share/lws/projects/xdeeph/experiments/basis-size-comparison-20260929/manifest.json",
+        "migrated_at": "2026-10-06T11:07:19.319427+00:00"
+      },
+      "source_run": "capacity-scan-gaussian-n160",
+      "stage": "long",
+      "training": {
+        "best_step": "",
+        "checkpoint_identity": "NiBr2/v3-capacity-scan-gaussian-n160-long-2026-09-30_11-54-02",
+        "checkpoint_path": "/share/lws/projects/xdeeph/checkpoints/NiBr2/capacity-scan-gaussian-n160-long/model",
+        "config_path": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160-long/config.toml",
+        "indexed_status": "",
+        "job_id": "",
+        "status": "completed"
+      },
+      "validation": {
+        "accuracy_gate": {
+          "best_mae": 2.96759e-05,
+          "factor": 1.2,
+          "scope": {
+            "budget": 202000.0,
+            "material": "NiBr2",
+            "stage": "long"
+          },
+          "threshold": 3.561108e-05
+        },
+        "accuracy_gate_pass": true,
+        "best_material_mae": 2.96759e-05,
+        "gate_threshold": 3.561108e-05,
+        "mae": 3.038679e-05,
+        "test_loss": null,
+        "test_mae": 3.00047e-05
+      }
+    },
+    "train_log": "/share/lws/projects/xdeeph/runs/NiBr2/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-02/deepx.log"
+  },
+  {
+    "id": "NiBr2-B16-long",
+    "basis": "B16",
+    "stage": "long",
+    "seed": 42,
+    "material": "NiBr2",
+    "source": "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model",
+    "epoch": 661,
+    "kind": "best",
+    "validation_mae": 3.0289991627796553e-05,
+    "mae_source": "/share/lws/projects/xdeeph/tmp/runtime-models/NiBr2/capacity-scan-bessel-n16-long-model/params/best.pytree/epoch_661/metrics/metrics",
+    "diffusion_iterations": 2,
+    "split": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long/outputs/2026-10-06_02-37-53/dataset_split.json",
+    "train_config": {
+      "system": {
+        "note": "DeepH-pack v3 NiBr2 capacity-scan-bessel-n16-long",
+        "device": "gpu*1",
+        "float_type": "fp32",
+        "random_seed": 42,
+        "log_level": "info",
+        "jax_memory_preallocate_percent": 90,
+        "show_train_process_bar": false,
+        "_is_initialized": true,
+        "_filesystem_ready": true,
+        "_has_logger": true,
+        "_devices_type": "gpu",
+        "_devices_used_gpu_idx": [
+          0
+        ],
+        "_devices_gpu_quantity": 1,
+        "_devices_cpu_node_num": 1,
+        "_devices_cpu_quantity": 128,
+        "_np_float_type": "<class 'numpy.float32'>",
+        "_devices": [
+          "cuda:0"
+        ],
+        "_random_stream": "Array((), dtype=key<fry>) overlaying:\n[1012194634 3152801799]",
+        "_jnp_float_type": "<class 'jax.numpy.float32'>",
+        "_sharding": {
+          "data_way": 1,
+          "mesh": "Mesh('data': 1, axis_types=(Auto,))",
+          "data_pspec": "P('data',)",
+          "data_2nd_pspec": "P(None, 'data')",
+          "trivial_pspec": "P()",
+          "data_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P('data',), memory_kind=device)",
+          "data_2nd_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(None, 'data'), memory_kind=device)",
+          "trivial_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(), memory_kind=device)"
+        }
+      },
+      "data": {
+        "inputs_dir": "/share/lws/projects/xdeeph/code/NiBr2",
+        "outputs_dir": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long/outputs",
+        "_outputs_dir": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long/outputs/2026-10-06_02-37-53",
+        "_model_dir": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long/outputs/2026-10-06_02-37-53/model",
+        "_log_path": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long/outputs/2026-10-06_02-37-53/deepx.log",
+        "_dataset_split_json": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long/outputs/2026-10-06_02-37-53/dataset_split.json",
+        "dft": {
+          "data_dir_depth": 0,
+          "validation_check": true,
+          "_path": "/share/lws/projects/xdeeph/code/NiBr2/dft"
+        },
+        "graph": {
+          "dataset_name": "NiBr2-mag",
+          "graph_type": "HSwithM",
+          "storage_type": "memory",
+          "disk_shards_num": 1,
+          "disk_shards_indices": "",
+          "disk_mem_buffer_size": 2048,
+          "common_orbital_types": [],
+          "parallel_num": 64,
+          "only_save_graph": false,
+          "_path": "/share/lws/projects/xdeeph/code/NiBr2/graph",
+          "_npz_file": "/share/lws/projects/xdeeph/code/NiBr2/graph/NiBr2-mag.train-HSwithM.memory.npz",
+          "_graph_type": "train-HSwithM"
+        },
+        "dataloader": {
+          "sampler_type": "by_structure",
+          "batch_size": 1,
+          "multi_way_jit_num": 1,
+          "edge_budget": 8192,
+          "budget_structure_num": 1024,
+          "async_loading": true,
+          "num_workers": 4,
+          "buffer_size": 16,
+          "grid_edge_budget": 4096,
+          "triad_budget": 4096,
+          "third_center_rcut": 6.0,
+          "augment_inversion": false,
+          "augment_time_reversal": false
+        },
+        "split": {
+          "train_size": 300,
+          "validate_size": 100,
+          "test_size": 100,
+          "dataset_split_json": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long"
+        }
+      },
+      "model": {
+        "net_type": "xeagle",
+        "target_type": "H",
+        "_model_type": "xeagle-H",
+        "advanced": {
+          "vr_focus_size": 256,
+          "basis_num": 16,
+          "basis_type": "bessel",
+          "gaussian_basis_rmax": 7.2,
+          "net_irreps": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+          "latent_irreps": "",
+          "latent_edge_cutoff": 100.0,
+          "latent_scalar_dim": -1,
+          "num_blocks": 3,
+          "num_heads": 2,
+          "diffusion_iterations": 2,
+          "diffusion_grad_samples": 2,
+          "enable_bs3b_layer": false,
+          "bs3b_orbital_types": [],
+          "consider_parity": false,
+          "standardize_gauge": false,
+          "basis_rmax": 7.5
+        }
+      },
+      "process": {
+        "train": {
+          "strategy": "standard",
+          "max_epoch": 3000,
+          "ahead_of_time_compile": false,
+          "drop": {
+            "dropout_rate": 0.0
+          },
+          "loss": {
+            "type": "mae",
+            "energy_schedule": [
+              [
+                0,
+                1.0
+              ]
+            ],
+            "force_schedule": [
+              [
+                0,
+                10.0
+              ]
+            ],
+            "stress_schedule": [
+              [
+                0,
+                0.0
+              ]
+            ]
+          },
+          "optimizer": {
+            "type": "muon",
+            "init_learning_rate": 0.00025,
+            "clip_norm_factor": 1.0,
+            "muon_beta": 0.999,
+            "muon_weight": 0.001,
+            "muon_eps": 1e-08,
+            "muon_ns_steps": 5,
+            "muon_adamw_betas": [
+              0.9,
+              0.999
+            ],
+            "muon_adamw_weight": 0.001
+          },
+          "scheduler": {
+            "type": "warmup_cosine_decay",
+            "min_learning_rate_scale": 0.001,
+            "monitor_train_loss_only": false,
+            "wcd_init_scale": 0.01,
+            "wcd_warmup_steps": 4000,
+            "wcd_decay_steps": 202000,
+            "wcd_end_scale": 0.0001
+          },
+          "checkpoint": {
+            "best": true,
+            "latest": false,
+            "latest_interval": 100,
+            "latest_num": 10
+          },
+          "continued": {
+            "enable": false,
+            "new_training_data": false,
+            "new_optimizer": false,
+            "previous_output_dir": "",
+            "load_model_type": "latest",
+            "load_model_epoch": -1
+          }
+        }
+      }
+    },
+    "params_size": 15207528,
+    "split_counts": {
+      "train": 300,
+      "validate": 100,
+      "test": 100
+    },
+    "test_ids": [
+      "101",
+      "102",
+      "105",
+      "113",
+      "119",
+      "130",
+      "136",
+      "151",
+      "153",
+      "154",
+      "158",
+      "165",
+      "168",
+      "171",
+      "174",
+      "179",
+      "180",
+      "191",
+      "197",
+      "198",
+      "199",
+      "212",
+      "214",
+      "216",
+      "219",
+      "22",
+      "223",
+      "226",
+      "230",
+      "242",
+      "244",
+      "251",
+      "253",
+      "263",
+      "264",
+      "27",
+      "270",
+      "277",
+      "279",
+      "28",
+      "282",
+      "291",
+      "298",
+      "30",
+      "306",
+      "307",
+      "308",
+      "310",
+      "314",
+      "317",
+      "32",
+      "324",
+      "328",
+      "338",
+      "34",
+      "340",
+      "342",
+      "347",
+      "36",
+      "362",
+      "364",
+      "365",
+      "367",
+      "368",
+      "373",
+      "379",
+      "38",
+      "385",
+      "386",
+      "387",
+      "39",
+      "390",
+      "392",
+      "408",
+      "411",
+      "414",
+      "417",
+      "418",
+      "431",
+      "433",
+      "438",
+      "439",
+      "44",
+      "447",
+      "466",
+      "475",
+      "479",
+      "49",
+      "490",
+      "491",
+      "493",
+      "54",
+      "67",
+      "69",
+      "7",
+      "71",
+      "77",
+      "79",
+      "81",
+      "87"
+    ],
+    "graph": "/share/lws/projects/xdeeph/datasets/NiBr2-graph/NiBr2-mag.train-HSwithM.memory.npz",
+    "run_record": {
+      "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "basis": {
+        "absolute_basis_num": 16,
+        "basis_num": 16,
+        "basis_num_status": "resolved",
+        "basis_type": "bessel",
+        "effective_basis_num": 16
+      },
+      "batch_size": 1,
+      "budget": 202000.0,
+      "current_capacity_candidate": true,
+      "directional_benchmark": {
+        "analysis_summary": {},
+        "block_metadata": {
+          "reason": "no explicit metadata recorded",
+          "status": "unavailable"
+        },
+        "evaluation_id": "",
+        "evaluation_set": "",
+        "job_graph_path": "",
+        "manifest_path": "",
+        "protocol_id": "directional-response-v1",
+        "response_summary": {},
+        "result_path": "",
+        "smoothness_summary": {},
+        "stability": {},
+        "status": "eligible_pending",
+        "submission": "not_planned"
+      },
+      "display_name": "bessel-basis16",
+      "evaluation": {
+        "directional_reliability": {
+          "unreliable_directional_points": null,
+          "unreliable_points": null,
+          "unreliable_radial_points": null
+        },
+        "formal_metric": {
+          "details_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-bessel-n16-long/metrics-detail.csv",
+          "directional_taylor_residual": 0.000562791332,
+          "directional_taylor_residual_mean": 0.000562791332,
+          "directional_taylor_residual_median": 0.0005601201057999999,
+          "directional_taylor_residual_p90": 0.0005993385101399999,
+          "directional_taylor_residual_worst": 0.0006469416992,
+          "directional_taylor_residual_worst_structure": "181",
+          "protocol_id": "se-taylor-v1",
+          "result_path": "/share/lws/projects/xdeeph/results/NiBr2/se-taylor-v1/capacity-scan-bessel-n16-long/results.csv"
+        },
+        "radial_diagnostic": {
+          "response_amplitude": null,
+          "snr": null,
+          "taylor_residual": null
+        },
+        "response": {
+          "details_path": "",
+          "full": null,
+          "hopping": null,
+          "onsite": null,
+          "orbital_pair": "unavailable",
+          "spin_block": "unavailable",
+          "status": "unavailable"
+        },
+        "status": "completed"
+      },
+      "experiment_id": "nibr2-capacity-scan-20260929",
+      "experiment_type": "basis_capacity_scan",
+      "learning_rate": 0.00025,
+      "material": "NiBr2",
+      "num_blocks": 3,
+      "pareto_status": "dominated",
+      "run_id": "capacity-scan-bessel-n16-long",
+      "run_type": "long",
+      "schema_version": "xdeeph-lifecycle-v1",
+      "seed": 42,
+      "source": {
+        "evaluation": "",
+        "index": "/share/lws/projects/xdeeph/experiments/basis-size-comparison-20260929/manifest.json",
+        "migrated_at": "2026-10-06T11:07:18.995480+00:00"
+      },
+      "source_run": "capacity-scan-bessel-n16",
+      "stage": "long",
+      "training": {
+        "best_step": "",
+        "checkpoint_identity": "NiBr2/v3-capacity-scan-bessel-n16-long-2026-10-06_02-37-53",
+        "checkpoint_path": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long/outputs/2026-10-06_02-37-53/model",
+        "config_path": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long/config.toml",
+        "indexed_status": "",
+        "job_id": "",
+        "status": "completed"
+      },
+      "validation": {
+        "accuracy_gate": {
+          "best_mae": 2.96759e-05,
+          "factor": 1.2,
+          "scope": {
+            "budget": 202000.0,
+            "material": "NiBr2",
+            "stage": "long"
+          },
+          "threshold": 3.561108e-05
+        },
+        "accuracy_gate_pass": true,
+        "best_material_mae": 2.96759e-05,
+        "gate_threshold": 3.561108e-05,
+        "mae": 3.028999e-05,
+        "test_loss": null,
+        "test_mae": 2.978748e-05
+      }
+    },
+    "train_log": "/share/lws/projects/xdeeph/runs/NiBr2/capacity-scan-bessel-n16-long/outputs/2026-10-06_02-37-53/deepx.log"
+  },
+  {
+    "id": "CrI3-G160-short-seed42",
+    "basis": "G160",
+    "stage": "short",
+    "seed": 42,
+    "source": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n160/model",
+    "epoch": 74,
+    "kind": "best",
+    "old_DTR": 9.640784891138467e-07,
+    "material": "CrI3",
+    "validation_mae": 8.181373e-05,
+    "mae_source": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-29_23-17-24/deepx.log",
+    "diffusion_iterations": 2,
+    "train_config": {
+      "system": {
+        "note": "DeepH-pack v3 CrI3 capacity-scan-gaussian-n160",
+        "device": "gpu*1",
+        "float_type": "fp32",
+        "random_seed": 42,
+        "log_level": "info",
+        "jax_memory_preallocate_percent": 90,
+        "show_train_process_bar": false,
+        "_is_initialized": true,
+        "_filesystem_ready": true,
+        "_has_logger": true,
+        "_devices_type": "gpu",
+        "_devices_used_gpu_idx": [
+          0
+        ],
+        "_devices_gpu_quantity": 1,
+        "_devices_cpu_node_num": 1,
+        "_devices_cpu_quantity": 128,
+        "_np_float_type": "<class 'numpy.float32'>",
+        "_devices": [
+          "cuda:0"
+        ],
+        "_random_stream": "Array((), dtype=key<fry>) overlaying:\n[1012194634 3152801799]",
+        "_jnp_float_type": "<class 'jax.numpy.float32'>",
+        "_sharding": {
+          "data_way": 1,
+          "mesh": "Mesh('data': 1, axis_types=(Auto,))",
+          "data_pspec": "P('data',)",
+          "data_2nd_pspec": "P(None, 'data')",
+          "trivial_pspec": "P()",
+          "data_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P('data',), memory_kind=device)",
+          "data_2nd_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(None, 'data'), memory_kind=device)",
+          "trivial_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(), memory_kind=device)"
+        }
+      },
+      "data": {
+        "inputs_dir": "/share/lws/projects/xdeeph/code/CrI3",
+        "outputs_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160/outputs",
+        "_outputs_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-29_23-17-24",
+        "_model_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-29_23-17-24/model",
+        "_log_path": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-29_23-17-24/deepx.log",
+        "_dataset_split_json": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-29_23-17-24/dataset_split.json",
+        "dft": {
+          "data_dir_depth": 0,
+          "validation_check": true,
+          "_path": "/share/lws/projects/xdeeph/code/CrI3/dft"
+        },
+        "graph": {
+          "dataset_name": "CrI3-mag",
+          "graph_type": "HwithM",
+          "storage_type": "memory",
+          "disk_shards_num": 1,
+          "disk_shards_indices": "",
+          "disk_mem_buffer_size": 2048,
+          "common_orbital_types": [],
+          "parallel_num": 64,
+          "only_save_graph": false,
+          "_path": "/share/lws/projects/xdeeph/code/CrI3/graph",
+          "_npz_file": "/share/lws/projects/xdeeph/code/CrI3/graph/CrI3-mag.train-HwithM.memory.npz",
+          "_graph_type": "train-HwithM"
+        },
+        "dataloader": {
+          "sampler_type": "by_structure",
+          "batch_size": 1,
+          "multi_way_jit_num": 1,
+          "edge_budget": 8192,
+          "budget_structure_num": 1024,
+          "async_loading": true,
+          "num_workers": 4,
+          "buffer_size": 16,
+          "grid_edge_budget": 4096,
+          "triad_budget": 4096,
+          "third_center_rcut": 6.0,
+          "augment_inversion": false,
+          "augment_time_reversal": false
+        },
+        "split": {
+          "train_size": 588,
+          "validate_size": 196,
+          "test_size": 196,
+          "dataset_split_json": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160"
+        }
+      },
+      "model": {
+        "net_type": "xeagle",
+        "target_type": "H",
+        "_model_type": "xeagle-H",
+        "advanced": {
+          "basis_num": 160,
+          "basis_type": "gaussian",
+          "gaussian_basis_rmax": 7.2,
+          "net_irreps": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+          "latent_irreps": "",
+          "latent_edge_cutoff": 100.0,
+          "latent_scalar_dim": -1,
+          "num_blocks": 5,
+          "num_heads": 2,
+          "diffusion_iterations": 2,
+          "diffusion_grad_samples": 2,
+          "enable_bs3b_layer": false,
+          "bs3b_orbital_types": [],
+          "consider_parity": false,
+          "standardize_gauge": false,
+          "basis_rmax": 7.5
+        }
+      },
+      "process": {
+        "train": {
+          "strategy": "standard",
+          "max_epoch": 10000,
+          "ahead_of_time_compile": false,
+          "drop": {
+            "dropout_rate": 0.0
+          },
+          "loss": {
+            "type": "mae",
+            "energy_schedule": [
+              [
+                0,
+                1.0
+              ]
+            ],
+            "force_schedule": [
+              [
+                0,
+                10.0
+              ]
+            ],
+            "stress_schedule": [
+              [
+                0,
+                0.0
+              ]
+            ]
+          },
+          "optimizer": {
+            "type": "muon",
+            "init_learning_rate": 0.0005,
+            "clip_norm_factor": 1.0,
+            "muon_beta": 0.999,
+            "muon_weight": 0.001,
+            "muon_eps": 1e-08,
+            "muon_ns_steps": 5,
+            "muon_adamw_betas": [
+              0.9,
+              0.999
+            ],
+            "muon_adamw_weight": 0.001
+          },
+          "scheduler": {
+            "type": "warmup_cosine_decay",
+            "min_learning_rate_scale": 0.001,
+            "monitor_train_loss_only": false,
+            "wcd_init_scale": 0.01,
+            "wcd_warmup_steps": 1000,
+            "wcd_decay_steps": 44000,
+            "wcd_end_scale": 0.0001
+          },
+          "checkpoint": {
+            "best": true,
+            "latest": false,
+            "latest_interval": 100,
+            "latest_num": 10
+          },
+          "continued": {
+            "enable": false,
+            "new_training_data": false,
+            "new_optimizer": false,
+            "previous_output_dir": "",
+            "load_model_type": "latest",
+            "load_model_epoch": -1
+          }
+        }
+      }
+    },
+    "params_size": 22601322,
+    "split": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-29_23-17-24/dataset_split.json",
+    "split_counts": {
+      "train": 588,
+      "validate": 196,
+      "test": 196
+    },
+    "test_ids": [
+      "100_3",
+      "100_4",
+      "100_7",
+      "10_6",
+      "11_2",
+      "12_6",
+      "13_2",
+      "14_9",
+      "15_10",
+      "15_2",
+      "15_6",
+      "16_4",
+      "16_7",
+      "17_10",
+      "17_4",
+      "17_9",
+      "18_10",
+      "19_4",
+      "1_1",
+      "1_10",
+      "1_2",
+      "20_8",
+      "21_1",
+      "21_2",
+      "21_5",
+      "21_6",
+      "22_1",
+      "22_3",
+      "22_8",
+      "24_10",
+      "24_3",
+      "25_4",
+      "25_6",
+      "26_7",
+      "26_8",
+      "27_4",
+      "27_5",
+      "28_2",
+      "28_4",
+      "28_5",
+      "28_8",
+      "29_8",
+      "2_5",
+      "2_8",
+      "30_5",
+      "30_6",
+      "30_7",
+      "31_1",
+      "31_4",
+      "31_7",
+      "32_1",
+      "32_5",
+      "32_9",
+      "34_2",
+      "34_4",
+      "34_5",
+      "34_7",
+      "35_2",
+      "36_6",
+      "36_9",
+      "37_10",
+      "37_4",
+      "37_5",
+      "38_10",
+      "38_7",
+      "38_8",
+      "39_5",
+      "39_6",
+      "39_7",
+      "3_1",
+      "3_10",
+      "41_4",
+      "41_8",
+      "42_10",
+      "42_4",
+      "42_5",
+      "44_1",
+      "44_2",
+      "44_7",
+      "44_8",
+      "44_9",
+      "45_7",
+      "47_8",
+      "48_9",
+      "49_3",
+      "4_5",
+      "4_6",
+      "4_7",
+      "4_9",
+      "51_2",
+      "52_6",
+      "52_8",
+      "52_9",
+      "53_10",
+      "53_8",
+      "54_1",
+      "54_3",
+      "54_9",
+      "56_4",
+      "57_2",
+      "59_2",
+      "59_9",
+      "60_10",
+      "60_7",
+      "61_4",
+      "61_9",
+      "63_10",
+      "63_7",
+      "64_1",
+      "64_2",
+      "64_8",
+      "64_9",
+      "65_1",
+      "65_5",
+      "65_6",
+      "66_1",
+      "66_2",
+      "66_6",
+      "66_7",
+      "67_2",
+      "67_3",
+      "67_6",
+      "68_10",
+      "68_2",
+      "69_7",
+      "6_2",
+      "70_1",
+      "71_3",
+      "71_8",
+      "72_6",
+      "72_9",
+      "73_7",
+      "75_10",
+      "75_2",
+      "75_4",
+      "75_6",
+      "76_6",
+      "77_3",
+      "77_5",
+      "77_6",
+      "77_7",
+      "78_10",
+      "78_4",
+      "78_5",
+      "79_1",
+      "79_5",
+      "79_9",
+      "7_2",
+      "7_5",
+      "81_5",
+      "82_8",
+      "83_1",
+      "83_2",
+      "83_3",
+      "83_4",
+      "83_6",
+      "84_1",
+      "85_7",
+      "86_2",
+      "86_6",
+      "86_7",
+      "86_8",
+      "87_3",
+      "87_4",
+      "87_8",
+      "88_10",
+      "88_7",
+      "89_1",
+      "89_2",
+      "89_5",
+      "8_1",
+      "8_4",
+      "8_5",
+      "8_6",
+      "8_8",
+      "8_9",
+      "91_5",
+      "92_4",
+      "92_5",
+      "92_8",
+      "93_10",
+      "93_9",
+      "94_1",
+      "94_10",
+      "94_3",
+      "94_8",
+      "95_10",
+      "95_4",
+      "96_8",
+      "97_10",
+      "98_1",
+      "98_10",
+      "9_1",
+      "9_3",
+      "9_6",
+      "9_7"
+    ],
+    "graph": "/share/lws/projects/xdeeph/datasets/CrI3-graph/CrI3-mag.train-HwithM.memory.npz",
+    "run_record": {
+      "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "basis": {
+        "absolute_basis_num": 160,
+        "basis_num": 160,
+        "basis_num_status": "resolved",
+        "basis_type": "gaussian",
+        "effective_basis_num": 160
+      },
+      "batch_size": 1,
+      "budget": 44000.0,
+      "current_capacity_candidate": true,
+      "directional_benchmark": {
+        "manifest_path": "/share/lws/projects/xdeeph/results/CrI3/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/benchmark_manifest.json",
+        "protocol_id": "directional-response-benchmark-v2",
+        "reliability": {
+          "block_metadata": "unavailable",
+          "reason": "explicit orbital-pair/spin-block metadata is absent"
+        },
+        "response_profile": "full_rotation",
+        "response_summary": {
+          "full": {
+            "mean": 9.47159494385709,
+            "median": 10.563170660761989,
+            "p90": 14.823861776539957,
+            "worst": 15.29515555425219
+          },
+          "hopping": {
+            "mean": 4.541832319492832,
+            "median": 5.094759089116275,
+            "p90": 7.149036774258357,
+            "worst": 7.274341929925949
+          },
+          "onsite": {
+            "mean": 8.311211249837386,
+            "median": 9.233666712213047,
+            "p90": 13.024974009246039,
+            "worst": 13.500168602091769
+          }
+        },
+        "response_summary_path": "/share/lws/projects/xdeeph/results/CrI3/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/response_summary.csv",
+        "result_path": "/share/lws/projects/xdeeph/results/CrI3/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/models/capacity-scan-gaussian-n160",
+        "smoothness_summary": {
+          "max": 0.00039471821940790006,
+          "mean": 0.00036768852523393205,
+          "median": 0.0003713720199744811,
+          "p90": 0.0003858503578348285,
+          "worst": 0.00039471821940790006,
+          "worst_structure": "84_4"
+        },
+        "status": "reported",
+        "updated_at": "2026-09-30T10:57:01.946831+00:00"
+      },
+      "display_name": "gaussian-basis160",
+      "evaluation": {
+        "capacity_plan_path": "/share/lws/projects/xdeeph/control/evaluations/capacity-scan/CrI3/short/capacity-evaluation-plan.json",
+        "formal_metric": {
+          "details_path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n160/metrics-detail.csv",
+          "directional_taylor_residual": 0.002276213759,
+          "directional_taylor_residual_mean": 0.002276213759,
+          "directional_taylor_residual_median": 0.002275517641,
+          "directional_taylor_residual_p90": 0.002432701138,
+          "directional_taylor_residual_worst": 0.002493949696,
+          "directional_taylor_residual_worst_structure": "84_4",
+          "protocol_id": "se-taylor-v1",
+          "result_path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n160/results.csv"
+        },
+        "radial_diagnostic": {},
+        "response": {},
+        "status": "completed",
+        "submission_preflight": {
+          "checks": {
+            "/share/lws/projects/xdeeph/code": {
+              "checked_path": "/share/lws/projects/xdeeph/code",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/experiments": {
+              "checked_path": "/share/lws/projects/xdeeph/experiments",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/results": {
+              "checked_path": "/share/lws/projects/xdeeph/results",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/runs": {
+              "checked_path": "/share/lws/projects/xdeeph/runs",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/tmp": {
+              "checked_path": "/share/lws/projects/xdeeph/tmp",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/slurm": {
+              "checked_path": "/share/lws/slurm",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            }
+          },
+          "minimum_free_bytes": 1073741824,
+          "status": "ok",
+          "submit_allowed": true
+        }
+      },
+      "experiment_id": "cri3-capacity-scan-20260929",
+      "experiment_type": "basis_capacity_scan",
+      "learning_rate": 0.0005,
+      "material": "CrI3",
+      "num_blocks": 5,
+      "pareto_status": "pareto",
+      "run_id": "capacity-scan-gaussian-n160",
+      "run_type": "short",
+      "schema_version": "xdeeph-lifecycle-v1",
+      "seed": 42,
+      "source": {
+        "evaluation": "",
+        "index": "/share/lws/projects/xdeeph/experiments/basis-size-comparison-20260929/manifest.json",
+        "migrated_at": "2026-10-06T09:39:04.236149+00:00"
+      },
+      "source_run": "",
+      "stage": "short",
+      "training": {
+        "best_step": "",
+        "checkpoint_identity": "CrI3/v3-capacity-scan-gaussian-n160-2026-09-29_23-17-24",
+        "checkpoint_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n160/model",
+        "config_path": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160/config.toml",
+        "indexed_status": "",
+        "job_id": "",
+        "status": "completed"
+      },
+      "validation": {
+        "accuracy_gate": {
+          "best_mae": 8.049959e-05,
+          "factor": 1.2,
+          "scope": {
+            "budget": 44000.0,
+            "material": "CrI3",
+            "stage": "short"
+          },
+          "threshold": 9.6599508e-05
+        },
+        "accuracy_gate_pass": true,
+        "best_material_mae": 8.049959e-05,
+        "gate_threshold": 9.6599508e-05,
+        "mae": 8.181373e-05,
+        "test_loss": null,
+        "test_mae": 7.78886e-05
+      }
+    },
+    "train_log": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160/outputs/2026-09-29_23-17-24/deepx.log"
+  },
+  {
+    "id": "CrI3-B16-short-seed42",
+    "basis": "B16",
+    "stage": "short",
+    "seed": 42,
+    "source": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n16/model",
+    "epoch": 74,
+    "kind": "best",
+    "old_DTR": 8.437036581759639e-07,
+    "material": "CrI3",
+    "validation_mae": 8.131116e-05,
+    "mae_source": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16/outputs/2026-09-30_02-07-09/deepx.log",
+    "diffusion_iterations": 2,
+    "train_config": {
+      "system": {
+        "note": "DeepH-pack v3 CrI3 capacity-scan-bessel-n16",
+        "device": "gpu*1",
+        "float_type": "fp32",
+        "random_seed": 42,
+        "log_level": "info",
+        "jax_memory_preallocate_percent": 90,
+        "show_train_process_bar": false,
+        "_is_initialized": true,
+        "_filesystem_ready": true,
+        "_has_logger": true,
+        "_devices_type": "gpu",
+        "_devices_used_gpu_idx": [
+          0
+        ],
+        "_devices_gpu_quantity": 1,
+        "_devices_cpu_node_num": 1,
+        "_devices_cpu_quantity": 128,
+        "_np_float_type": "<class 'numpy.float32'>",
+        "_devices": [
+          "cuda:0"
+        ],
+        "_random_stream": "Array((), dtype=key<fry>) overlaying:\n[1012194634 3152801799]",
+        "_jnp_float_type": "<class 'jax.numpy.float32'>",
+        "_sharding": {
+          "data_way": 1,
+          "mesh": "Mesh('data': 1, axis_types=(Auto,))",
+          "data_pspec": "P('data',)",
+          "data_2nd_pspec": "P(None, 'data')",
+          "trivial_pspec": "P()",
+          "data_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P('data',), memory_kind=device)",
+          "data_2nd_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(None, 'data'), memory_kind=device)",
+          "trivial_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(), memory_kind=device)"
+        }
+      },
+      "data": {
+        "inputs_dir": "/share/lws/projects/xdeeph/code/CrI3",
+        "outputs_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16/outputs",
+        "_outputs_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16/outputs/2026-09-30_02-07-09",
+        "_model_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16/outputs/2026-09-30_02-07-09/model",
+        "_log_path": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16/outputs/2026-09-30_02-07-09/deepx.log",
+        "_dataset_split_json": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16/outputs/2026-09-30_02-07-09/dataset_split.json",
+        "dft": {
+          "data_dir_depth": 0,
+          "validation_check": true,
+          "_path": "/share/lws/projects/xdeeph/code/CrI3/dft"
+        },
+        "graph": {
+          "dataset_name": "CrI3-mag",
+          "graph_type": "HwithM",
+          "storage_type": "memory",
+          "disk_shards_num": 1,
+          "disk_shards_indices": "",
+          "disk_mem_buffer_size": 2048,
+          "common_orbital_types": [],
+          "parallel_num": 64,
+          "only_save_graph": false,
+          "_path": "/share/lws/projects/xdeeph/code/CrI3/graph",
+          "_npz_file": "/share/lws/projects/xdeeph/code/CrI3/graph/CrI3-mag.train-HwithM.memory.npz",
+          "_graph_type": "train-HwithM"
+        },
+        "dataloader": {
+          "sampler_type": "by_structure",
+          "batch_size": 1,
+          "multi_way_jit_num": 1,
+          "edge_budget": 8192,
+          "budget_structure_num": 1024,
+          "async_loading": true,
+          "num_workers": 4,
+          "buffer_size": 16,
+          "grid_edge_budget": 4096,
+          "triad_budget": 4096,
+          "third_center_rcut": 6.0,
+          "augment_inversion": false,
+          "augment_time_reversal": false
+        },
+        "split": {
+          "train_size": 588,
+          "validate_size": 196,
+          "test_size": 196,
+          "dataset_split_json": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16"
+        }
+      },
+      "model": {
+        "net_type": "xeagle",
+        "target_type": "H",
+        "_model_type": "xeagle-H",
+        "advanced": {
+          "basis_num": 16,
+          "basis_type": "bessel",
+          "gaussian_basis_rmax": 7.2,
+          "net_irreps": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+          "latent_irreps": "",
+          "latent_edge_cutoff": 100.0,
+          "latent_scalar_dim": -1,
+          "num_blocks": 5,
+          "num_heads": 2,
+          "diffusion_iterations": 2,
+          "diffusion_grad_samples": 2,
+          "enable_bs3b_layer": false,
+          "bs3b_orbital_types": [],
+          "consider_parity": false,
+          "standardize_gauge": false,
+          "basis_rmax": 7.5
+        }
+      },
+      "process": {
+        "train": {
+          "strategy": "standard",
+          "max_epoch": 10000,
+          "ahead_of_time_compile": false,
+          "drop": {
+            "dropout_rate": 0.0
+          },
+          "loss": {
+            "type": "mae",
+            "energy_schedule": [
+              [
+                0,
+                1.0
+              ]
+            ],
+            "force_schedule": [
+              [
+                0,
+                10.0
+              ]
+            ],
+            "stress_schedule": [
+              [
+                0,
+                0.0
+              ]
+            ]
+          },
+          "optimizer": {
+            "type": "muon",
+            "init_learning_rate": 0.0005,
+            "clip_norm_factor": 1.0,
+            "muon_beta": 0.999,
+            "muon_weight": 0.001,
+            "muon_eps": 1e-08,
+            "muon_ns_steps": 5,
+            "muon_adamw_betas": [
+              0.9,
+              0.999
+            ],
+            "muon_adamw_weight": 0.001
+          },
+          "scheduler": {
+            "type": "warmup_cosine_decay",
+            "min_learning_rate_scale": 0.001,
+            "monitor_train_loss_only": false,
+            "wcd_init_scale": 0.01,
+            "wcd_warmup_steps": 1000,
+            "wcd_decay_steps": 44000,
+            "wcd_end_scale": 0.0001
+          },
+          "checkpoint": {
+            "best": true,
+            "latest": false,
+            "latest_interval": 100,
+            "latest_num": 10
+          },
+          "continued": {
+            "enable": false,
+            "new_training_data": false,
+            "new_optimizer": false,
+            "previous_output_dir": "",
+            "load_model_type": "latest",
+            "load_model_epoch": -1
+          }
+        }
+      }
+    },
+    "params_size": 22426218,
+    "split": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16/outputs/2026-09-30_02-07-09/dataset_split.json",
+    "split_counts": {
+      "train": 588,
+      "validate": 196,
+      "test": 196
+    },
+    "test_ids": [
+      "100_3",
+      "100_4",
+      "100_7",
+      "10_6",
+      "11_2",
+      "12_6",
+      "13_2",
+      "14_9",
+      "15_10",
+      "15_2",
+      "15_6",
+      "16_4",
+      "16_7",
+      "17_10",
+      "17_4",
+      "17_9",
+      "18_10",
+      "19_4",
+      "1_1",
+      "1_10",
+      "1_2",
+      "20_8",
+      "21_1",
+      "21_2",
+      "21_5",
+      "21_6",
+      "22_1",
+      "22_3",
+      "22_8",
+      "24_10",
+      "24_3",
+      "25_4",
+      "25_6",
+      "26_7",
+      "26_8",
+      "27_4",
+      "27_5",
+      "28_2",
+      "28_4",
+      "28_5",
+      "28_8",
+      "29_8",
+      "2_5",
+      "2_8",
+      "30_5",
+      "30_6",
+      "30_7",
+      "31_1",
+      "31_4",
+      "31_7",
+      "32_1",
+      "32_5",
+      "32_9",
+      "34_2",
+      "34_4",
+      "34_5",
+      "34_7",
+      "35_2",
+      "36_6",
+      "36_9",
+      "37_10",
+      "37_4",
+      "37_5",
+      "38_10",
+      "38_7",
+      "38_8",
+      "39_5",
+      "39_6",
+      "39_7",
+      "3_1",
+      "3_10",
+      "41_4",
+      "41_8",
+      "42_10",
+      "42_4",
+      "42_5",
+      "44_1",
+      "44_2",
+      "44_7",
+      "44_8",
+      "44_9",
+      "45_7",
+      "47_8",
+      "48_9",
+      "49_3",
+      "4_5",
+      "4_6",
+      "4_7",
+      "4_9",
+      "51_2",
+      "52_6",
+      "52_8",
+      "52_9",
+      "53_10",
+      "53_8",
+      "54_1",
+      "54_3",
+      "54_9",
+      "56_4",
+      "57_2",
+      "59_2",
+      "59_9",
+      "60_10",
+      "60_7",
+      "61_4",
+      "61_9",
+      "63_10",
+      "63_7",
+      "64_1",
+      "64_2",
+      "64_8",
+      "64_9",
+      "65_1",
+      "65_5",
+      "65_6",
+      "66_1",
+      "66_2",
+      "66_6",
+      "66_7",
+      "67_2",
+      "67_3",
+      "67_6",
+      "68_10",
+      "68_2",
+      "69_7",
+      "6_2",
+      "70_1",
+      "71_3",
+      "71_8",
+      "72_6",
+      "72_9",
+      "73_7",
+      "75_10",
+      "75_2",
+      "75_4",
+      "75_6",
+      "76_6",
+      "77_3",
+      "77_5",
+      "77_6",
+      "77_7",
+      "78_10",
+      "78_4",
+      "78_5",
+      "79_1",
+      "79_5",
+      "79_9",
+      "7_2",
+      "7_5",
+      "81_5",
+      "82_8",
+      "83_1",
+      "83_2",
+      "83_3",
+      "83_4",
+      "83_6",
+      "84_1",
+      "85_7",
+      "86_2",
+      "86_6",
+      "86_7",
+      "86_8",
+      "87_3",
+      "87_4",
+      "87_8",
+      "88_10",
+      "88_7",
+      "89_1",
+      "89_2",
+      "89_5",
+      "8_1",
+      "8_4",
+      "8_5",
+      "8_6",
+      "8_8",
+      "8_9",
+      "91_5",
+      "92_4",
+      "92_5",
+      "92_8",
+      "93_10",
+      "93_9",
+      "94_1",
+      "94_10",
+      "94_3",
+      "94_8",
+      "95_10",
+      "95_4",
+      "96_8",
+      "97_10",
+      "98_1",
+      "98_10",
+      "9_1",
+      "9_3",
+      "9_6",
+      "9_7"
+    ],
+    "graph": "/share/lws/projects/xdeeph/datasets/CrI3-graph/CrI3-mag.train-HwithM.memory.npz",
+    "run_record": {
+      "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "basis": {
+        "absolute_basis_num": 16,
+        "basis_num": 16,
+        "basis_num_status": "resolved",
+        "basis_type": "bessel",
+        "effective_basis_num": 16
+      },
+      "batch_size": 1,
+      "budget": 44000.0,
+      "current_capacity_candidate": true,
+      "directional_benchmark": {
+        "manifest_path": "/share/lws/projects/xdeeph/results/CrI3/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/benchmark_manifest.json",
+        "protocol_id": "directional-response-benchmark-v2",
+        "reliability": {
+          "block_metadata": "unavailable",
+          "reason": "explicit orbital-pair/spin-block metadata is absent"
+        },
+        "response_profile": "full_rotation",
+        "response_summary": {
+          "full": {
+            "mean": 9.471490006639733,
+            "median": 10.563727656218465,
+            "p90": 14.821192511065398,
+            "worst": 15.306005659222986
+          },
+          "hopping": {
+            "mean": 4.54109887657533,
+            "median": 5.093743759684464,
+            "p90": 7.146565889087964,
+            "worst": 7.273978809263444
+          },
+          "onsite": {
+            "mean": 8.311483138381975,
+            "median": 9.234609931396317,
+            "p90": 13.0169205502166,
+            "worst": 13.513045946956254
+          }
+        },
+        "response_summary_path": "/share/lws/projects/xdeeph/results/CrI3/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/response_summary.csv",
+        "result_path": "/share/lws/projects/xdeeph/results/CrI3/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/models/capacity-scan-bessel-n16",
+        "smoothness_summary": {
+          "max": 0.0005754726473610431,
+          "mean": 0.0005473342651014923,
+          "median": 0.0005459294986796173,
+          "p90": 0.0005750173289028439,
+          "worst": 0.0005754726473610431,
+          "worst_structure": "84_4"
+        },
+        "status": "reported",
+        "updated_at": "2026-09-30T10:57:02.048094+00:00"
+      },
+      "display_name": "bessel-basis16",
+      "evaluation": {
+        "capacity_plan_path": "/share/lws/projects/xdeeph/control/evaluations/capacity-scan/CrI3/short/capacity-evaluation-plan.json",
+        "formal_metric": {
+          "details_path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-bessel-n16/metrics-detail.csv",
+          "directional_taylor_residual": 0.003543663208,
+          "directional_taylor_residual_mean": 0.003543663208,
+          "directional_taylor_residual_median": 0.003554848709,
+          "directional_taylor_residual_p90": 0.003664352192,
+          "directional_taylor_residual_worst": 0.003731110856,
+          "directional_taylor_residual_worst_structure": "32_6",
+          "protocol_id": "se-taylor-v1",
+          "result_path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-bessel-n16/results.csv"
+        },
+        "radial_diagnostic": {},
+        "response": {},
+        "status": "completed",
+        "submission_preflight": {
+          "checks": {
+            "/share/lws/projects/xdeeph/code": {
+              "checked_path": "/share/lws/projects/xdeeph/code",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/experiments": {
+              "checked_path": "/share/lws/projects/xdeeph/experiments",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/results": {
+              "checked_path": "/share/lws/projects/xdeeph/results",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/runs": {
+              "checked_path": "/share/lws/projects/xdeeph/runs",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/tmp": {
+              "checked_path": "/share/lws/projects/xdeeph/tmp",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/slurm": {
+              "checked_path": "/share/lws/slurm",
+              "free_bytes": 1691983142912,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            }
+          },
+          "minimum_free_bytes": 1073741824,
+          "status": "ok",
+          "submit_allowed": true
+        }
+      },
+      "experiment_id": "cri3-capacity-scan-20260929",
+      "experiment_type": "basis_capacity_scan",
+      "learning_rate": 0.0005,
+      "material": "CrI3",
+      "num_blocks": 5,
+      "pareto_status": "dominated",
+      "run_id": "capacity-scan-bessel-n16",
+      "run_type": "short",
+      "schema_version": "xdeeph-lifecycle-v1",
+      "seed": 42,
+      "source": {
+        "evaluation": "",
+        "index": "/share/lws/projects/xdeeph/experiments/basis-size-comparison-20260929/manifest.json",
+        "migrated_at": "2026-10-06T09:39:03.826927+00:00"
+      },
+      "source_run": "",
+      "stage": "short",
+      "training": {
+        "best_step": "",
+        "checkpoint_identity": "CrI3/v3-capacity-scan-bessel-n16-2026-09-30_02-07-09",
+        "checkpoint_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n16/model",
+        "config_path": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16/config.toml",
+        "indexed_status": "",
+        "job_id": "",
+        "status": "completed"
+      },
+      "validation": {
+        "accuracy_gate": {
+          "best_mae": 8.049959e-05,
+          "factor": 1.2,
+          "scope": {
+            "budget": 44000.0,
+            "material": "CrI3",
+            "stage": "short"
+          },
+          "threshold": 9.6599508e-05
+        },
+        "accuracy_gate_pass": true,
+        "best_material_mae": 8.049959e-05,
+        "gate_threshold": 9.6599508e-05,
+        "mae": 8.131116e-05,
+        "test_loss": null,
+        "test_mae": 7.750273e-05
+      }
+    },
+    "train_log": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16/outputs/2026-09-30_02-07-09/deepx.log"
+  },
+  {
+    "id": "CrI3-G160-long-seed42",
+    "basis": "G160",
+    "stage": "long",
+    "seed": 42,
+    "source": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n160-long/model",
+    "epoch": 338,
+    "kind": "best",
+    "old_DTR": 7.518707626143797e-05,
+    "material": "CrI3",
+    "validation_mae": 4.743669e-05,
+    "mae_source": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-00/deepx.log",
+    "diffusion_iterations": 2,
+    "train_config": {
+      "system": {
+        "note": "DeepH-pack v3 CrI3 capacity-scan-gaussian-n160-long",
+        "device": "gpu*1",
+        "float_type": "fp32",
+        "random_seed": 42,
+        "log_level": "info",
+        "jax_memory_preallocate_percent": 90,
+        "show_train_process_bar": false,
+        "_is_initialized": true,
+        "_filesystem_ready": true,
+        "_has_logger": true,
+        "_devices_type": "gpu",
+        "_devices_used_gpu_idx": [
+          0
+        ],
+        "_devices_gpu_quantity": 1,
+        "_devices_cpu_node_num": 1,
+        "_devices_cpu_quantity": 128,
+        "_np_float_type": "<class 'numpy.float32'>",
+        "_devices": [
+          "cuda:0"
+        ],
+        "_random_stream": "Array((), dtype=key<fry>) overlaying:\n[1012194634 3152801799]",
+        "_jnp_float_type": "<class 'jax.numpy.float32'>",
+        "_sharding": {
+          "data_way": 1,
+          "mesh": "Mesh('data': 1, axis_types=(Auto,))",
+          "data_pspec": "P('data',)",
+          "data_2nd_pspec": "P(None, 'data')",
+          "trivial_pspec": "P()",
+          "data_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P('data',), memory_kind=device)",
+          "data_2nd_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(None, 'data'), memory_kind=device)",
+          "trivial_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(), memory_kind=device)"
+        }
+      },
+      "data": {
+        "inputs_dir": "/share/lws/projects/xdeeph/code/CrI3",
+        "outputs_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long/outputs",
+        "_outputs_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-00",
+        "_model_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-00/model",
+        "_log_path": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-00/deepx.log",
+        "_dataset_split_json": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-00/dataset_split.json",
+        "dft": {
+          "data_dir_depth": 0,
+          "validation_check": true,
+          "_path": "/share/lws/projects/xdeeph/code/CrI3/dft"
+        },
+        "graph": {
+          "dataset_name": "CrI3-mag",
+          "graph_type": "HwithM",
+          "storage_type": "memory",
+          "disk_shards_num": 1,
+          "disk_shards_indices": "",
+          "disk_mem_buffer_size": 2048,
+          "common_orbital_types": [],
+          "parallel_num": 64,
+          "only_save_graph": false,
+          "_path": "/share/lws/projects/xdeeph/code/CrI3/graph",
+          "_npz_file": "/share/lws/projects/xdeeph/code/CrI3/graph/CrI3-mag.train-HwithM.memory.npz",
+          "_graph_type": "train-HwithM"
+        },
+        "dataloader": {
+          "sampler_type": "by_structure",
+          "batch_size": 1,
+          "multi_way_jit_num": 1,
+          "edge_budget": 8192,
+          "budget_structure_num": 1024,
+          "async_loading": true,
+          "num_workers": 4,
+          "buffer_size": 16,
+          "grid_edge_budget": 4096,
+          "triad_budget": 4096,
+          "third_center_rcut": 6.0,
+          "augment_inversion": false,
+          "augment_time_reversal": false
+        },
+        "split": {
+          "train_size": 588,
+          "validate_size": 196,
+          "test_size": 196,
+          "dataset_split_json": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long"
+        }
+      },
+      "model": {
+        "net_type": "xeagle",
+        "target_type": "H",
+        "_model_type": "xeagle-H",
+        "advanced": {
+          "basis_num": 160,
+          "basis_type": "gaussian",
+          "gaussian_basis_rmax": 7.2,
+          "net_irreps": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+          "latent_irreps": "",
+          "latent_edge_cutoff": 100.0,
+          "latent_scalar_dim": -1,
+          "num_blocks": 5,
+          "num_heads": 2,
+          "diffusion_iterations": 2,
+          "diffusion_grad_samples": 2,
+          "enable_bs3b_layer": false,
+          "bs3b_orbital_types": [],
+          "consider_parity": false,
+          "standardize_gauge": false,
+          "basis_rmax": 7.5
+        }
+      },
+      "process": {
+        "train": {
+          "strategy": "standard",
+          "max_epoch": 10000,
+          "ahead_of_time_compile": false,
+          "drop": {
+            "dropout_rate": 0.0
+          },
+          "loss": {
+            "type": "mae",
+            "energy_schedule": [
+              [
+                0,
+                1.0
+              ]
+            ],
+            "force_schedule": [
+              [
+                0,
+                10.0
+              ]
+            ],
+            "stress_schedule": [
+              [
+                0,
+                0.0
+              ]
+            ]
+          },
+          "optimizer": {
+            "type": "muon",
+            "init_learning_rate": 0.0005,
+            "clip_norm_factor": 1.0,
+            "muon_beta": 0.999,
+            "muon_weight": 0.001,
+            "muon_eps": 1e-08,
+            "muon_ns_steps": 5,
+            "muon_adamw_betas": [
+              0.9,
+              0.999
+            ],
+            "muon_adamw_weight": 0.001
+          },
+          "scheduler": {
+            "type": "warmup_cosine_decay",
+            "min_learning_rate_scale": 0.001,
+            "monitor_train_loss_only": false,
+            "wcd_init_scale": 0.01,
+            "wcd_warmup_steps": 4000,
+            "wcd_decay_steps": 202000,
+            "wcd_end_scale": 0.0001
+          },
+          "checkpoint": {
+            "best": true,
+            "latest": false,
+            "latest_interval": 100,
+            "latest_num": 10
+          },
+          "continued": {
+            "enable": false,
+            "new_training_data": false,
+            "new_optimizer": false,
+            "previous_output_dir": "",
+            "load_model_type": "latest",
+            "load_model_epoch": -1
+          }
+        }
+      }
+    },
+    "params_size": 22601322,
+    "split": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-00/dataset_split.json",
+    "split_counts": {
+      "train": 588,
+      "validate": 196,
+      "test": 196
+    },
+    "test_ids": [
+      "100_3",
+      "100_4",
+      "100_7",
+      "10_6",
+      "11_2",
+      "12_6",
+      "13_2",
+      "14_9",
+      "15_10",
+      "15_2",
+      "15_6",
+      "16_4",
+      "16_7",
+      "17_10",
+      "17_4",
+      "17_9",
+      "18_10",
+      "19_4",
+      "1_1",
+      "1_10",
+      "1_2",
+      "20_8",
+      "21_1",
+      "21_2",
+      "21_5",
+      "21_6",
+      "22_1",
+      "22_3",
+      "22_8",
+      "24_10",
+      "24_3",
+      "25_4",
+      "25_6",
+      "26_7",
+      "26_8",
+      "27_4",
+      "27_5",
+      "28_2",
+      "28_4",
+      "28_5",
+      "28_8",
+      "29_8",
+      "2_5",
+      "2_8",
+      "30_5",
+      "30_6",
+      "30_7",
+      "31_1",
+      "31_4",
+      "31_7",
+      "32_1",
+      "32_5",
+      "32_9",
+      "34_2",
+      "34_4",
+      "34_5",
+      "34_7",
+      "35_2",
+      "36_6",
+      "36_9",
+      "37_10",
+      "37_4",
+      "37_5",
+      "38_10",
+      "38_7",
+      "38_8",
+      "39_5",
+      "39_6",
+      "39_7",
+      "3_1",
+      "3_10",
+      "41_4",
+      "41_8",
+      "42_10",
+      "42_4",
+      "42_5",
+      "44_1",
+      "44_2",
+      "44_7",
+      "44_8",
+      "44_9",
+      "45_7",
+      "47_8",
+      "48_9",
+      "49_3",
+      "4_5",
+      "4_6",
+      "4_7",
+      "4_9",
+      "51_2",
+      "52_6",
+      "52_8",
+      "52_9",
+      "53_10",
+      "53_8",
+      "54_1",
+      "54_3",
+      "54_9",
+      "56_4",
+      "57_2",
+      "59_2",
+      "59_9",
+      "60_10",
+      "60_7",
+      "61_4",
+      "61_9",
+      "63_10",
+      "63_7",
+      "64_1",
+      "64_2",
+      "64_8",
+      "64_9",
+      "65_1",
+      "65_5",
+      "65_6",
+      "66_1",
+      "66_2",
+      "66_6",
+      "66_7",
+      "67_2",
+      "67_3",
+      "67_6",
+      "68_10",
+      "68_2",
+      "69_7",
+      "6_2",
+      "70_1",
+      "71_3",
+      "71_8",
+      "72_6",
+      "72_9",
+      "73_7",
+      "75_10",
+      "75_2",
+      "75_4",
+      "75_6",
+      "76_6",
+      "77_3",
+      "77_5",
+      "77_6",
+      "77_7",
+      "78_10",
+      "78_4",
+      "78_5",
+      "79_1",
+      "79_5",
+      "79_9",
+      "7_2",
+      "7_5",
+      "81_5",
+      "82_8",
+      "83_1",
+      "83_2",
+      "83_3",
+      "83_4",
+      "83_6",
+      "84_1",
+      "85_7",
+      "86_2",
+      "86_6",
+      "86_7",
+      "86_8",
+      "87_3",
+      "87_4",
+      "87_8",
+      "88_10",
+      "88_7",
+      "89_1",
+      "89_2",
+      "89_5",
+      "8_1",
+      "8_4",
+      "8_5",
+      "8_6",
+      "8_8",
+      "8_9",
+      "91_5",
+      "92_4",
+      "92_5",
+      "92_8",
+      "93_10",
+      "93_9",
+      "94_1",
+      "94_10",
+      "94_3",
+      "94_8",
+      "95_10",
+      "95_4",
+      "96_8",
+      "97_10",
+      "98_1",
+      "98_10",
+      "9_1",
+      "9_3",
+      "9_6",
+      "9_7"
+    ],
+    "graph": "/share/lws/projects/xdeeph/datasets/CrI3-graph/CrI3-mag.train-HwithM.memory.npz",
+    "run_record": {
+      "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "basis": {
+        "absolute_basis_num": 160,
+        "basis_num": 160,
+        "basis_num_status": "resolved",
+        "basis_type": "gaussian",
+        "effective_basis_num": 160
+      },
+      "batch_size": 1,
+      "budget": 202000.0,
+      "current_capacity_candidate": true,
+      "directional_benchmark": {
+        "analysis_summary": {},
+        "block_metadata": {
+          "reason": "no explicit metadata recorded",
+          "status": "unavailable"
+        },
+        "evaluation_id": "",
+        "evaluation_set": "",
+        "job_graph_path": "",
+        "manifest_path": "",
+        "protocol_id": "directional-response-benchmark-v2",
+        "response_profile": "full_rotation",
+        "response_summary": {
+          "full": {},
+          "hopping": {},
+          "onsite": {}
+        },
+        "result_path": "/share/lws/projects/xdeeph/results/CrI3/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/models/capacity-scan-gaussian-n160-long",
+        "smoothness_summary": {},
+        "stability": {},
+        "status": "eligible_pending",
+        "submission": "not_planned"
+      },
+      "display_name": "gaussian-basis160",
+      "evaluation": {
+        "capacity_plan_path": "/share/lws/projects/xdeeph/results/CrI3/evaluations-v3/capacity-scan-20260929-long/capacity-evaluation-plan.json",
+        "directional_reliability": {
+          "unreliable_directional_points": null,
+          "unreliable_points": null,
+          "unreliable_radial_points": null
+        },
+        "formal_metric": {
+          "details_path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n160-long/metrics-detail.csv",
+          "directional_taylor_residual": 0.002557155438,
+          "directional_taylor_residual_mean": 0.002557155438,
+          "directional_taylor_residual_median": 0.002557999975,
+          "directional_taylor_residual_p90": 0.0026405584031,
+          "directional_taylor_residual_worst": 0.002645054081,
+          "directional_taylor_residual_worst_structure": "84_4",
+          "protocol_id": "se-taylor-v1",
+          "result_path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-gaussian-n160-long/results.csv"
+        },
+        "radial_diagnostic": {
+          "response_amplitude": null,
+          "snr": null,
+          "taylor_residual": null
+        },
+        "response": {
+          "details_path": "",
+          "full": null,
+          "hopping": null,
+          "onsite": null,
+          "orbital_pair": "unavailable",
+          "spin_block": "unavailable",
+          "status": "unavailable"
+        },
+        "status": "completed",
+        "submission_preflight": {
+          "checks": {
+            "/share/lws/projects/xdeeph/code": {
+              "checked_path": "/share/lws/projects/xdeeph/code",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/experiments": {
+              "checked_path": "/share/lws/projects/xdeeph/experiments",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/results": {
+              "checked_path": "/share/lws/projects/xdeeph/results",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/runs": {
+              "checked_path": "/share/lws/projects/xdeeph/runs",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/tmp": {
+              "checked_path": "/share/lws/projects/xdeeph/tmp",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/slurm": {
+              "checked_path": "/share/lws/slurm",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            }
+          },
+          "minimum_free_bytes": 1073741824,
+          "status": "ok",
+          "submit_allowed": true
+        }
+      },
+      "experiment_id": "cri3-capacity-scan-20260929",
+      "experiment_type": "basis_capacity_scan",
+      "learning_rate": 0.0005,
+      "material": "CrI3",
+      "num_blocks": 5,
+      "pareto_status": "pareto",
+      "run_id": "capacity-scan-gaussian-n160-long",
+      "run_type": "long",
+      "schema_version": "xdeeph-lifecycle-v1",
+      "seed": 42,
+      "source": {
+        "evaluation": "",
+        "index": "/share/lws/projects/xdeeph/experiments/basis-size-comparison-20260929/manifest.json",
+        "migrated_at": "2026-10-06T09:39:04.277788+00:00"
+      },
+      "source_run": "capacity-scan-gaussian-n160",
+      "stage": "long",
+      "training": {
+        "best_step": "",
+        "checkpoint_identity": "CrI3/v3-capacity-scan-gaussian-n160-long-2026-09-30_11-54-00",
+        "checkpoint_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-gaussian-n160-long/model",
+        "config_path": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long/config.toml",
+        "indexed_status": "",
+        "job_id": "",
+        "status": "completed"
+      },
+      "validation": {
+        "accuracy_gate": {
+          "best_mae": 4.743669e-05,
+          "factor": 1.2,
+          "scope": {
+            "budget": 202000.0,
+            "material": "CrI3",
+            "stage": "long"
+          },
+          "threshold": 5.6924027999999996e-05
+        },
+        "accuracy_gate_pass": true,
+        "best_material_mae": 4.743669e-05,
+        "gate_threshold": 5.6924027999999996e-05,
+        "mae": 4.743669e-05,
+        "test_loss": null,
+        "test_mae": 4.494177e-05
+      }
+    },
+    "train_log": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-gaussian-n160-long/outputs/2026-09-30_11-54-00/deepx.log"
+  },
+  {
+    "id": "CrI3-B16-long-seed42",
+    "basis": "B16",
+    "stage": "long",
+    "seed": 42,
+    "source": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n16-long/model",
+    "epoch": 338,
+    "kind": "best",
+    "old_DTR": 9.879861814840089e-05,
+    "material": "CrI3",
+    "validation_mae": 4.752744e-05,
+    "mae_source": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long/outputs/2026-09-30_11-36-06/deepx.log",
+    "diffusion_iterations": 2,
+    "train_config": {
+      "system": {
+        "note": "DeepH-pack v3 CrI3 capacity-scan-bessel-n16-long",
+        "device": "gpu*1",
+        "float_type": "fp32",
+        "random_seed": 42,
+        "log_level": "info",
+        "jax_memory_preallocate_percent": 90,
+        "show_train_process_bar": false,
+        "_is_initialized": true,
+        "_filesystem_ready": true,
+        "_has_logger": true,
+        "_devices_type": "gpu",
+        "_devices_used_gpu_idx": [
+          0
+        ],
+        "_devices_gpu_quantity": 1,
+        "_devices_cpu_node_num": 1,
+        "_devices_cpu_quantity": 128,
+        "_np_float_type": "<class 'numpy.float32'>",
+        "_devices": [
+          "cuda:0"
+        ],
+        "_random_stream": "Array((), dtype=key<fry>) overlaying:\n[1012194634 3152801799]",
+        "_jnp_float_type": "<class 'jax.numpy.float32'>",
+        "_sharding": {
+          "data_way": 1,
+          "mesh": "Mesh('data': 1, axis_types=(Auto,))",
+          "data_pspec": "P('data',)",
+          "data_2nd_pspec": "P(None, 'data')",
+          "trivial_pspec": "P()",
+          "data_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P('data',), memory_kind=device)",
+          "data_2nd_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(None, 'data'), memory_kind=device)",
+          "trivial_sharding": "NamedSharding(mesh=Mesh('data': 1, axis_types=(Auto,)), spec=P(), memory_kind=device)"
+        }
+      },
+      "data": {
+        "inputs_dir": "/share/lws/projects/xdeeph/code/CrI3",
+        "outputs_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long/outputs",
+        "_outputs_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long/outputs/2026-09-30_11-36-06",
+        "_model_dir": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long/outputs/2026-09-30_11-36-06/model",
+        "_log_path": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long/outputs/2026-09-30_11-36-06/deepx.log",
+        "_dataset_split_json": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long/outputs/2026-09-30_11-36-06/dataset_split.json",
+        "dft": {
+          "data_dir_depth": 0,
+          "validation_check": true,
+          "_path": "/share/lws/projects/xdeeph/code/CrI3/dft"
+        },
+        "graph": {
+          "dataset_name": "CrI3-mag",
+          "graph_type": "HwithM",
+          "storage_type": "memory",
+          "disk_shards_num": 1,
+          "disk_shards_indices": "",
+          "disk_mem_buffer_size": 2048,
+          "common_orbital_types": [],
+          "parallel_num": 64,
+          "only_save_graph": false,
+          "_path": "/share/lws/projects/xdeeph/code/CrI3/graph",
+          "_npz_file": "/share/lws/projects/xdeeph/code/CrI3/graph/CrI3-mag.train-HwithM.memory.npz",
+          "_graph_type": "train-HwithM"
+        },
+        "dataloader": {
+          "sampler_type": "by_structure",
+          "batch_size": 1,
+          "multi_way_jit_num": 1,
+          "edge_budget": 8192,
+          "budget_structure_num": 1024,
+          "async_loading": true,
+          "num_workers": 4,
+          "buffer_size": 16,
+          "grid_edge_budget": 4096,
+          "triad_budget": 4096,
+          "third_center_rcut": 6.0,
+          "augment_inversion": false,
+          "augment_time_reversal": false
+        },
+        "split": {
+          "train_size": 588,
+          "validate_size": 196,
+          "test_size": 196,
+          "dataset_split_json": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long"
+        }
+      },
+      "model": {
+        "net_type": "xeagle",
+        "target_type": "H",
+        "_model_type": "xeagle-H",
+        "advanced": {
+          "basis_num": 16,
+          "basis_type": "bessel",
+          "gaussian_basis_rmax": 7.2,
+          "net_irreps": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+          "latent_irreps": "",
+          "latent_edge_cutoff": 100.0,
+          "latent_scalar_dim": -1,
+          "num_blocks": 5,
+          "num_heads": 2,
+          "diffusion_iterations": 2,
+          "diffusion_grad_samples": 2,
+          "enable_bs3b_layer": false,
+          "bs3b_orbital_types": [],
+          "consider_parity": false,
+          "standardize_gauge": false,
+          "basis_rmax": 7.5
+        }
+      },
+      "process": {
+        "train": {
+          "strategy": "standard",
+          "max_epoch": 10000,
+          "ahead_of_time_compile": false,
+          "drop": {
+            "dropout_rate": 0.0
+          },
+          "loss": {
+            "type": "mae",
+            "energy_schedule": [
+              [
+                0,
+                1.0
+              ]
+            ],
+            "force_schedule": [
+              [
+                0,
+                10.0
+              ]
+            ],
+            "stress_schedule": [
+              [
+                0,
+                0.0
+              ]
+            ]
+          },
+          "optimizer": {
+            "type": "muon",
+            "init_learning_rate": 0.0005,
+            "clip_norm_factor": 1.0,
+            "muon_beta": 0.999,
+            "muon_weight": 0.001,
+            "muon_eps": 1e-08,
+            "muon_ns_steps": 5,
+            "muon_adamw_betas": [
+              0.9,
+              0.999
+            ],
+            "muon_adamw_weight": 0.001
+          },
+          "scheduler": {
+            "type": "warmup_cosine_decay",
+            "min_learning_rate_scale": 0.001,
+            "monitor_train_loss_only": false,
+            "wcd_init_scale": 0.01,
+            "wcd_warmup_steps": 4000,
+            "wcd_decay_steps": 202000,
+            "wcd_end_scale": 0.0001
+          },
+          "checkpoint": {
+            "best": true,
+            "latest": false,
+            "latest_interval": 100,
+            "latest_num": 10
+          },
+          "continued": {
+            "enable": false,
+            "new_training_data": false,
+            "new_optimizer": false,
+            "previous_output_dir": "",
+            "load_model_type": "latest",
+            "load_model_epoch": -1
+          }
+        }
+      }
+    },
+    "params_size": 22426218,
+    "split": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long/outputs/2026-09-30_11-36-06/dataset_split.json",
+    "split_counts": {
+      "train": 588,
+      "validate": 196,
+      "test": 196
+    },
+    "test_ids": [
+      "100_3",
+      "100_4",
+      "100_7",
+      "10_6",
+      "11_2",
+      "12_6",
+      "13_2",
+      "14_9",
+      "15_10",
+      "15_2",
+      "15_6",
+      "16_4",
+      "16_7",
+      "17_10",
+      "17_4",
+      "17_9",
+      "18_10",
+      "19_4",
+      "1_1",
+      "1_10",
+      "1_2",
+      "20_8",
+      "21_1",
+      "21_2",
+      "21_5",
+      "21_6",
+      "22_1",
+      "22_3",
+      "22_8",
+      "24_10",
+      "24_3",
+      "25_4",
+      "25_6",
+      "26_7",
+      "26_8",
+      "27_4",
+      "27_5",
+      "28_2",
+      "28_4",
+      "28_5",
+      "28_8",
+      "29_8",
+      "2_5",
+      "2_8",
+      "30_5",
+      "30_6",
+      "30_7",
+      "31_1",
+      "31_4",
+      "31_7",
+      "32_1",
+      "32_5",
+      "32_9",
+      "34_2",
+      "34_4",
+      "34_5",
+      "34_7",
+      "35_2",
+      "36_6",
+      "36_9",
+      "37_10",
+      "37_4",
+      "37_5",
+      "38_10",
+      "38_7",
+      "38_8",
+      "39_5",
+      "39_6",
+      "39_7",
+      "3_1",
+      "3_10",
+      "41_4",
+      "41_8",
+      "42_10",
+      "42_4",
+      "42_5",
+      "44_1",
+      "44_2",
+      "44_7",
+      "44_8",
+      "44_9",
+      "45_7",
+      "47_8",
+      "48_9",
+      "49_3",
+      "4_5",
+      "4_6",
+      "4_7",
+      "4_9",
+      "51_2",
+      "52_6",
+      "52_8",
+      "52_9",
+      "53_10",
+      "53_8",
+      "54_1",
+      "54_3",
+      "54_9",
+      "56_4",
+      "57_2",
+      "59_2",
+      "59_9",
+      "60_10",
+      "60_7",
+      "61_4",
+      "61_9",
+      "63_10",
+      "63_7",
+      "64_1",
+      "64_2",
+      "64_8",
+      "64_9",
+      "65_1",
+      "65_5",
+      "65_6",
+      "66_1",
+      "66_2",
+      "66_6",
+      "66_7",
+      "67_2",
+      "67_3",
+      "67_6",
+      "68_10",
+      "68_2",
+      "69_7",
+      "6_2",
+      "70_1",
+      "71_3",
+      "71_8",
+      "72_6",
+      "72_9",
+      "73_7",
+      "75_10",
+      "75_2",
+      "75_4",
+      "75_6",
+      "76_6",
+      "77_3",
+      "77_5",
+      "77_6",
+      "77_7",
+      "78_10",
+      "78_4",
+      "78_5",
+      "79_1",
+      "79_5",
+      "79_9",
+      "7_2",
+      "7_5",
+      "81_5",
+      "82_8",
+      "83_1",
+      "83_2",
+      "83_3",
+      "83_4",
+      "83_6",
+      "84_1",
+      "85_7",
+      "86_2",
+      "86_6",
+      "86_7",
+      "86_8",
+      "87_3",
+      "87_4",
+      "87_8",
+      "88_10",
+      "88_7",
+      "89_1",
+      "89_2",
+      "89_5",
+      "8_1",
+      "8_4",
+      "8_5",
+      "8_6",
+      "8_8",
+      "8_9",
+      "91_5",
+      "92_4",
+      "92_5",
+      "92_8",
+      "93_10",
+      "93_9",
+      "94_1",
+      "94_10",
+      "94_3",
+      "94_8",
+      "95_10",
+      "95_4",
+      "96_8",
+      "97_10",
+      "98_1",
+      "98_10",
+      "9_1",
+      "9_3",
+      "9_6",
+      "9_7"
+    ],
+    "graph": "/share/lws/projects/xdeeph/datasets/CrI3-graph/CrI3-mag.train-HwithM.memory.npz",
+    "run_record": {
+      "backbone": "96x0e+72x1e+24x2e+12x3e+12x4e+6x5e",
+      "basis": {
+        "absolute_basis_num": 16,
+        "basis_num": 16,
+        "basis_num_status": "resolved",
+        "basis_type": "bessel",
+        "effective_basis_num": 16
+      },
+      "batch_size": 1,
+      "budget": 202000.0,
+      "current_capacity_candidate": true,
+      "directional_benchmark": {
+        "analysis_summary": {},
+        "block_metadata": {
+          "reason": "no explicit metadata recorded",
+          "status": "unavailable"
+        },
+        "evaluation_id": "",
+        "evaluation_set": "",
+        "job_graph_path": "",
+        "manifest_path": "",
+        "protocol_id": "directional-response-benchmark-v2",
+        "response_profile": "full_rotation",
+        "response_summary": {
+          "full": {},
+          "hopping": {},
+          "onsite": {}
+        },
+        "result_path": "/share/lws/projects/xdeeph/results/CrI3/directional-metric-benchmark-capacity-scan-20260930/capacity-scan/models/capacity-scan-bessel-n16-long",
+        "smoothness_summary": {},
+        "stability": {},
+        "status": "eligible_pending",
+        "submission": "not_planned"
+      },
+      "display_name": "bessel-basis16",
+      "evaluation": {
+        "capacity_plan_path": "/share/lws/projects/xdeeph/results/CrI3/evaluations-v3/capacity-scan-20260929-long/capacity-evaluation-plan.json",
+        "directional_reliability": {
+          "unreliable_directional_points": null,
+          "unreliable_points": null,
+          "unreliable_radial_points": null
+        },
+        "formal_metric": {
+          "details_path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-bessel-n16-long/metrics-detail.csv",
+          "directional_taylor_residual": 0.003161613231,
+          "directional_taylor_residual_mean": 0.003161613231,
+          "directional_taylor_residual_median": 0.0031462686425,
+          "directional_taylor_residual_p90": 0.0032722100126999997,
+          "directional_taylor_residual_worst": 0.003307086413,
+          "directional_taylor_residual_worst_structure": "84_4",
+          "protocol_id": "se-taylor-v1",
+          "result_path": "/share/lws/projects/xdeeph/results/CrI3/se-taylor-v1/capacity-scan-bessel-n16-long/results.csv"
+        },
+        "radial_diagnostic": {
+          "response_amplitude": null,
+          "snr": null,
+          "taylor_residual": null
+        },
+        "response": {
+          "details_path": "",
+          "full": null,
+          "hopping": null,
+          "onsite": null,
+          "orbital_pair": "unavailable",
+          "spin_block": "unavailable",
+          "status": "unavailable"
+        },
+        "status": "completed",
+        "submission_preflight": {
+          "checks": {
+            "/share/lws/projects/xdeeph/code": {
+              "checked_path": "/share/lws/projects/xdeeph/code",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/experiments": {
+              "checked_path": "/share/lws/projects/xdeeph/experiments",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/results": {
+              "checked_path": "/share/lws/projects/xdeeph/results",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/runs": {
+              "checked_path": "/share/lws/projects/xdeeph/runs",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/projects/xdeeph/tmp": {
+              "checked_path": "/share/lws/projects/xdeeph/tmp",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            },
+            "/share/lws/slurm": {
+              "checked_path": "/share/lws/slurm",
+              "free_bytes": 1677272334336,
+              "status": "ok",
+              "total_bytes": 16492674416640
+            }
+          },
+          "minimum_free_bytes": 1073741824,
+          "status": "ok",
+          "submit_allowed": true
+        }
+      },
+      "experiment_id": "cri3-capacity-scan-20260929",
+      "experiment_type": "basis_capacity_scan",
+      "learning_rate": 0.0005,
+      "material": "CrI3",
+      "num_blocks": 5,
+      "pareto_status": "dominated",
+      "run_id": "capacity-scan-bessel-n16-long",
+      "run_type": "long",
+      "schema_version": "xdeeph-lifecycle-v1",
+      "seed": 42,
+      "source": {
+        "evaluation": "",
+        "index": "/share/lws/projects/xdeeph/experiments/basis-size-comparison-20260929/manifest.json",
+        "migrated_at": "2026-10-06T09:39:03.868244+00:00"
+      },
+      "source_run": "capacity-scan-bessel-n16",
+      "stage": "long",
+      "training": {
+        "best_step": "",
+        "checkpoint_identity": "CrI3/v3-capacity-scan-bessel-n16-long-2026-09-30_11-36-06",
+        "checkpoint_path": "/share/lws/projects/xdeeph/checkpoints/CrI3/capacity-scan-bessel-n16-long/model",
+        "config_path": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long/config.toml",
+        "indexed_status": "",
+        "job_id": "",
+        "status": "completed"
+      },
+      "validation": {
+        "accuracy_gate": {
+          "best_mae": 4.743669e-05,
+          "factor": 1.2,
+          "scope": {
+            "budget": 202000.0,
+            "material": "CrI3",
+            "stage": "long"
+          },
+          "threshold": 5.6924027999999996e-05
+        },
+        "accuracy_gate_pass": true,
+        "best_material_mae": 4.743669e-05,
+        "gate_threshold": 5.6924027999999996e-05,
+        "mae": 4.752744e-05,
+        "test_loss": null,
+        "test_mae": 4.517771e-05
+      }
+    },
+    "train_log": "/share/lws/projects/xdeeph/runs/CrI3/runs-v3/capacity-scan-bessel-n16-long/outputs/2026-09-30_11-36-06/deepx.log"
+  }
+]

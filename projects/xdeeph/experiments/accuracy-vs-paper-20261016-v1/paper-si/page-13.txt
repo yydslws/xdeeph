@@ -1,0 +1,63 @@
+                                                                                                                                           12
+
+   As   emphasized   in   the   manuscript,   xDeepH   utilizes   the   nearsightedness   property   of   electronic
+matter  in  order  to  make  predictions  on  large  structures  after  being  trained  on  small  structures,  as
+long   as   the   local   chemical   environments   of   the   large   structures   are   similar   to   those   of   the   small
+structures  in  the  training  set.   Provided  that  this  principle  is  followed  in  the  design  of  the  training
+set,  xDeepH  could  well  describe  the  dependence  of  ab  initio  tight-binding  Hamiltonian  on  the  local
+chemical  environment,  making  accurate  prediction  of  electronic  structure  feasible.
+
+
+
+
+
+                      Supplementary   Section   9.2.       Study   of   many-body   interactions
+
+   Theoretically,  with  the  knowledge  about  the  dependence  of  total  energy  and  effective  electronic
+Hamiltonian  (like  DFT  Hamiltonian)  on  the  atomic  structure,  one  may  study  material  properties
+related   to   phonons,   electrons,   and   electron-phonon   interactions   [4].      Similarly,   with   the   knowl-
+edge  about  the  dependence  of  total  energy  and  DFT  Hamiltonian  on  the  magnetic  structure,  one
+may  investigate  material  properties  related  to  magnons,  electron-magnon  interactions  and  phonon-
+magnon   interactions.    Since   the   dependence   of   total   energy   and   DFT   Hamiltonian   on   the   atomic
+and  magnetic  structures  can  be  learned  by  neural  network  models,  one  may  use  the  trained  neural
+network  models  to  very  eﬀiciently  derive  the  matrix  elements  describing  electron-magnon  coupling,
+phonon-magnon  coupling,  etc.   In  contrast,  traditional  methods  for  the  calculation  of  these  matrix
+elements  (for  instance,  ab  initio  linear  response  theory)  are  considerably  time  consuming.   Once  the
+matrix   elements   are   obtained,   the   Dyson   equation   is   solved   to   study   physical   properties,   such   as
+the  lifetimes  of  electrons  and  magnons.   The  major  bottleneck  for  ab  initio  linear  response  theory
+calculations  is  to  obtain  these  matrix  elements  instead  of  solving  the  Dyson  equation.   Intriguingly,
+the  derivative  calculations  of  matrix  elements  can  be  eﬀiciently  computed  by  the  automatic  differ-
+entiation   technique   of   neural   networks.    Therefore,   it   is   highly   possible   that   the   xDeepH   method
+will   outperform   the   computationally   expensive   traditional   methods   of   ab   initio   linear   response
+theory.
+
+
+
+                    Supplementary   Section   9.3.       Study   of   collinear   magnetic   systems
+
+   The   xDeepH   method   is   designed   to   learn   non-collinear   DFT   calculation   results   of   magnetic
+systems.   It  is  naturally  applicable  to  learn  collinear  DFT  calculation  results,  considering  that  the
+latter   corresponds   to   a   special,   simplified   case   of   the   former.     On   the   other   hand,   for   the   non-
+collinear  DFT  calculations,  one  may  project  the  Bloch  eigenstates  onto  the  spin-up  and  spin-down
+subspaces,  and  obtain  spin-up  and  spin-down  projected  band  structure  or  density  of  states.   This  is
+demonstrated   by   analyzing   the   non-collinear   DFT   calculation   results   of   ferromagnetic   monolayer
+CrI3  (Supplementary  Figure              13).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Supplementary  Figure  13.         Spin-up  and  spin-down  calculations.   Spin-up  (colored  blue)  and  spin-down  (col-
+ored  red)  projected  band  structure  (the  left  panel)  and  density  of  states  (the  right  panel)  of  ferromagnetic
+monolayer  CrI3  obtained  from  the  non-collinear  DFT  calculation.

@@ -1,0 +1,65 @@
+                                                                                                                                                    10
+
+
+
+
+
+
+
+
+
+
+
+
+Supplementary   Figure   11.            Convergence   tests   of   basis   set.     Band   structures   of   (a)   monolayer   NiBr2,   (b)
+monolayer   CrI3,   (c)   bilayer   CrI3   with C2/m   interlayer   stacking,   and   (d)   bilayer   CrI3   with R¯3   interlayer
+stacking   calculated   by   using   different   basis   sets.    The   material   systems   are   in   the   ferromagnetic   state   for
+(a,b,d)  and  in  the  A-type  antiferromagnetic  state  for  (c).   “Basis  1”  denotes  Ni6.0H-s3p2d1,  Br7.0-s3p2d2,
+Cr6.0-s3p2d1,   and   I7.0-s3p2d2   for   Ni,   Br,   Cr,   and   I,   respectively.     “Basis   2”   denotes   Ni6.0H-s3p2d2f 1,
+Br7.0-s3p2d2f 1,   Cr6.0-s3p2d2f 1,   and   I7.0-s3p3d2f 1   for   Ni,   Br,   Cr,   and   I,   respectively.    “Basis   1”   is   used
+in  our  routine  DFT  calculations.   “Basis  2”  is  larger  in  size  than  “Basis  1”.
+
+
+              Supplementary   Section   6.2.       Training   eﬀiciency   versus   the   size   of   basis   set
+
+   We   also   tested   the   training   eﬀiciency   of   xDeepH   versus   the   size   of   basis   set   (Supplementary
+Table     2).     The   number   of   model   parameters   and   time   per   iteration   of   training   do   not   increase
+much  for  increasing  the  size  of  basis  set.
+
+
+Supplementary   Table   2.          Training   eﬀiciency   of   xDeepH   versus   the   size   of   basis   set.    The   material   system
+used  for  test  is  the  ferromagnetic  monolayer  CrI3  2×2  supercell  with  32  atoms.   The  neural-network  training
+is  performed  on  an  NVIDIA  RTX  3090  GPU  with  a  batch  size  of  1.   The  basis  set  used  in  our  routine  DFT
+calculations  is  highlighted  in  bold.
+                       Basis  functions                                                               Number  ofTraining  time  for  one
+                                                                         parameters              iteration  (second)
+                       Cr6.0-s3p2d1;   I7.0-s3p2d2               2126632                       1.6
+                       Cr6.0-s3p2d1;  I7.0-s3p2d2f 1                     2530330                           1.8
+                       Cr6.0-s3p2d2f 1;  I7.0-s3p3d2f 1             2903748                           1.9
+
+
+
+
+
+              Supplementary   Section   7.       Comparison   between   xDeepH   and   SpookyNet
+
+   SpookyNet  [3]  and  xDeepH  are  developed  to  provide  a  complete  description  of  material  proper-
+ties,  which  not  only  consider  the  nuclear  degrees  of  freedom  as  input,  but  also  take  the  electronic
+degrees   of   freedom   into   account.    Both   methods   are   based   on   ENN   models.    It   is   thus   meaningful
+to  compare  the  two  methods.   The  workflow  and  application  of  SpookyNet  and  xDeepH  are  illus-
+trated  in  Supplementary  Figure                 12.   SpookyNet  is  a  deep  neural  network  used  to  predict  the  total
+energy   for   a   given   molecular   geometry   and   specified   electronic   degrees   of   freedom   including   the
+total  charge  and  spin  of  the  molecule.   In  contrast,  xDeepH  is  a  deep  neural  network  used  to  predict
+the  DFT  Hamiltonian  for  given  atomic  and  magnetic  configurations  of  crystalline  materials.   Their
+deep-learning   objects   and   target   material   systems   are   distinct.    Moreover,   the   two   methods   have
+different   applications:    The   former   is   applied   to   study   atomic   structure,   and   the   latter   is   used   to
+study  electronic  structure.   In  this  context,  the  performance  of  the  two  methods  cannot  be  directly
+and  quantitatively  compared.
+   Nevertheless,   it   is   worthwhile   to   compare   the   neural   network   architectures   of   the   two   ENNs.
+SpookyNet   takes   the   total   spin   of   the   system   into   account   via   a   scalar   input   (a   positive   integer
+number).     This   network   does   not   need   to   handle   rotational   and   time-reversal   equivariance   with
+respect  to  spin  features.   Moreover,  SpookyNet  predicts  the  total  energy,  which  is  invariant  under
+Euclidean   symmetry.     SpookyNet   projects   rotationally   equivariant   features   to   invariant   ones   for
+improving  computational  eﬀiciency.   In  contrast,  xDeepH  includes  magnetic  features  of  individual
+atoms  as  a  vector  input,  and  predicts  the  DFT  Hamiltonian  matrix  that  is  more  diﬀicult  to  treat
+than  the  scalar  output  of  SpookyNet.   All  the  input,  internal,  and  output  feature  vectors  of  xDeepH

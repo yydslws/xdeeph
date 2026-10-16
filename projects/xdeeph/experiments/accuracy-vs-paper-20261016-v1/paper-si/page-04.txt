@@ -1,0 +1,69 @@
+                                                                                                                                             3
+
+             Supplementary   Section   2.2.       Complex   conjugate   of   representation   matrix
+
+   We  expect  to  construct  Hamiltonian  matrix  sub-blocks  whose  spin  degrees  of  freedom  are  trans-
+formed  in  this  way  under  rotation R:
+
+
+                                                            1           [    1          ]∗ h′σ1σ2,
+                                          hσ1σ2     R−→ D2σ1σ′1(R)       D   2σ2σ′2(R)                                                    (3)
+
+
+where D  is  the  Wigner-D  matrix  and  the  prime  on  the  matrix hσ1σ2   means  that  its  orbital  degrees
+of   freedom   have   been   rotated.    However,   the   equivariant   matrix  ˜hσ1σ2   constructed   by   the   tensor
+product  is  transformed  like:
+
+                                                    R−→ ∑         1              1
+                                          ˜hσ1σ2               D2σ1σ′1(R)D       2σ2σ′2(R)˜h′σ′1σ′2.                                      (4)
+
+                                                         σ′1σ′2
+                                                                                (   0    1  )
+   DeepH-E3  [1]  use  the  complex  structure  matrix P  =                        −1   0       to  replace  representation  matrix
+D   by  its  complex  conjugate:
+                                                    [    1      ]∗ = P D1
+                                                      D  2 (R)                2 (R)P †.                                                   (5)
+
+One  can  first  obtain  ˜h  by  the  tensor  product,  and  then  replace  the  representation  matrix  with  its
+complex  conjugate  by  the P   matrix  to  construct  the  final  Hamiltonian  sub-block  ˜hP †,   which  has
+the  equivariance  described  in  Eq.   (3).                                                     
+                                                                                            ˜h↑↑
+
+                                                                             1           ˜h↑↓  ,   which   can   be   converted   to
+   Let   us   denote   the   corresponding   vector   of  ˜h   as  ˜v        2 ⊗ 12  =      ˜h↓↑
+                                                                                            ˜h↓↓
+
+  1
+v2 ⊗ 12 :
+                                                                0    1    0    0  
+
+
+                                                 1            −1   0    0    0    ˜v1
+                                               v 2 ⊗ 12  =       0    0    0    1       2 ⊗ 12 .                                          (6)
+                                                                 0    0  −1   0
+
+
+                                    Supplementary   Section   2.3.       Change   of   basis
+
+   We  need  to  find  a  change-of-basis  that  makes  the  equivariant  requirement  described  in  Eq.   (2)
+can   be   handled   in   the   equivariant   neural   network   (ENN)   framework.    The   basis   set   of   the   direct
+product  representation  of  two  spin-1/2 {| ↑↑⟩, | ↑↓⟩, | ↓↑⟩, | ↓↓⟩}  can  be  decomposed  into  the  direct
+sum  of  spin-0 {|0, 0⟩}  and  spin-1 {|1, −1⟩, |1, 0⟩, |1, 1⟩}  representations,  and  can  be  further  converted
+to  real  spherical  harmonics  of l = 0 {|0⟩}  and l = 1 {|y⟩, |z⟩, |x⟩}:
+                                     | ↑↑⟩ = |1, 1⟩ = −  1√
+                                                                     2 (i|y⟩ + |x⟩) ,
+                                         | ↑↓⟩ =    1√2 (|1, 0⟩ + |0, 0⟩) =    1√2 (|z⟩ + |0⟩) ,                                          (7)
+                                     | ↓↑⟩ =    1√2 (|1, 0⟩ − |0, 0⟩) =    1√2 (|z⟩ − |0⟩) ,
+                                         | ↓↓⟩ = |1, −1⟩ = −  1√2 (i|y⟩ − |x⟩) .
+
+
+
+                                                                                                                               1
+   The   vector v0⊕1    under   the   basis   set   of  {|0⟩, |y⟩, |z⟩, |x⟩}   can   be   transformed   to  ˜v2 ⊗ 12    under
+{| ↑↑⟩, | ↑↓⟩, | ↓↑⟩, | ↓↓⟩}  by:
+                                                                   0     i   0  −1   
+
+
+                                               1                  1    0   1    0   v0⊕1.
+                                             ˜v2 ⊗ 12  =    1√     −1   0   1    0                                                        (8)
+                                                             2      0     i   0    1
