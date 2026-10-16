@@ -334,12 +334,18 @@ def execute():
 
 def postcheck():
  before=J(OLD_E/'protected-before.json');hashcache.clear();changes=[];after={}
- for i,(p,expected) in enumerate(before.items()):
+ from concurrent.futures import ThreadPoolExecutor
+ def check(pair):
+  p,expected=pair
   try:
-   actual=sha(p);after[p]=actual
-   if actual!=expected['sha256']:changes.append(dict(path=p,before=expected['sha256'],after=actual))
-  except OSError as ex:changes.append(dict(path=p,error=str(ex)))
-  if i%1000==0:print('POSTHASH',i,'readGiB',round(hashbytes/2**30,2),flush=True)
+   actual=sha(p)
+   return p,actual, None if actual==expected['sha256'] else dict(path=p,before=expected['sha256'],after=actual)
+  except (OSError,RuntimeError) as ex:return p,None,dict(path=p,error=str(ex))
+ with ThreadPoolExecutor(max_workers=2) as pool:
+  for i,(p,actual,change) in enumerate(pool.map(check,before.items())):
+   if actual:after[p]=actual
+   if change:changes.append(change)
+   if i%1000==0:print('POSTHASH',i,'readGiB',round(hashbytes/2**30,2),flush=True)
  save('protected-after.json',after);save('protected-verification.json',dict(files=len(before),unchanged=len(before)-len(changes),changes=changes,passed=not changes,time=now()));assert not changes,'保护文件有变化，停止并报告'
  command(['df','-B1','/share'],'df-after.txt');command(['df','-h','/share'],'df-after-human.txt');command(['juicefs','summary','--depth','1','/share/.trash'],'trash-after.txt');command(['lsof','-nP','+L1'],'lsof-deleted-after.txt',60)
  dependencies('final');print('POSTCHECK COMPLETE',len(before),'protected hashes unchanged',flush=True)

@@ -88,6 +88,7 @@ def report(data):
    rr={r['coefficient']:r for r in data if r['source']==m['id'] and r['structure_set']=='heldout_392' and r['band_range']==kind}
    pieces.append(f"{m['basis']} {m['stage']}：J1 为 DFT 的 {rr['J1']['model_DFT_ratio']:.4g} 倍，K 为 {rr['K']['model_DFT_ratio']:.4g} 倍")
   lines+=['结论（'+label+'）：'+'；'.join(pieces)+'。','']
+ lines+=['统计解释：DFT 的 J3、K 在 bootstrap 中出现跨零，模型/DFT 的相应比值不稳定，不能仅用点估计判定 K 的倍率或易轴方向。下表保留配对比值分位数供审计，结论优先看系数本身的 95% 区间；J1 的模型偏大结论与 K 的不确定性应分开解释。','']
  lines+=['95% 区间由整套几何有放回重抽样 1000 次后，取 2.5% 和 97.5% 分位数得到；比值在同一次重抽样中用模型系数除以配对 DFT 系数。','']
  for kind,label in [('all_occupied','全部占据带 1–280'),('valence','仅价带 113–280')]:
   lines += [f'## {label}：主结果','', '| 来源 | 系数 | 数值 [95% 区间]（meV） | 模型/DFT [95% 区间] |','|---|---|---:|---:|']
