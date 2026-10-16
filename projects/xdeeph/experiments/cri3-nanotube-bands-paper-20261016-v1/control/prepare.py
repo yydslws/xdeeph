@@ -44,7 +44,7 @@ dump(E/'paper-source-data/inventory.json',inventory)
 dump(E/'paper-source-data/download.json',dict(url='https://static-content.springer.com/esm/art%3A10.1038%2Fs43588-023-00424-3/MediaObjects/43588_2023_424_MOESM3_ESM.xlsx',bytes=book.stat().st_size,sha256=sha(book)))
 print('workbook',[(x['name'],x['rows'],x['headers'][:12]) for x in inventory],flush=True)
 D=Path('/share/lws/environments/openmx-3.9-overlap/openmx3.9/DFT_DATA19')
-for mat,typ,sid,species in [('NiBr2','HSwithM','1',[(28,'Ni','Ni6.0H-s3p2d1','Ni_PBE19'),(35,'Br','Br7.0-s3p2d2','Br_PBE19')]),('CrI3','HwithM','100_1',[(24,'Cr','Cr6.0-s3p2d1','Cr_PBE19'),(53,'I','I7.0-s3p2d2','I_PBE19')])]:
+for mat,typ,sid,species in [('NiBr2','HSwithM','1',[(28,'Ni','Ni6.0H-s3p2d1','Ni_PBE19H'),(35,'Br','Br7.0-s3p2d2','Br_PBE19')]),('CrI3','HwithM','100_1',[(24,'Cr','Cr6.0-s3p2d1','Cr_PBE19'),(53,'I','I7.0-s3p2d2','I_PBE19')])]:
  graph=Path(f'/data/home/deeph/work/xDeepH/{mat}/graph/{mat}-mag.train-{typ}.memory.npz')
  with np.load(graph,allow_pickle=True) as z:
   ids=[str(a) for a in z['__info__:all_structure_id']];i=ids.index(sid)

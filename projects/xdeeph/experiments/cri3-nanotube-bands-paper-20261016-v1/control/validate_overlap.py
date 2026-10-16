@@ -15,7 +15,7 @@ scratch=Path(tempfile.mkdtemp(prefix='cri3-nanotube-overlap-'+os.environ['SLURM_
 try:
  val={}
  for el in ['Ni','Br','Cr','I']:
-  p=I/f'openmx3.9/DFT_DATA19/VPS/{el}_PBE19.vps';text=p.read_text();m=re.search(r'^\s*valence\.electron\s+(\S+)',text,re.M);assert m,(el,'missing valence.electron');val[el]=float(m.group(1))
+  vps='Ni_PBE19H' if el=='Ni' else el+'_PBE19';p=I/f'openmx3.9/DFT_DATA19/VPS/{vps}.vps';text=p.read_text();m=re.search(r'^\s*valence\.electron\s+(\S+)',text,re.M);assert m,(el,'missing valence.electron');val[el]=float(m.group(1))
  result['valence_electrons_from_VPS']=val;save()
  for mat in ['NiBr2','CrI3']:
   dest=E/'validation'/mat;p=scratch/mat;p.mkdir();shutil.copyfile(dest/'overlap.dat',p/'overlap.dat')
