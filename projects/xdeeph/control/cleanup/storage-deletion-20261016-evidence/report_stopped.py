@@ -1,0 +1,13 @@
+from pathlib import Path
+import csv,json,subprocess,datetime
+R=Path('/share/lws/projects/xdeeph');C=R/'control/cleanup';E=Path(__file__).parent
+J=lambda n:json.loads((E/n).read_text());tot=J('totals.json');presence=J('stopped-manifest-presence.json');pre=J('manifest-complete.json')
+assert presence['missing_now']==0 and presence['deleted_journal_bytes']==0
+assert len(list(csv.DictReader((C/'storage-deletion-20261016-log.csv').open())))==0
+q=subprocess.run(['df','-B1','/share'],capture_output=True,text=True);(E/'df-stopped-final.txt').write_text(q.stdout+q.stderr);avail=int(q.stdout.splitlines()[-1].split()[3])
+experiments=sorted({r['experiment'] for r in csv.DictReader((C/'storage-deletion-20261016.csv').open())});rel=lambda s:s.removeprefix(str(R)+'/')
+lines=['本轮已按出错即停要求终止，实际删除 **0 GiB、0 个文件**。输入图、缓存、模型副本均删除 0；全部 339,565 个候选文件仍在。清理目标未完成，本轮一次性授权到此失效。','','原因：清理脚本把 squeue 返回的压缩数组编号 `23533_[400-499]` 直接传给 scontrol，收到 Invalid job id specified。错误发生在第一组删除前的依赖复查，尚未调用任何 unlink；没有重试或继续下一个实验。','','候选文件的盘点元数据、硬链接、模型副本 SHA256、输入图生成依赖和分析报告预检均通过；149 行、124.35 GiB 的逐文件清单已写完。56,612 个保护文件的删除前 SHA256 基线已保存。没有删除发生，因此未执行删除后的全量 SHA256 比对，不声称保护文件已完成前后对比。','','实验 | 实际释放 GiB | 删除文件数','---|---:|---:']
+lines += [f'`{rel(e)}` | 0 | 0' for e in experiments]
+lines += ['',f'结束时 `/share` 可用 **{avail/2**40:.3f} TiB（{avail/2**30:.3f} GiB）**。',f'重新统计 `/share/lws`：**{tot["allocated_bytes"]/2**40:.3f} TiB（{tot["allocated_bytes"]/2**30:.3f} GiB）**，**{tot["files"]:,} 个普通文件路径**；按 inode 去重 {tot["unique_allocated_bytes"]/2**30:.3f} GiB。不跟随符号链接，不含目录元数据，包含本轮新增清理记录；其它作业正常写入。扫描错误数：{len(tot["errors"])}。','','回收站 `/share/.trash`：4 KiB、0 个文件，未清空。登录节点 lsof +L1 未列出条目，但有 tracefs 无法 stat 警告，仅代表本节点可见范围。','','跳过/未执行：预检逐文件跳过 0 个；因依赖复查程序错误，339,565 个文件全部未执行删除。审计清单列出的 10,568 个样本文件在删除前全部存在。','','没有提交、暂停、取消、修改任何 Slurm 作业；没有更新 HANDOFF。CPU 检查全程使用 nice 19 / ionice idle。','','永久记录：storage-deletion-20261016.csv；storage-deletion-20261016-log.csv（仅表头）；evidence/deleted-files.jsonl（空）；evidence/STOP-execute.json；evidence/protected-before.json；evidence/stopped-manifest-presence.json。','','停止时队列出现 CrI3 exchange 的 band-2/3/4、fit-pilot 和 final-submit 作业。新数组作业的完整依赖复查未完成，因此没有据此执行删除；此前保护的 exchange / accuracy-paper 模型、图、split、代码、环境和正式来源均未删。','']
+(C/'storage-deletion-20261016-report.md').write_text('\n'.join(lines));summary=dict(status='stopped_before_first_deletion',deleted_files=0,deleted_bytes=0,categories={c:[0,0] for c in ['输入图','缓存','模型副本']},experiments={e:[0,0] for e in experiments},unexecuted_files=pre['files'],share_available_bytes=avail,lws=tot,authorization_expired=True,error=J('STOP-execute.json'))
+(C/'storage-deletion-20261016-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2));print('\n'.join(lines))
