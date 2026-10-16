@@ -42,7 +42,7 @@ def controller(index,mag,pilot=False):
  print('READY',json.dumps(receipt),flush=True)
 
 def worker(receipt):
- r=json.loads(Path(receipt).read_text());assert socket.gethostname()==r['node'];dest=E/'kpoints'/r['model']/r['magnetic_structure'];res=json.loads((C/'k-resources.json').read_text());reservation=Reservation(res['scratch_reserve_bytes'],dest/('reservation-'+os.environ.get('SLURM_ARRAY_TASK_ID','0')));Path(reservation.dest).mkdir(parents=True,exist_ok=True)
+ r=json.loads(Path(receipt).read_text());assert socket.gethostname()==r['node'];dest=E/'kpoints'/r['model']/r['magnetic_structure'];res=json.loads((C/'k-resources.json').read_text());reg=dest/('reservation-'+os.environ.get('SLURM_ARRAY_TASK_ID','0'));reg.mkdir(parents=True,exist_ok=True);reservation=Reservation(res['scratch_reserve_bytes'],reg)
  try:solve(Path(r['raw_node_local']),int(os.environ['SLURM_ARRAY_TASK_ID']),dest)
  finally:reservation.close()
 
