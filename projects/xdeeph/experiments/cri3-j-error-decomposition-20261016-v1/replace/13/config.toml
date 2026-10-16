@@ -1,0 +1,48 @@
+[system]
+note = "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3"
+device = "cpu"
+float_type = "fp64"
+random_seed = 42
+log_level = "info"
+jax_memory_preallocate_percent = 75
+
+[data]
+inputs_dir = "/tmp/cri3-j-decomp-24695-jrz02_ga/inference/inputs"
+outputs_dir = "/tmp/cri3-j-decomp-24695-jrz02_ga/inference/outputs"
+
+[data.dft]
+data_dir_depth = 0
+validation_check = false
+
+[data.graph]
+dataset_name = "exchange"
+graph_type = "HwithM"
+storage_type = "memory"
+disk_shards_num = 1
+disk_shards_indices = []
+disk_mem_buffer_size = 2048
+parallel_num = -1
+only_save_graph = false
+
+[data.dataloader]
+sampler_type = "by_structure"
+batch_size = 1
+multi_way_jit_num = 1
+edge_budget = 8192
+budget_structure_num = 1024
+async_loading = false
+num_workers = 0
+buffer_size = 0
+
+[model]
+model_dir = "/tmp/cri3-j-decomp-24695-jrz02_ga/model"
+load_model_type = "best"
+load_model_epoch = 74
+diffusion_iterations = 2
+
+[process.infer]
+strategy = "standard"
+output_into = "to_output"
+standardize_gauge = false
+target_symmetrize = true
+vr_grid_energy_cutoff = -1.0
