@@ -22,7 +22,7 @@ class Tap:
  def __call__(self,g,s,b):
   preview=original_merge(g,s);inventory=[dict(path='/'.join(map(str,p)),irreps=str(m.irreps)) for p,m in nnx.iter_modules(preview) if type(m).__name__=='TRLayerNorm'];classes={type(m) for p,m in nnx.iter_modules(preview) if type(m).__name__=='TRLayerNorm'};del preview
   save(D/'inventory.json',inventory);assert inventory,'No TRLayerNorm'
-  gb=np.asarray(b['global_batch']);actual=np.unique(gb[gb>=0]).astype(int).tolist();expected=opt['batches'][len(calls)];assert actual==expected,(actual,expected)
+  gb=np.asarray(b['global_batch']);actual=np.unique(gb[gb>=0]).astype(int).tolist();expected=opt['batches'][len(calls)];assert actual==sorted(expected),(actual,expected)
   row=dict(batch=len(calls),indices=actual,structure_ids=[opt['ids'][i] for i in actual],layers=[])
   if mode=='normal':result=self.plain(g,s,b)
   else:
@@ -44,6 +44,7 @@ class Tap:
        q=sum(jnp.sum(arr[:,lo:hi]**2,axis=1)/dim for lo,hi,dim in chunks)/len(chunks);qr=jnp.sum(jnp.where(real,q,0));qp=jnp.sum(jnp.where(real,0,q));total=jnp.sum(q)
        if mode=='identity':target=qr+qp
        elif mode=='supercell':target=qr/c_real+jnp.sum(jnp.asarray(opt['reference'][path][sector])*present)/jnp.sum(present)
+       elif mode=='legacy':target=total/(arr.shape[0]/1053)
        elif mode=='c2':target=qr+3*opt['reference'][path][sector]['Qbar_ref']+opt['reference'][path][sector]['Qpad_ref']
        else:target=total
        per=jnp.bincount(jnp.where(real,labels,len(opt['ids'])),weights=q,length=len(opt['ids'])+1)[:-1]
@@ -64,8 +65,10 @@ class Tap:
     compiled=original_jit(forward,**self.kw);result,values=compiled(g,s,b);assert len(set(traced))==len(inventory)==len(values);self.kernels[key]=(compiled,list(traced))
    else:
     compiled,traced=self.kernels[key];result,values=compiled(g,s,b)
-   row['layers']=[dict(path=p,sectors={sec:dict(Qreal=float(v[0]),Qpad=float(v[1]),real_rows=int(v[2]),padding_rows=int(v[3]),c_real=float(v[4]),per_structure_Qreal=v[5:].tolist()) for sec,v in zip('EO',np.asarray(val))}) for p,val in zip(traced,values)]
-  jax.block_until_ready(result);calls.append(row);save(D/'actual-batches.json',calls);return result
+   row['layers']=[dict(path=p,sectors={sec:dict(Qreal=float(v[0]),Qpad=float(v[1]),real_rows=int(v[2]),padding_rows=int(v[3]),c_real=float(v[4]),per_structure_Qreal=[] if opt.get('global_stats_only') else v[5:].tolist()) for sec,v in zip('EO',np.asarray(val))}) for p,val in zip(traced,values)]
+  jax.block_until_ready(result);calls.append(row)
+  if len(calls)%32==0 or len(calls)==len(opt['batches']):save(D/'actual-batches.json',calls)
+  return result
 
 def jit(fn=None,*a,**kw):
  if fn is None:return lambda f:jit(f,*a,**kw)

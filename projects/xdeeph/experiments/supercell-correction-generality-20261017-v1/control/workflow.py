@@ -3,6 +3,7 @@ os.environ.update(CUDA_VISIBLE_DEVICES='',JAX_PLATFORMS='cpu',JAX_ENABLE_X64='1'
 import sys,json,hashlib,shutil,tempfile,subprocess,traceback,zipfile,importlib.util,socket,time,itertools,tomllib,csv
 from pathlib import Path
 import numpy as np,tomli_w,h5py
+from archive import archive,migrate
 R=Path('/share/lws/projects/xdeeph');E=Path(__file__).resolve().parents[1];C=E/'control';PY='/share/lws/environments/deeph-xlafix/bin/python'
 spec=importlib.util.spec_from_file_location('oldworkflow',R/'experiments/supercell-size-test-20261015-v1/control/workflow.py');w=importlib.util.module_from_spec(spec);spec.loader.exec_module(w)
 MODELS=json.loads((C/'models.json').read_text());MATRIX=json.loads((C/'matrix.json').read_text());SHAPES=MATRIX['shapes']
@@ -54,9 +55,10 @@ def tiled(a,S):
 class Task:
  def __init__(self,m,phase):
   self.m=m;self.phase=phase;self.dest=E/phase/m['id'];self.dest.mkdir(parents=True,exist_ok=True);self.started=time.time();self.seq=0;self.rows=[];self.runs=[];self.deletions=[]
+  migrate(m['id'])
   self.before=hashes(m);save(self.dest/'sha256-before.json',self.before)
   fs=json.loads(subprocess.check_output(['findmnt','-J','-T','/tmp','-o','SOURCE,FSTYPE']))['filesystems'][0];assert fs['fstype'] in ['ext4','xfs','btrfs'],fs
-  assert shutil.disk_usage('/tmp').free>12*2**30,'insufficient node scratch'
+  assert shutil.disk_usage('/tmp').free>32*2**30,'insufficient node scratch'
   self.scratch=Path(tempfile.mkdtemp(prefix='generality-'+os.environ['SLURM_JOB_ID']+'-',dir='/tmp'));save(self.dest/'running.json',dict(scratch=str(self.scratch),node=socket.gethostname(),job=os.environ['SLURM_JOB_ID']))
   self.model=self.scratch/'model';self.model.mkdir();src=Path(m['source'])
   for k in ['train.toml','variables.json']:shutil.copy2(src/k,self.model/k)
@@ -66,11 +68,11 @@ class Task:
   text=(self.model/'train.toml').read_text()
   if 'vr_focus_size' not in text:(self.model/'train.toml').write_text(text.replace('[model.advanced]\n','[model.advanced]\nvr_focus_size = 256\n',1))
   w.MODEL=m;self.peak=0
- def infer(self,tag,records,meta,batches,mode='observe',reference=None,baseedges=None,audit_id=None):
+ def infer(self,tag,records,meta,batches,mode='observe',reference=None,baseedges=None,audit_id=None,capacity=None):
   assert size(E)<20*2**30,'share cap reached'
   self.seq+=1;d=self.scratch/f'{self.seq:03}-{tag}';d.mkdir();gt='HSwithM' if self.m['material']=='NiBr2' else 'HwithM';ids=[str(a['structure_id']) for a in records]
-  graph=w.write_graph(d/'inputs/graph'/f'{tag}.infer-{gt}.memory.npz',meta,records);cfg=w.config(self.model,max(map(len,batches)));cfg['data'].update(inputs_dir=str(d/'inputs'),outputs_dir=str(d/'outputs'));cfg['data']['graph']['dataset_name']=tag;cfg['data']['dataloader'].update(edge_budget=max(8192,2*sum(sorted([len(a['edge_key']) for a in records],reverse=True)[:max(map(len,batches))])),budget_structure_num=max(1024,len(records)))
-  (d/'inputs/.jax_jit_cache').symlink_to(self.scratch/'jax-cache',target_is_directory=True);(self.scratch/'jax-cache').mkdir(exist_ok=True);(d/'config.toml').write_text(tomli_w.dumps(cfg));save(d/'options.json',dict(mode=mode,ids=ids,batches=batches,base_edges=baseedges or [nononsite(a) for a in records],reference=reference or {}))
+  graph=w.write_graph(d/'inputs/graph'/f'{tag}.infer-{gt}.memory.npz',meta,records);cfg=w.config(self.model,capacity or max(map(len,batches)));cfg['data'].update(inputs_dir=str(d/'inputs'),outputs_dir=str(d/'outputs'));cfg['data']['graph']['dataset_name']=tag;cfg['data']['dataloader'].update(edge_budget=max(8192,2*sum(sorted([len(a['edge_key']) for a in records],reverse=True)[:max(map(len,batches))])),budget_structure_num=max(1024,len(records)))
+  (d/'inputs/.jax_jit_cache').symlink_to(self.scratch/'jax-cache',target_is_directory=True);(self.scratch/'jax-cache').mkdir(exist_ok=True);(d/'config.toml').write_text(tomli_w.dumps(cfg));save(d/'options.json',dict(mode=mode,ids=ids,batches=batches,base_edges=baseedges or [nononsite(a) for a in records],reference=reference or {},global_stats_only=tag=='train-calibration'))
   env={**os.environ,'TMPDIR':str(self.scratch),'XDG_CACHE_HOME':str(self.scratch/'cache'),'MPLCONFIGDIR':str(self.scratch/'mpl'),'JAX_COMPILATION_CACHE_DIR':str(self.scratch/'jax-cache'),'JAX_PERSISTENT_CACHE_ENABLE_XLA_CACHES':'none','PYTHONPATH':str(R/'code')}
   log=self.dest/(tag+'.log');t=time.time()
   with log.open('w') as f:r=subprocess.run([PY,'-B',str(C/'infer_runner.py'),str(d)],env=env,stdout=f,stderr=subprocess.STDOUT)
@@ -81,12 +83,11 @@ class Task:
   for i,sid in enumerate(ids):
    p=pred[sid]
    with h5py.File(p) as h:assert h['entries'].dtype==np.dtype('complex128'),h['entries'].dtype
-   out[sid]=w.read_blocks(graph,i,p)[:4]
+   if tag!='train-calibration':out[sid]=w.read_blocks(graph,i,p)[:4]
    entry=dict(path=str(p),bytes=p.stat().st_size,sha256=sha(p),experiment=E.name,statistics_file=str(self.dest/(tag+'-receipt.json')))
    if audit_id and sid.split('__')[0]==audit_id:
-    target=E/'audit'/self.m['id']/(tag+'-'+sid+'.h5');target.parent.mkdir(parents=True,exist_ok=True)
-    assert size(E)+p.stat().st_size<20*2**30
-    shutil.copy2(p,target);entry['retained']=str(target)
+    target=E/'audit'/self.m['id']/self.phase/(tag+'-'+sid+'.h5.xz')
+    entry['retained']=archive(p,target)
    raw.append(entry)
   receipt=dict(tag=tag,seconds=time.time()-t,config=cfg,runtime=runtime,calls=calls,raw=raw);save(self.dest/(tag+'-receipt.json'),receipt);self.runs.append(dict(tag=tag,seconds=receipt['seconds']));self.deletions.extend(raw);save(self.dest/'deletion-manifest.json',self.deletions)
   # Only this invocation's generated graph/cache links/H are removed after statistics and hashes are durable.
@@ -119,6 +120,18 @@ def run(index,phase):
    sub=[tc[m['train_ids'].index(s)] for s in m['train16_ids']];means={'b':refmean(sub),'c':refmean(tc)}
    save(t.dest/'training-reference.json',dict(train_ids=m['train_ids'],train16_ids=m['train16_ids'],means=means))
    references.update({name:{sid:r for sid in selected} for name,r in means.items()})
+  if phase=='full' and m['id']=='NiBr2-G160-short':
+   tails=['99','92','95','89'];tailrec=[bases[s] for s in tails];diagnostic=[]
+   for name,mode in [('legacy','legacy'),('a','supercell'),('b','supercell'),('c','supercell')]:
+    rr=refs_for(tailrec,references['a' if name=='legacy' else name]);pred,dc=t.infer('tail-'+name,tailrec,meta,[list(range(4))],mode,rr,[nononsite(bases[s]) for s in tails],capacity=8)
+    for j,sid in enumerate(tails):
+     stat=w.hstats(*pred[sid]);relative=w.relative(pred[sid][0],normal[sid][0],np.arange(len(bases[sid]['edge_key'])));layers=[];baseline=calls[selected.index(sid)]
+     for l in dc[0]['layers']:
+      bl=next(v for v in baseline['layers'] if v['path']==l['path'])
+      for sec in 'EO':
+       q=l['sectors'][sec];bq=bl['sectors'][sec];target=(q['Qreal']+q['Qpad'])/(q['real_rows']+q['padding_rows'])*1053 if mode=='legacy' else q['Qreal']/q['c_real']+float(np.mean(rr[l['path']][sec]));energy=q['per_structure_Qreal'][j];layers.append(dict(path=l['path'],sector=sec,real_rows=q['real_rows'],padding_rows=q['padding_rows'],c_real=q['c_real'],legacy_capacity_factor=(q['real_rows']+q['padding_rows'])/1053,input_Qreal_relative_difference=abs(energy-bq['Qreal'])/max(abs(bq['Qreal']),1e-280),effective_denominator_squared=target,baseline_denominator_squared=bq['Qreal']+bq['Qpad'],denominator_relative_difference=abs(target/(bq['Qreal']+bq['Qpad'])-1) if bq['Qreal']+bq['Qpad'] else 0))
+     diagnostic.append(dict(model=m['id'],structure_id=sid,reference_source=name,H_relative_Frobenius=relative,**stat,layers=layers,first_denominator_deviation=next((l for l in layers if l['denominator_relative_difference']>1e-8),None),first_input_Qreal_deviation=next((l for l in layers if l['input_Qreal_relative_difference']>1e-8),None)))
+    save(t.dest/'tail-diagnostic.json',diagnostic)
   allrec=[];mapping={};shapeindices={}
   for shape,S in SHAPES.items():
    shapeindices[shape]=[]
@@ -141,7 +154,14 @@ def run(index,phase):
     out,cc=t.infer(source+'-'+composition,allrec,meta,batches,'supercell',reference,be,selected[0])
     for a in allrec:
      key=str(a['structure_id']);sid,shape=key.split('__');blocks,keys,label,valid=out[key];rel=w.relative(blocks,normal[sid][0],mapping[key]);stats=w.hstats(blocks,keys,label,valid);baseline=w.hstats(*normal[sid]);delta=abs(stats['hopping_MAE_u_eV']/baseline['hopping_MAE_u_eV']-1)
-     row=dict(model=m['id'],material=m['material'],structure_id=sid,shape=shape,reference_source=source,batch=composition,H_relative_Frobenius=rel,hopping_relative_MAE_change=delta,passed=rel<=1e-8 and delta<.01,**stats)
+     batchcall=next(c for c in cc if key in c['structure_ids']);idx=next(i for i,z in enumerate(allrec) if str(z['structure_id'])==key);det=round(np.linalg.det(SHAPES[shape]));origin=calls[selected.index(sid)];first=None
+     for layer in batchcall['layers']:
+      ol=next(l for l in origin['layers'] if l['path']==layer['path'])
+      for sec in 'EO':
+       q=layer['sectors'][sec];expected=ol['sectors'][sec]['Qreal'];got=q['per_structure_Qreal'][idx]/det
+       deviation=abs(got-expected)/max(abs(expected),1e-280)
+       if first is None and deviation>1e-8:first=dict(path=layer['path'],sector=sec,Qreal_relative_deviation=deviation)
+     row=dict(model=m['id'],material=m['material'],structure_id=sid,shape=shape,reference_source=source,batch=composition,H_relative_Frobenius=rel,hopping_relative_MAE_change=delta,passed=rel<=1e-8 and delta<.01,actual_batch_ids=json.dumps(batchcall['structure_ids']),first_Qreal_deviation=json.dumps(first),**stats)
      t.rows.append(row)
     w.csvout(t.dest/'rows.csv',t.rows)
     if phase=='pilot' and m['material']=='NiBr2':

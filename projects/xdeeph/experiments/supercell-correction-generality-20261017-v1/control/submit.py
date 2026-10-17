@@ -1,4 +1,4 @@
-import subprocess,json,sys
+import subprocess,json,sys,csv
 from pathlib import Path
 C=Path(__file__).resolve().parent;R=C.parents[2];PY='/share/lws/environments/deeph-xlafix/bin/python'
 def submit(phase,array,extra=None):
@@ -11,4 +11,6 @@ if __name__=='__main__':
  elif phase=='full':
   ms=json.loads((C/'models.json').read_text())
   for i in [0,5]:assert json.loads((C.parent/'pilot'/ms[i]['id']/'completion.json').read_text())['passed']
+  for i in [0,5]:
+   rows=list(csv.DictReader((C.parent/'pilot'/ms[i]['id']/'rows.csv').open()));assert len(rows)==10 and all(float(r['H_relative_Frobenius'])<=1e-12 for r in rows)
   submit(phase,'0-8')
