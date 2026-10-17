@@ -15,7 +15,13 @@ def launch():
  g=gate();plan=C/'nc-full-submission.json';assert not plan.exists(),'Full jobs already submitted'
  # Every full task runs three variants, including its own DFT. Use pilot actual
  # runtime/RSS x1.5, allowing a minimum for inference and a higher-grid check.
- mem=max(8000,math.ceil(max(x['peak_RSS_bytes'] for x in g['pilot_resources'])*1.5/2**20));seconds=max(1800,math.ceil(max(x['elapsed_seconds'] for x in g['pilot_resources'])*1.5));jobs=[]
+ mem=max(8000,math.ceil(max(x['peak_RSS_bytes'] for x in g['pilot_resources'])*1.5/2**20));estimates=[]
+ for mi in [0,8]:
+  m=MS[mi];sid=SEL[m['material']]['selected'][0]['id'];root=E/'noncollinear/pilot'/m['id']/sid;nk,nz=g['settings'][m['material']];nextk=[4,6,8,12,16,24,32][[4,6,8,12,16,24,32].index(nk)+1];estimate=180.
+  for name in ['DFT','model','oracle']:
+   r=json.loads((root/name/'result.json').read_text());base=(nk/r['k'])**2;fine=(nextk/r['k'])**2;estimate+=r['diagonalize_seconds']*(base+fine)+r['integrate_seconds']*(base*nz/r['contour']+base*2*nz/r['contour']+fine*2*nz/r['contour'])
+  estimates.append(dict(material=m['material'],production_extrapolated_seconds=estimate,margin_seconds=estimate*1.5))
+ seconds=max(1800,math.ceil(max(v['margin_seconds'] for v in estimates)));save(E/'noncollinear/full-resource-extrapolation.json',dict(memory_MiB=mem,time_seconds=seconds,cpus=8,estimates=estimates,margin=1.5));jobs=[]
  for mi,m in enumerate(MS):
   for si in range(4):
    if mi in [0,8] and si==0:continue

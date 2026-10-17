@@ -34,6 +34,7 @@ def finish():
  for p,h in json.loads((E/'noncollinear/aggregate-inputs-sha256.json').read_text()).items():assert sha(Path(p))==h
  close=E/'closeout.md';text=close.read_text();oldparagraph='新LKAG材料pilot因validation没有FM/近FM DFT参考而阻塞，尚未重算oracle，故本次不延伸“onsite主导”到LKAG J。';text=text.replace(oldparagraph,'用户授权后已完成非共线冻结交换场响应及oracle；新定义下的结论见本实验report.md和lkag-oracle.csv，不由上述旧能带和结论外推。');close.write_text(text)
  report=E/'report.md';text=report.read_text();text+='\n保护与执行：40个模型×结构任务均完成（包含2个pilot），120组DFT/model/oracle响应已通过收敛；最终加密核对的最大J相对变化为'+f'{maxJ:.3g}，K为{maxK:.3g}；Kij(R)=Kji(−R)ᵀ最大残差{reciprocity:.3g} meV。'+f' {len(old)}个受保护文件结束SHA256全部一致。全部运行CPU/fp64，无训练、无DFT、未修改HANDOFF。中间模型H仅在本任务节点scratch产生，统计保存并核对后删除，路径/大小/hash见各任务raw-deletion-plan.json与run/receipt.json。\n'
+ text+='\n方法范围：每个模型只在原参考构型推理一次，之后外部旋转冻结onsite交换场，并不重新预测H(m)。因此新结果检验参考H的冻结势磁响应，旧回归还包含模型自旋标量平移随磁构型的变化；两者差异不能全部归因于带窗口，也不能用新J接近DFT宣称模型所有磁构型导数都正确。<1%收敛的J检查在接近零时使用预声明max(|J|,0.01 meV)分母，绝对门槛为0.0001 meV。\n'
  text+='\nCrI3原0.15 Å分箱曾在拓扑检查失败；在任何CrI3响应结果产生前改用旧实验预设距离区间(3,5.5)/(5.5,7.55)/(7.55,9) Å，四结构均24/48/24条有向键。失败收据保留，并复用原已生成H继续，未重复推理；见control/predeclared-shell-clarification.md及Cr pilot的receipt-shell-failure.json。\n'
  unstable=[r for r in result['ratios'] if r['DFT_bootstrap_crosses_zero']]
  if unstable:text+='\n新比值bootstrap中DFT分母跨零的项目：'+', '.join(sorted(set(r['model']+'/'+r['coefficient'] for r in unstable)))+'。这些项目的倍率区间不稳定，应优先看绝对J和配对误差。\n'
