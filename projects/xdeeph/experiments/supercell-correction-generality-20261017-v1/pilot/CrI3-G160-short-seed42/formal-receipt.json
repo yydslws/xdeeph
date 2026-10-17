@@ -1,0 +1,106 @@
+{
+  "tag": "formal",
+  "seconds": 188.35943365097046,
+  "config": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/generality-27661-rgokxvrw/001-formal/inputs",
+      "outputs_dir": "/tmp/generality-27661-rgokxvrw/001-formal/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "formal",
+        "graph_type": "HwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/generality-27661-rgokxvrw/model",
+      "load_model_type": "best",
+      "load_model_epoch": 74,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "runtime": {
+    "success": true,
+    "devices": [
+      "cpu:0"
+    ],
+    "x64": true,
+    "seconds": 184.72530055046082,
+    "mode": "normal",
+    "original_postprocessing": true
+  },
+  "calls": [
+    {
+      "batch": 0,
+      "indices": [
+        0
+      ],
+      "structure_ids": [
+        "1_7"
+      ],
+      "layers": []
+    },
+    {
+      "batch": 1,
+      "indices": [
+        1
+      ],
+      "structure_ids": [
+        "10_2"
+      ],
+      "layers": []
+    }
+  ],
+  "raw": [
+    {
+      "path": "/tmp/generality-27661-rgokxvrw/001-formal/outputs/2026-10-17_19-12-43/dft/1_7/hamiltonian_pred.h5",
+      "bytes": 20870152,
+      "sha256": "bc471438623b0e5fa865024f490924ba87d076115758a83307346d1fed329c2b",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/pilot/CrI3-G160-short-seed42/formal-receipt.json",
+      "retained": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/audit/CrI3-G160-short-seed42/formal-1_7.h5"
+    },
+    {
+      "path": "/tmp/generality-27661-rgokxvrw/001-formal/outputs/2026-10-17_19-12-43/dft/10_2/hamiltonian_pred.h5",
+      "bytes": 20870152,
+      "sha256": "4fb2ab45e4835068c904db7b2d0e97e93b770ce9d9b6a43b1ca3192fc412aa0b",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/pilot/CrI3-G160-short-seed42/formal-receipt.json"
+    }
+  ]
+}
