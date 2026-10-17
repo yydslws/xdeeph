@@ -12,7 +12,7 @@ if diag['passed']:
    for side in ['input','output']:
     fail=next((r for r in groups[name,sid,side] if float(r['relative_Frobenius'])>1e-8),None);values.append(fail['layer']+'/'+fail['sector']+f' ({float(fail["relative_Frobenius"]):.7g})' if fail else 'none')
    text.append('|'+sid+'|'+name+'|'+'|'.join(values)+'|')
- text+=['','完整逐层逐扇区输入/输出Frobenius差和最大绝对差见 layer-diagnostic/NiBr2-G160-short/tail-tensor-diff.csv。原始捕获张量统计后已删除。']
+ text+=['','来源(a)在混合batch中取各成员自身Qpad的平均，保留旧实现的全batch归一化。真实边平方和也在全batch平均；单个Qpad参考常数不能同时恢复不同结构各自的完整分母。bs=1的同结构平铺验证只覆盖单结构条件。','','完整逐层逐扇区输入/输出Frobenius差和最大绝对差见 layer-diagnostic/NiBr2-G160-short/tail-tensor-diff.csv。原始捕获张量统计后已删除。']
  report+='\n'.join(text)+'\n'
 else:
  state['status']='incomplete';report+='\n真实边张量诊断未完成，见 layer-diagnostic/NiBr2-G160-short/；不能将其认定为全部交付完成。\n'
