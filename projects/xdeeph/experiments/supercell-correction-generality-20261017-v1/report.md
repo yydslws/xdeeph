@@ -5,10 +5,21 @@
 |参考来源|形状|batch|n|最大H相对差|通过率|p50|p90|p95|p99|
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
 
-各来源判读：{"b": false, "c": false}。全部矩阵完成才允许通过结论。
+(b)/(c)尚未判定，全部矩阵完成后才允许通过结论。
 
 |来源|维度|取值|失败/总数|
 |---|---|---|---:|
+
+旧尾组重跑（真实4、配置容量8）：
+
+|结构|校正|hopping μeV|H相对差|首个分母偏离层/扇区|首个输入Qreal偏离层/扇区|
+|---|---|---:|---:|---|---|
+|99|legacy|3641.49085|0.0121600336|nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm/E|nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm/E|
+|92|legacy|3641.7426|0.0121456818|nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm/E|nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm/E|
+|95|legacy|3642.10398|0.0121403271|nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm/E|nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm/E|
+|89|legacy|3609.1451|0.0121532717|nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm/E|nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm/E|
+
+旧最差95：本次legacy=3642.10397509 μeV，旧表=3642.1039750873133 μeV。逐层真实/填充边数、c_real、旧容量倍数与分母差见tail-diagnostic.json。
 
 审计为无损xz归档；每个归档已完整解压并核验原始H的SHA256。可用 xz -dc FILE.h5.xz 还原逐字节相同的原始H。配额锁与保守预留控制/share新增不超过20GiB。
 
