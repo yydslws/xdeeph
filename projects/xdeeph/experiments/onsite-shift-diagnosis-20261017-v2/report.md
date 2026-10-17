@@ -11,3 +11,5 @@ C：NiBr2 SOC方向特征评估仍在运行，尚不能判断有效。
 新增脚本与方法详见control/predeclared-band-windows.md、control/diagnosis_full.py、control/finish_full.py；脚本已通过语法检查，资源只申请CPU和内存。全部数值汇总完成后由Slurm最终任务更新本报告与completion.json。
 
 最新核对：NiBr2 20结构pilot已通过，未校正及oracle能量与J同v1的最大差均为0；CrI3秩修正pilot与分窗口核验仍在运行。新增受保护源文件逐项SHA256一致。
+
+用户追加要求“给全量充分并行”已执行：旧待执行入口25120被替换，运行中的pilot保留。全量已实际提交：1384个单结构验证、784个可与学习并行的oracle分解、252个按方案/类别/外层折拆分的学习任务、10个并行bootstrap。新任务均申请1核并绑定CPU，数组无并发上限。CV拆分等价核验通过，预测最大差0；分窗口能量复现误差1.819e-12 eV，一阶导数核验误差1.577e-10。门槛作业25124等待CrI3 pilot；最终汇总25183。记录见control/parallel-submission.json与control/parallel-plan.md。
