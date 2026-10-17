@@ -4,7 +4,7 @@ os.environ.update(OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1', PYTHONDONTWRITE
 import json
 import traceback
 import numpy as np
-import finish as base
+import finish_core as base
 
 E, C, V = base.E, base.C, base.V
 load, save = base.load, base.save
@@ -105,6 +105,12 @@ def main():
     except SystemExit as exc:
         base_error = repr(exc)
     complete = load(E/'completion.json')
+    supplemental = load(C/'sha256-supplement-before.json')
+    changed = [p for p, h in supplemental.items() if not base.Path(p).is_file() or base.sha(p) != h]
+    save(C/'sha256-supplement-after.json', dict(all_unchanged=not changed, changed=changed, protected_files=len(supplemental)))
+    complete['supplement_protection_all_unchanged'] = not changed
+    if changed:
+        errors.append(dict(changed_supplemental_sources=changed))
     complete['band_window_errors'] = errors
     complete['band_window_models_completed'] = len({r['model'] for r in entries})
     complete['primary_CrI3_window'] = '1-280 all occupied'
@@ -125,7 +131,7 @@ def main():
         report[1] = 'B：主判据固定为全部占据带1–280；oracle 后剩余 ΔJ1（模型−DFT）的能带来源为'+'；'.join(details)+'。'
     else:
         report[1] = 'B：分能带诊断尚未完整；主判据预先固定为全部占据带1–280，不能作数值结论。'
-    report += ['', 'B：窗口选择及其适用范围', '',
+    report += ['', '原CrI3 pilot的20结构仅覆盖17几何，固定效应设计不满秩；其失败记录原样保留。替代pilot使用含较多几何内重复磁构型的20结构，必须通过1e-8门槛。仅在替代审计H与统计核验通过后，单独清理本轮原pilot生成的20份H，清单与释放空间见control/superseded-pilot-cleanup.json；其他scratch内容保留。', '', 'B：窗口选择及其适用范围', '',
         '后续 onsite 校正统一以 CrI3 全部占据带1–280为主判据，113–280为辅助诊断。该选择在本轮新增数值结果之前固定：沿用v1主判据并纳入所有占据态，避免根据校正成功率挑选窗口。1–112的自旋响应是否显著必须实测，不能预设半芯无贡献。',
         '两窗口的J1都是指定Kohn–Sham带能量的有效拟合系数；DFT约24.6与5.38 meV的差异不证明哪一个等于物理交换。真正的DFT总能量交换还需要含双计数修正的一致总能量映射；不能用本次窗口选择替代该验证。',
         '这里的 ΔJ1=oracle−DFT；类别干预 ΔJ1=替换后−oracle，负值表示降低J1。三窗口采用同一结构、同一固定效应设计和相同bootstrap抽样，1–280=1–112+113–280逐结构及拟合均检查闭合。', '',

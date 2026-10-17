@@ -148,12 +148,12 @@ def decompose(ctx,base,dft):
 
 def infer(m,mode,chunk,pilot=False):
  """Owned node-local inference, compact statistics, per-model audit H."""
- ids=rows(m,'validation')[chunk*20:(chunk+1)*20];assert ids
- root=dest(m)/(('pilot' if pilot else mode)+'-tasks')/f'{chunk:03d}'
+ ids=load(C/'pilot-cri3-structures.json') if pilot and m['material']=='CrI3' else rows(m,'validation')[chunk*20:(chunk+1)*20];assert ids
+ root=dest(m)/(('pilot-rank' if pilot and m['material']=='CrI3' else 'pilot' if pilot else mode)+'-tasks')/f'{chunk:03d}'
  protect=p.Protection(root/'protection');protect.add(p.GRAPHS[m['material']],m['split']);protect.add(*[q for q in Path(m['source_model']).rglob('*') if q.is_file()])
- audit=rows(m,'validation')[0]
+ audit=ids[0] if pilot and m['material']=='CrI3' else rows(m,'validation')[0]
  # Preserve the pilot audit only for the two pilot models; all other models at labels stage.
- audit_here=chunk==0 and (pilot or mode=='labels' and m['id'] not in [MS[0]['id'],MS[6]['id']])
+ audit_here=chunk==0 and (pilot or m['id'] not in [MS[0]['id'],MS[6]['id']] and (mode=='labels' or mode=='evaluate' and m['material']=='NiBr2'))
  p.slim.POLICY.update(mode='audit' if audit_here else 'stats-only',models=[m['id']] if audit_here else [],structures=[audit] if audit_here else [])
  with p.LocalTask(m['id']+'-'+mode+str(chunk),root/'run',peak_bytes=3*2**30,model_id=m['id']) as t:
   mon=p.Monitor(t.scratch);passed=False
