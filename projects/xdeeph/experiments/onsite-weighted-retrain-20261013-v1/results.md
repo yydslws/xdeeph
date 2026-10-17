@@ -1,8 +1,20 @@
+## 2026-10-17 完成状态补充
+
+加权训练已完成（661 epoch），11 个加权 checkpoint 与 27 个基线点的既有评估汇总完整；best 的 J13/DFT=0.773766 [0.746197, 0.804575]，全矩阵 MAE/原 long=0.982391，未过 J≥0.9 的预设门槛。
+
+原文提及的“两倍长”是独立**未加权**实验 `experiments/nibr2-double-long-20261011-v1/`，不是本加权训练续到两倍长度。该实验已训练至1322 epoch，14个周期点与best共15个checkpoint均有现成评估。best（epoch1322）：J13/DFT=0.631357563，validation MAE=2.888656e-5，DTR=0.0002616159004；末周期（epoch1246）：J13/DFT=0.633887，MAE=2.91645e-5，DTR=0.000261131。加长后J仍停在原long附近。
+
+完成证据：本实验 `control/train-completion.json`、`control/final-completion.json`；独立实验 `experiments/nibr2-double-long-20261011-v1/control/summary-completion.json`、`checkpoint-metrics.csv` 和 `results.md`。本次只复用已有评估链产物补写汇总，未运行新评估；不同协议的DTR不直接比较。历史Slurm退出码因sacct数据库连接失败未获核实。
+
+---
+
 加权best的J比值为 0.7738（配对95%区间 0.7462–0.8046）。Ni d对角onsite误差下降 10.7%，Br p完整onsite误差下降 5.0%。整体MAE为原long的 0.982 倍。
 
 结果未达到加权有效的预定标准；改善有限，暂不做更强结论。
 
-这里的best按加权验证loss选；所有物理指标均先除16。两倍长训练尚未完成或本轮汇总时没有最终结果，未画缺失值。
+这里的best按加权验证loss选；所有物理指标均先除16。原汇总时两倍长训练尚未完成或没有最终结果，未画缺失值；现状见下方 2026-10-17 补充。
+
+2026-10-17 补充（只复用已有评估结果）：本加权训练完成于 epoch 661，`control/train-completion.json` 和 `control/final-completion.json` 均为 `done=true`，11 个加权 checkpoint 与 27 个基线点已汇总。独立未加权的“两倍长”训练 `experiments/nibr2-double-long-20261011-v1/` 也已完成，不能误称为本加权训练运行了两倍时长：其 `control/summary-completion.json` 记录 1322 epoch、15 个 checkpoint（14 个周期点和 best）。已有 `results.md` / `checkpoint-metrics.csv` 给出末周期 epoch 1246 的 J13/DFT=0.633887、MAE=2.91645e-5、DTR=0.000261131；末三点斜率为 0.000110993/epoch，J13 仍停在原 long 附近。best 位于 epoch 1322，末周期点不等于训练终点。两实验均无待跑训练；未重算评估，历史 Slurm 终态因 sacct 数据库不可连接不能补证。完整来源对照见 `control/status-20261017/weighted-double-long-status.md`（相对项目根目录）。
 
 实际新增持久占用 6.2000 GiB；原件结束SHA256全部一致。
 

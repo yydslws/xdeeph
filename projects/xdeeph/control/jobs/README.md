@@ -22,6 +22,6 @@ The GitHub sync refreshes this directory on its existing five-minute cycle.
 
 ## 2026-10-17 experiment receipt registration
 
-Experiment receipts from 2026-10-11 through 2026-10-16 are registered read-only through compatible derived JSON under `control/evaluations/experiment-receipts-20261017/`, with original paths and JSON pointers retained. Current mainline pilot 24906 is included. No job was modified or submitted by this registration.
+Experiments dated 2026-10-11 through 2026-10-17 have compatible derived records under `control/evaluations/experiment-receipts-20261017/`, including nested control receipts. Original receipt paths and JSON pointers are retained. Registration does not submit or change jobs. Job 27614 additionally has a saved read-only scontrol observation.
 
-The updater currently truncates its discovered snapshot to 500 rows (2200 discovered on this refresh), so automatic `current.md` does not cover every experiment. See the persistent [complete registration index](experiment-index-20261017.md). This documentation-only task did not change updater code; later automatic refreshes still have the same limitation and may replace the manual section in `current.md`. Absent historical jobs remain UNKNOWN while sacct is unavailable.
+The full snapshot at 2026-10-17T17:24:30+08:00 contains 6353 rows without truncation. The normal updater still writes only its first 500 rows; its code was not changed. Future automatic refreshes can narrow current.md/current.csv again. The [complete registration index](experiment-index-20261017.md) remains available and links all 505 experiment/job records. Missing accounting records are UNKNOWN. Some historical submitted_at fields are receipt mtimes, not verified Slurm submit times.

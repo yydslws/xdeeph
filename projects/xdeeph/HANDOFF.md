@@ -2,11 +2,11 @@
 
 ## 2026-10-17 当前状态
 
-当前主线：外部 onsite 标量平移残差校正，见 `experiments/onsite-shift-correction-20261017-v1/`；先pilot核对、按结构隔离选择校正器，再评估held-out J及oracle。
+当前主线：外部 onsite 标量平移残差校正，见 `experiments/onsite-shift-correction-20261017-v1/`。已有 `report.md` 记录 full 校正仅 1/10 模型通过预设标准；NiBr2 G96-long 的 validation J/DFT 从 0.734818 改善至 0.928205，尚不能宣称全模型有效。后续判断继续按结构隔离及 held-out J / oracle 口径。
 
-状态核对时 `squeue -u lws -r` 无RUNNING/PENDING；`sacct` 数据库不可连接，历史作业未据队列空白推定完成。该快照不代表之后并行主线提交的状态。详见 `control/status-20261017/report.md`。
+本次核对（2026-10-17T17:23:03+08:00）无RUNNING/PENDING作业；最新作业快照及核对时间见 `control/status-20261017/report.md` 和 `control/jobs/current.md`；`sacct` 数据库不可连接，历史作业未据队列消失推定完成。
 
-加权训练与独立两倍长训练均有完成产物，旧文字补遗见 `control/status-20261017/weighted-double-long-status.md`。DTR收口见 `results/summaries/dtr-conclusion-20261017/conclusion.md`。
+加权训练与独立两倍长训练均有完成产物，加权实验 `results.md` 已补齐独立两倍长结果，来源对照见 `control/status-20261017/weighted-double-long-status.md`。DTR收口见 `results/summaries/dtr-conclusion-20261017/conclusion.md`：DTR作为次要质量指标，不作为物理精度的替代。
 
 ### 10-10 至 10-16 实验索引（每项一句话）
 
@@ -35,7 +35,7 @@
 - `nibr2-spiral-bands-paper-20261016-v1`：论文DFT带隙1.291052 eV；B20-short中点对齐MAE=1.781881 meV，单结构short优于long。 来源：`experiments/nibr2-spiral-bands-paper-20261016-v1/report.md`。
 - `nibr2-spiral-energy-20261016-v1`：long螺旋态比铁磁低约370–430 meV/Ni；3×3数据J1/J3混叠，属于不可信外推。 来源：`experiments/nibr2-spiral-energy-20261016-v1/report.md`。
 - `onsite-magnetic-dependence-20261013-v1`：近邻磁不变量仅解释约−7.5%至7.6%的总一阶J误差，简单描述量不足以解释大部分误差。 来源：`experiments/onsite-magnetic-dependence-20261013-v1/results.md`。
-- `onsite-weighted-retrain-20261013-v1`：加权best J=0.7738 [0.7462,0.8046]、全矩阵MAE为原long 0.982倍，未过门槛，独立两倍长训练状态已在新补遗补齐。 来源：`experiments/onsite-weighted-retrain-20261013-v1/results.md`。
+- `onsite-weighted-retrain-20261013-v1`：加权best J=0.7738 [0.7462,0.8046]、全矩阵MAE为原long 0.982倍，未过门槛，独立未加权两倍长已完成1322 epoch、末周期J=0.633887，已补入results.md。 来源：`experiments/onsite-weighted-retrain-20261013-v1/results.md`。
 - `seed-ensemble-20261011-v1`：CrI3 long平均后DTR保留0.77–0.88，存在共享残差或幅度不均；NiBr2 long平均H的J=0.6511、seed均值0.6496，未明显受损。 来源：`experiments/seed-ensemble-20261011-v1/results.md`。
 - `smoothness-derivative-ranking-20261014-v1`：52模型求导后基函数间/seed内离散比最高0.72，低于2门槛，各组不能可靠排名。 来源：`experiments/smoothness-derivative-ranking-20261014-v1/figure-notes.md`。
 - `smoothness-figure-20261013-v1`：原子自身onsite高阶远小于验证误差；单路径观察不替代物理精度。 来源：`experiments/smoothness-figure-20261013-v1/figure-notes.md`。
