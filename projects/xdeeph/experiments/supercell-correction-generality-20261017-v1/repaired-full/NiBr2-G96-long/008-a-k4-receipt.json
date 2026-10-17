@@ -1,0 +1,404 @@
+{
+  "tag": "008-a-k4",
+  "seconds": 139.63231492042542,
+  "config": {
+    "system": {
+      "note": "v3 magnetic smoothness CrI3 capacity-scan-gaussian-n160 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/generality-27692-tec7wucx/010-008-a-k4/inputs",
+      "outputs_dir": "/tmp/generality-27692-tec7wucx/010-008-a-k4/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "008-a-k4",
+        "graph_type": "HSwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 4,
+        "multi_way_jit_num": 1,
+        "edge_budget": 25272,
+        "budget_structure_num": 1024,
+        "async_loading": false,
+        "num_workers": 0,
+        "buffer_size": 0
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/generality-27692-tec7wucx/model",
+      "load_model_type": "best",
+      "load_model_epoch": 661,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "runtime": {
+    "success": true,
+    "devices": [
+      "cpu:0"
+    ],
+    "x64": true,
+    "seconds": 119.40401005744934,
+    "mode": "supercell",
+    "original_postprocessing": true
+  },
+  "calls": [
+    {
+      "batch": 0,
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "structure_ids": [
+        "103__s3",
+        "11__s3",
+        "111__s3",
+        "112__s3"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1189260834056.5654,
+              "Qpad": 13937132965.084927,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                297342361028.5447,
+                297303956120.3963,
+                297283874104.0512,
+                297330642803.57263,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "O": {
+              "Qreal": 224527015850.01074,
+              "Qpad": 0.0,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                56115224917.81228,
+                56131941378.92469,
+                56147904827.836754,
+                56131944725.43682,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 80867026.86223099,
+              "Qpad": 10007056.32267877,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                20213911.99082466,
+                20216755.691713296,
+                20210985.743469838,
+                20225373.4362233,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "O": {
+              "Qreal": 460170383.2337935,
+              "Qpad": 0.0,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                114930318.79474723,
+                115113590.67243402,
+                115027350.25230946,
+                115099123.51430301,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 17146316.578819834,
+              "Qpad": 765477.0684459344,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                4286934.040568137,
+                4286280.418621885,
+                4286068.363628824,
+                4287033.75600098,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "O": {
+              "Qreal": 4387716.994319728,
+              "Qpad": 0.0,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                1096487.8742633578,
+                1096853.228755027,
+                1096646.886440754,
+                1097729.0048605865,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "indices": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "structure_ids": [
+        "99__s3",
+        "92__s3",
+        "95__s3",
+        "89__s3"
+      ],
+      "layers": [
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/0/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 1189318671195.8467,
+              "Qpad": 13937132965.084927,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                297294638572.5664,
+                297336823409.07825,
+                297355002660.56036,
+                297332206553.6418
+              ]
+            },
+            "O": {
+              "Qreal": 224476515874.48715,
+              "Qpad": 0.0,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                56132470847.17461,
+                56119510995.732635,
+                56109034919.9909,
+                56115499111.58919
+              ]
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/1/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 80866328.62070474,
+              "Qpad": 10007042.05330793,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                20203938.345205,
+                20220295.80195771,
+                20232513.69046876,
+                20209580.78307322
+              ]
+            },
+            "O": {
+              "Qreal": 460302351.4661272,
+              "Qpad": 0.0,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                115042213.19951591,
+                115242784.86608662,
+                115091225.45199484,
+                114926127.9485295
+              ]
+            }
+          }
+        },
+        {
+          "path": "nn_main_net/nn_mag_tail/nn_joint_blocks/2/nn_edge_update/norm",
+          "sectors": {
+            "E": {
+              "Qreal": 17148040.082030676,
+              "Qpad": 765468.6754969736,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                4285452.790710881,
+                4287213.126000127,
+                4287924.649049768,
+                4287449.51626987
+              ]
+            },
+            "O": {
+              "Qreal": 4386983.698231071,
+              "Qpad": 0.0,
+              "real_rows": 12312,
+              "padding_rows": 324,
+              "c_real": 12.0,
+              "per_structure_Qreal": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1096373.7595512804,
+                1097261.7464226405,
+                1097239.0941218568,
+                1096109.0981352904
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "raw": [
+    {
+      "path": "/tmp/generality-27692-tec7wucx/010-008-a-k4/outputs/2026-10-17_21-22-18/dft/103__s3/hamiltonian_pred.h5",
+      "bytes": 63316296,
+      "sha256": "ebe7d8812c879f6a819eb197cd4bcb4e9acffe24089f1ad56fa56c314752ac4f",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/repaired-full/NiBr2-G96-long/008-a-k4-receipt.json",
+      "retained": {
+        "path": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/audit/NiBr2-G96-long/repaired-full/008-a-k4-103__s3.h5.xz",
+        "raw_sha256": "ebe7d8812c879f6a819eb197cd4bcb4e9acffe24089f1ad56fa56c314752ac4f",
+        "compressed_sha256": "eb5885bf16d3ff322f1f19d2285a9380e30126c966ff0cf1dfabc5653e85cb1a",
+        "raw_bytes": 63316296,
+        "compressed_bytes": 22619508,
+        "compression": "xz LZMA2 preset1 dictionary64MiB",
+        "roundtrip_verified": true
+      }
+    },
+    {
+      "path": "/tmp/generality-27692-tec7wucx/010-008-a-k4/outputs/2026-10-17_21-22-18/dft/11__s3/hamiltonian_pred.h5",
+      "bytes": 63316296,
+      "sha256": "637f23f2e901547f9244f2074a9ce1c0abbab362fae2c3b34e03e79fb2829396",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/repaired-full/NiBr2-G96-long/008-a-k4-receipt.json"
+    },
+    {
+      "path": "/tmp/generality-27692-tec7wucx/010-008-a-k4/outputs/2026-10-17_21-22-18/dft/111__s3/hamiltonian_pred.h5",
+      "bytes": 63316296,
+      "sha256": "cb428fa2d05ae6dc24899520cc752fc0d71566542101c34c1086cea45ea369bd",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/repaired-full/NiBr2-G96-long/008-a-k4-receipt.json"
+    },
+    {
+      "path": "/tmp/generality-27692-tec7wucx/010-008-a-k4/outputs/2026-10-17_21-22-18/dft/112__s3/hamiltonian_pred.h5",
+      "bytes": 63316296,
+      "sha256": "e13aeea54ba17582f8aa3c49fcd1785242e96163b84f607fb4ae8316a50b997c",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/repaired-full/NiBr2-G96-long/008-a-k4-receipt.json"
+    },
+    {
+      "path": "/tmp/generality-27692-tec7wucx/010-008-a-k4/outputs/2026-10-17_21-22-18/dft/99__s3/hamiltonian_pred.h5",
+      "bytes": 63316296,
+      "sha256": "9a8560a1e361014c76599dcd463d395f3ecbfea7ca760bd03049a0c4d42d806e",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/repaired-full/NiBr2-G96-long/008-a-k4-receipt.json"
+    },
+    {
+      "path": "/tmp/generality-27692-tec7wucx/010-008-a-k4/outputs/2026-10-17_21-22-18/dft/92__s3/hamiltonian_pred.h5",
+      "bytes": 63316296,
+      "sha256": "9f2442a894eb3ec05ae11471a4d74a572b4d752a5bfbccc24d999487c9c8786f",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/repaired-full/NiBr2-G96-long/008-a-k4-receipt.json"
+    },
+    {
+      "path": "/tmp/generality-27692-tec7wucx/010-008-a-k4/outputs/2026-10-17_21-22-18/dft/95__s3/hamiltonian_pred.h5",
+      "bytes": 63316296,
+      "sha256": "31bfa36960a197e58bb54b8b256d9e29d0d71f36c522adbac764b787f0a4895d",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/repaired-full/NiBr2-G96-long/008-a-k4-receipt.json"
+    },
+    {
+      "path": "/tmp/generality-27692-tec7wucx/010-008-a-k4/outputs/2026-10-17_21-22-18/dft/89__s3/hamiltonian_pred.h5",
+      "bytes": 63316296,
+      "sha256": "a1e0d651ea8e70cc1bff5abf58e03a4c90bc7911ade97dc5b473ba0c2aa0dcb1",
+      "experiment": "supercell-correction-generality-20261017-v1",
+      "statistics_file": "/share/lws/projects/xdeeph/experiments/supercell-correction-generality-20261017-v1/repaired-full/NiBr2-G96-long/008-a-k4-receipt.json"
+    }
+  ]
+}
