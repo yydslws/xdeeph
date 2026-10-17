@@ -38,6 +38,10 @@ def finish():
  text+='\nCrI3原0.15 Å分箱曾在拓扑检查失败；在任何CrI3响应结果产生前改用旧实验预设距离区间(3,5.5)/(5.5,7.55)/(7.55,9) Å，四结构均24/48/24条有向键。失败收据保留，并复用原已生成H继续，未重复推理；见control/predeclared-shell-clarification.md及Cr pilot的receipt-shell-failure.json。\n'
  unstable=[r for r in result['ratios'] if r['DFT_bootstrap_crosses_zero']]
  if unstable:text+='\n新比值bootstrap中DFT分母跨零的项目：'+', '.join(sorted(set(r['model']+'/'+r['coefficient'] for r in unstable)))+'。这些项目的倍率区间不稳定，应优先看绝对J和配对误差。\n'
+ text+='\n交换场提取诊断：'
+ for mat in ['NiBr2','CrI3']:
+  field=[d['field_transverse_mean'] for d in result['diagnostics'] if d['material']==mat and d['variant']=='DFT'];text+=mat+f' DFT onsite时间反演奇自旋场的横向残留均值为{min(field):.2%}–{max(field):.2%}；'
+ text+='该残留保持在参考H中，未随冻结纵向场旋转。完整逐原子量在各result.json的field_audit。\n'
  report.write_text(text)
  # Replace the original blocked placeholder with actual per-model summaries.
  save(E/'model-summary.json',dict(status='complete',definition='noncollinear transverse response isotropic projection',ratios=result['ratios'],oracle=result['oracles']))
