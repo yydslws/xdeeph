@@ -2,6 +2,8 @@
 
 ## 2026-10-17 当前状态
 
+J 三定义结论汇总（含95%区间、四参考结构离散度及总能量缺失局限）：[exchange-j-conclusion-20261017/conclusion.md](results/summaries/exchange-j-conclusion-20261017/conclusion.md)。
+
 当前主线：外部 onsite 标量平移残差校正，见 `experiments/onsite-shift-correction-20261017-v1/`。已有 `report.md` 记录 full 校正仅 1/10 模型通过预设标准；NiBr2 G96-long 的 validation J/DFT 从 0.734818 改善至 0.928205，尚不能宣称全模型有效。后续判断继续按结构隔离及 held-out J / oracle 口径。
 
 本次核对（2026-10-17T17:23:03+08:00）无RUNNING/PENDING作业；最新作业快照及核对时间见 `control/status-20261017/report.md` 和 `control/jobs/current.md`；`sacct` 数据库不可连接，历史作业未据队列消失推定完成。
