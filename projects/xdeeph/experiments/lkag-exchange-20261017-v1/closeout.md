@@ -4,4 +4,4 @@
 
 Ni d 的full方案嵌套CV R²最高0.244843，约0.245（若包括消融，without_chirality为0.248145）；CrI3 I p/s约0.0065–0.0192，接近0。CrI3几何均值oracle几乎不改善J，而几何内oracle解释几乎全部完整oracle改善；3/4模型通过v2预设的联合判据，B16-short因Cr d R²=0.145未通过该联合判据，不能写成4/4一致成立。
 
-这些结果支持旧能带和定义下的误差定位及当前特征不足，不能证明该平移主导物理交换。新LKAG材料pilot因validation没有FM/近FM DFT参考而阻塞，尚未重算oracle，故本次不延伸“onsite主导”到LKAG J。
+这些结果支持旧能带和定义下的误差定位及当前特征不足，不能证明该平移主导物理交换。用户授权后已完成非共线冻结交换场响应及oracle；新定义下的结论见本实验report.md和lkag-oracle.csv，不由上述旧能带和结论外推。
