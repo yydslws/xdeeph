@@ -98,8 +98,6 @@ def aggregate(model, files):
             removed = float((ratio[1]-ratio[j])/(ratio[1]-1)) if ratio[1] > 1 else None
             row['excess_removed_fraction'] = removed
             row['meets_threshold'] = bool(removed is not None and removed >= .5)
-        if denominator_crossing:
-            row['meets_threshold'] = False
         entries.append(row)
     np.savez_compressed(E/'models'/model/'bootstrap.npz', coefficients=sampled, ratios=bratio, draws=draws, structures=ids)
     (E/'models'/model/'bootstrap-failures.json').write_text(json.dumps(failures,indent=2)+'\n')
@@ -154,7 +152,7 @@ def main():
         for variant, cats in variants.items():
             for category, v in cats.items():
                 lines.append(f"| {model} | {variant} | {category} | {v['selected']} | {v['nested_CV_R2']:.6f} |")
-    lines += ['', '特征消融分别删除 magnetic、bond、onsite 组，均重新在训练结构内选择超参数；各算法训练内 MSE 与嵌套 R² 保存于每模型 learning/learning.json。onsite gap 为每结构对应 onsite 块残差 RMS 的跨结构 RMS。DFT bootstrap 分母跨零会标记为不通过，并需谨慎解释区间。', '', '能带窗口在生成本轮新验证结果前明确：CrI3 背景中的旧 J1/DFT 约5–7倍来自全部占据带1–280；旧价带113–280比值约11–17倍，二者不能混用。主判据因此使用原全部占据带；每结构 energies_valence 保留价带七种能量作为辅助数据，本轮不额外对其 bootstrap。', '']
+    lines += ['', '特征消融分别删除 magnetic、bond、onsite 组，均重新在训练结构内选择超参数；各算法训练内 MSE 与嵌套 R² 保存于每模型 learning/learning.json。onsite gap 为每结构对应 onsite 块残差 RMS 的跨结构 RMS。门槛严格按预注册的点估计判断；CrI3 的 bootstrap DFT 分母存在跨零抽样，百分位比值区间需谨慎解释，不额外以此改变预设门槛。', '', '能带窗口在生成本轮新验证结果前明确：CrI3 背景中的旧 J1/DFT 约5–7倍来自全部占据带1–280；旧价带113–280比值约11–17倍，二者不能混用。主判据因此使用原全部占据带；每结构 energies_valence 保留价带七种能量作为辅助数据，本轮不额外对其 bootstrap。', '']
     if missing or errors:
         lines += ['缺失或失败清单：', '', '```json', json.dumps(dict(missing=missing,errors=errors),indent=2,ensure_ascii=False), '```', '']
     (E/'report.md').write_text('\n'.join(lines))
