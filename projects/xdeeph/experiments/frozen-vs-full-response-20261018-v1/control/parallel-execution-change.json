@@ -1,0 +1,58 @@
+{
+  "changed_at": "2026-10-18T17:31:09.125286+08:00",
+  "user_authorization": "太久了，可以并行吗",
+  "scientific_settings_changed": false,
+  "pilot_gate_preserved": true,
+  "stages": "remaining 36 local tasks and ten complete endpoint arrays launch concurrently after pilot gate",
+  "pair_cpu_selection": "minimize measured seconds_per_energy * threads, bounded by Slurm 15500MiB/core and 1.5x measured material pilot RSS",
+  "array_caps_per_model": {
+    "NiBr2": 48,
+    "CrI3": 32
+  },
+  "pair_scratch_reserve_bytes": 1610612736,
+  "scratch_evidence": ">=3x largest measured ten-state global-pilot scratch (503608522 bytes); pair tasks infer one state; retained node-local reservation lock and no /share fallback",
+  "benchmark_job": "27739",
+  "old_jobs_modified": false,
+  "source_hash_manifest": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/implementation-ready-sha256.json",
+  "benchmark": {
+    "passed": true,
+    "rows": [
+      {
+        "model": "NiBr2-G96-long",
+        "threads": 1,
+        "seconds_per_energy": 17.234056713059545,
+        "max_energy_difference_eV": 0.0
+      },
+      {
+        "model": "NiBr2-G96-long",
+        "threads": 2,
+        "seconds_per_energy": 11.095346735790372,
+        "max_energy_difference_eV": 0.0
+      },
+      {
+        "model": "NiBr2-G96-long",
+        "threads": 8,
+        "seconds_per_energy": 8.588116902858019,
+        "max_energy_difference_eV": 0.0
+      },
+      {
+        "model": "CrI3-G160-long-seed42",
+        "threads": 1,
+        "seconds_per_energy": 29.01623043976724,
+        "max_energy_difference_eV": 0.0
+      },
+      {
+        "model": "CrI3-G160-long-seed42",
+        "threads": 2,
+        "seconds_per_energy": 18.387780437245965,
+        "max_energy_difference_eV": 0.0
+      },
+      {
+        "model": "CrI3-G160-long-seed42",
+        "threads": 8,
+        "seconds_per_energy": 12.957359217107296,
+        "max_energy_difference_eV": 1.8189894035458565e-12
+      }
+    ]
+  }
+}

@@ -34,20 +34,29 @@ def launch():
   for si in range(4):
    if mi in [0,8] and si<2:continue
    jid=submit(['--cpus-per-task=8','--mem='+str(memory)+'M','--time='+str(minutes)],f'fvf-full-{mi}-{si}','task.sbatch',[mi,si,'full']);local.append(jid);plan['local'].append(dict(job_id=jid,modelindex=mi,structureindex=si));plan['all_jobs'].append(jid);save(path,plan)
- plan.update(submitted=True,memory_MiB=memory,local_minutes=minutes,pair_minutes=720,local_cpus=8,pair_cpus=8,max_array_concurrency_per_model={'NiBr2':20,'CrI3':12});save(path,plan);return plan['all_jobs']
+ plan.update(submitted=True,memory_MiB=memory,local_minutes=minutes,pair_minutes=720,local_cpus=8,max_array_concurrency_per_model={'NiBr2':48,'CrI3':32});save(path,plan);return plan['all_jobs']
 
 def launch_pairs():
  path=C/'production-submission.json';plan=json.loads(path.read_text())
  if plan['pairs']:return [r['array_job_id'] for r in plan['pairs']]
- for mi,m in enumerate(MS):
-  for si,s in enumerate(SEL[m['material']]['selected']):
-   phase='pilot' if mi in [0,8] and si<2 else 'full';root=root_for(phase,m['id'],s['id']);assert json.loads((root/'completion.json').read_text())['done'];assert json.loads((root/'run/receipt.json').read_text())['scratch_deleted']
+ # Pair responses depend on the pilot gate, not the other local reference tasks.
+ assert json.loads((C/'pilot-gate.json').read_text())['passed']
  endpoint_jobs=sum(500 if m['material']=='NiBr2' else 980 for m in MS);current=sum(q.stat().st_size for q in E.rglob('*') if q.is_file());bound=current+endpoint_jobs*2**20
  assert bound<10*2**30,('Conservative persistent statistics budget exceeds 10GiB',bound)
  save(C/'storage-plan.json',dict(current_bytes=current,endpoint_jobs=endpoint_jobs,conservative_metadata_bytes_per_endpoint=2**20,projected_upper_bytes=bound,limit_bytes=10*2**30,raw_H_and_graphs='node local only, no persistent raw fallback'))
+ benchmark=json.loads((C/'parallel-benchmark.json').read_text());assert benchmark['passed']
+ resources={}
+ for mat,pilotindex in [('NiBr2',0),('CrI3',8)]:
+  samples=[json.loads((root_for('pilot',MS[pilotindex]['id'],s['id'])/'resources.json').read_text()) for s in SEL[mat]['selected'][:2]]
+  mem=max(12000,math.ceil(max(r['peak_RSS_bytes'] for r in samples)*1.5/2**20))
+  timings=[r for r in benchmark['rows'] if r['model']==MS[pilotindex]['id']]
+  best=min(timings,key=lambda r:r['threads']*r['seconds_per_energy'])['threads']
+  resources[mat]=dict(cpus=max(best,math.ceil(mem/15500)),memory_MiB=mem)
+ plan['pair_resources']=resources;plan['pair_scratch_reserve_bytes']=1536*2**20;save(path,plan)
  for mi,m in enumerate(MS):
   n=500 if m['material']=='NiBr2' else 980
-  jid=submit(['--cpus-per-task=8','--mem='+str(plan['memory_MiB'])+'M','--time=720','--array=0-'+str(n-1)+'%'+str(20 if m['material']=='NiBr2' else 12)],f'fvf-pairs-{mi}','pairs.sbatch',[mi]);plan['pairs'].append(dict(array_job_id=jid,modelindex=mi,endpoints=n,all_unordered_pairs=True));plan['all_jobs'].append(jid);save(path,plan)
+  resource=resources[m['material']]
+  jid=submit(['--cpus-per-task='+str(resource['cpus']),'--mem='+str(resource['memory_MiB'])+'M','--time=720','--array=0-'+str(n-1)+'%'+str(plan['max_array_concurrency_per_model'][m['material']])],f'fvf-pairs-{mi}','pairs.sbatch',[mi]);plan['pairs'].append(dict(array_job_id=jid,modelindex=mi,endpoints=n,all_unordered_pairs=True,**resource));plan['all_jobs'].append(jid);save(path,plan)
  return [r['array_job_id'] for r in plan['pairs']]
 
 def active(jobs):
@@ -59,13 +68,10 @@ def main():
  correct_pilot_globals()
  jobs=launch()
  if not jobs:return
- finish('production_running')
+ pairjobs=launch_pairs();jobs=list(dict.fromkeys([*jobs,*pairjobs]))
+ finish('local_and_DFT_pairs_running')
  while active(jobs):
-  save(C/'execution-status.json',dict(state='production_running',checked_unix=time.time(),jobs=jobs));time.sleep(60)
- jobs=launch_pairs()
- finish('DFT_pairs_running')
- while active(jobs):
-  save(C/'execution-status.json',dict(state='DFT_pairs_running',checked_unix=time.time(),jobs=jobs));time.sleep(60)
+  save(C/'execution-status.json',dict(state='local_and_DFT_pairs_running',checked_unix=time.time(),jobs=jobs));time.sleep(60)
  finish('incomplete_production')
  if not json.loads((E/'completion.json').read_text())['scientific_complete']:raise RuntimeError('Jobs no longer active but required artifacts/checks incomplete; see report and task logs')
  impl=json.loads((C/'implementation-sha256-before.json').read_text());save(C/'implementation-sha256-after.json',dict(all_unchanged=all(sha(q)==h for q,h in impl.items()),files={q:sha(q) for q in impl}))
