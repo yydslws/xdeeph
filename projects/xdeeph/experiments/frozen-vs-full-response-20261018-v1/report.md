@@ -1,7 +1,7 @@
 模型完整磁构型响应与冻结场预测的差异及主导块尚不能给出全模型结论：正式计算尚未全部完成。
 与DFT同几何结构对相比，模型自洽响应是否正确尚未完成检验，不能据已有onsite误差斜率替代本次响应斜率。
 
-状态：**partial_results_500_running**。CPU / fp64 / bs=1；不训练、不运行DFT；全部结果为固定电子数占据能带能量，**没有DFT总能量，不等于真实磁能量差**。
+状态：**incomplete_execution_error**。CPU / fp64 / bs=1；不训练、不运行DFT；全部结果为固定电子数占据能带能量，**没有DFT总能量，不等于真实磁能量差**。
 
 第4步已按用户在配对结果产生前授权的amendment修订（control/predeclared.md末段）：每材料先500对，若任一指定模型斜率或R²的95%区间宽度>0.1则扩至预选2000对；仅每材料两个指定模型及共享DFT。完整构型能量按来源/构型缓存，第1–3步仍覆盖全部10模型。
 
@@ -116,7 +116,7 @@ Pilot：
 
 冻结场/能量/电子数方法复用来源与原保护文件见control/sha256-before.json、sha256-after.json；每任务也独立核验实际读取文件。小体系无SOC全局不变性、固定填充一阶密度导数及块闭合见method-checks.json。
 
-保护核验：旧输入与模型SHA256 一致；实验新增 0.0589 GiB（上限10 GiB）；本次核验快照/share可用 3477.91 GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生文件曾因导入冲突被误写；5份PDF及旧sha256-after.json已按历史SHA256精确恢复，5张PNG与3份CSV也与历史哈希一致。bands.csv无历史完整哈希，已核对旧行数/样本，未宣称其完整字节校验。详见control/import-side-effect-incident.json。
+保护核验：旧输入与模型SHA256 存在变化，见清单；实验新增 0.0767 GiB（上限10 GiB）；本次核验快照/share可用 3476.73 GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生文件曾因导入冲突被误写；5份PDF及旧sha256-after.json已按历史SHA256精确恢复，5张PNG与3份CSV也与历史哈希一致。bands.csv无历史完整哈希，已核对旧行数/样本，未宣称其完整字节校验。详见control/import-side-effect-incident.json。
 
 未完成项明确保留NA；completion.json的done=false，不把已提交或已完成pilot当作全实验完成。
 
