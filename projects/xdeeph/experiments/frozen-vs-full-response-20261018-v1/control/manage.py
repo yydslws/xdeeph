@@ -11,7 +11,7 @@ def submit(args,name,script,extra=(),dependency=None):
 
 def gate():
  resources=[];records=[]
- assert json.loads((E/'method-checks.json').read_text())['passed']
+ assert json.loads((E/'method-checks.json').read_text())['passed'];assert json.loads((E/'fit-method-checks.json').read_text())['passed']
  for mi in [0,8]:
   for si in [0,1]:
    m=MS[mi];sid=SEL[m['material']]['selected'][si]['id'];root=root_for('pilot',m['id'],sid)

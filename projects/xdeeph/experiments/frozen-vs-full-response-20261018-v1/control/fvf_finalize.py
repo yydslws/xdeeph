@@ -23,14 +23,17 @@ def finish(status='complete'):
    pilot.append(entry)
  save(E/'pilot-summary.json',pilot);gate=all(r['zero-check'] and r['zero-check']['passed'] and r['k-check'] and r['k-check']['passed'] and r['completion'] and r['completion']['done'] and r['global_input_verified'] for r in pilot);usage=sum(q.stat().st_size for q in E.rglob('*') if q.is_file());free=__import__('shutil').disk_usage('/share');scientific_complete=localok and dftok and gate and not changes and usage<10*2**30;done=scientific_complete and not (C/'import-side-effect-incident.json').exists()
  header=[]
+ from datetime import datetime,timezone,timedelta
+ checked_at=datetime.now(timezone(timedelta(hours=8))).isoformat()
  if localok and any(r.get('ratio') is not None for r in locals_):
   ratios=[r['ratio'] for r in locals_ if r.get('ratio') is not None];dominants=sorted(set(r['dominant_block'] for r in locals_));header.append(f'模型完整磁构型响应与冻结场的有效K比值为 {min(ratios):.4g}–{max(ratios):.4g}，各模型主导块见主表（{", ".join(dominants)}）。')
+ elif localok:header.append('冻结有效曲率分母不稳定，无法给出可靠的完整/冻结比值；绝对曲率与块贡献见下表。')
  else:header.append('模型完整磁构型响应与冻结场预测的差异及主导块尚不能给出全模型结论：'+('pilot完整数值门槛尚未确认（含仍在计算或已失败的项，详见pilot表）。' if not gate else '正式计算尚未全部完成。'))
  if dftok:
   header.append('与DFT同几何结构对的自洽响应检验结果为：'+'；'.join(m['model']+' '+m['judgement'] for m in dfts)+'。')
  else:header.append('与DFT同几何结构对相比，模型自洽响应是否正确尚未完成检验，不能据已有onsite误差斜率替代本次响应斜率。')
  text='\n'.join(header)+'\n\n'
- text+=f'状态：**{status if not done else "complete"}**。CPU / fp64 / bs=1；不训练、不运行DFT；全部结果为固定电子数占据能带能量，**没有DFT总能量，不等于真实磁能量差**。\n\n'
+ text+=f'状态：**{('scientific_complete_with_execution_deviation' if scientific_complete else status) if not done else "complete"}**。CPU / fp64 / bs=1；不训练、不运行DFT；全部结果为固定电子数占据能带能量，**没有DFT总能量，不等于真实磁能量差**。\n\n'
  text+='| 材料 | 模型 | K_full/K_frozen（95% CI） | 10–20°比值 | ΔK一阶闭合份额（95% CI） | 主导块 | DFT斜率（95% CI） | R²（95% CI） |\n|---|---|---|---|---|---|---|---|\n'
  for row,df in zip(locals_,dfts):
   r=df.get('regression') or {};ci95=df.get('CI95') or {};text+='| '+ ' | '.join([row['material'],row['model'],fmt(row.get('ratio'),row.get('ratio_CI')),fmt(row.get('ratio_10_20')),fmt(row.get('first_order_closure'),row.get('closure_CI')),row.get('dominant_block','NA'),fmt(r.get('slope'),ci95.get('slope')),fmt(r.get('R2'),ci95.get('R2'))])+' |\n'
@@ -43,6 +46,10 @@ def finish(status='complete'):
   text+='| '+' | '.join([row['material']+' '+row['model'],*vals])+' |\n'
  text+='\n| 模型 | 固定20°路径 ΔE_relax (meV,95% CI) | 能量一阶闭合份额 (95% CI) |\n|---|---|---|\n'
  for row in locals_:text+='| '+' | '.join([row['model'],fmt(row.get('delta_E_relax_20_meV'),row.get('delta_E_relax_20_CI')),fmt(row.get('energy_closure'),row.get('energy_closure_CI'))])+' |\n'
+ text+='\n| 模型 | J_frozen (meV,95% CI) | J_full (meV,95% CI) | J_full−J_frozen (meV,95% CI) |\n|---|---|---|---|\n'
+ for row in locals_:
+  def neg_half_interval(x):return [-x[1]/2,-x[0]/2] if x else None
+  text+='| '+' | '.join([row['model'],fmt(row.get('J_frozen_meV'),neg_half_interval(row.get('K_frozen_CI'))),fmt(row.get('J_full_meV'),neg_half_interval(row.get('K_full_CI'))),fmt(-row['delta_K_meV']/2 if 'delta_K_meV' in row else None,neg_half_interval(row.get('delta_K_CI')))])+' |\n'
  text+='\n局部计算沿用lkag v1的非共线冻结onsite奇交换场、完整SOC H、S及电子数。每结构固定一个磁性位点及其最近不同磁性位点，含两切向基/四混合分量。周期像随胞内位点一起转动，J=−Keff/2是该胞周期扰动的有限角有效系数，不能冒称周期键分辨LKAG J，亦不能与旧构型回归J直接相减。J_full−J_frozen=−ΔK/2的量化解释采用相同投影的一阶块贡献与结构bootstrap区间。\n\n'
  text+='5/10/15/20°主拟合与10/15/20°对照，保留单点一阶转矩。逐结构单点K、完整2×2 K、扭矩、混合及原能量拟合残差见各任务fit.json、local-by-structure.csv；块贡献和区间见block-contributions.csv。全局y轴共同转动原能量差见global-rotation.csv。两材料均有SOC。完整模型的全局输入同时转动Ni/Cr及非零Br/I配体磁矩；冻结H仍沿用lkag仅转Ni/Cr onsite交换场、固定其余onsite及hopping的定义，故冻结基线还含该近似的误差，不能将非零值仅归于SOC，也不把它冒称无SOC SU(2)精确检验。最初pilot的仅Ni/Cr全局路径不纳入最终全局表，补算及核验见control/global-input-clarification.md。\n\n'
  inv=json.loads((E/'geometry-inventory.json').read_text());text+='同几何容差1e-6 Å，匹配元素顺序、晶格及对应原子位置，不作置换/旋转；无序对按ID确定m1→m2，磁差按磁性原子角差RMS。\n\n| 材料 | 结构 | 几何组 | 同几何对 | [0,5)° | [5,20)° | [20,60)° | [60,120)° | [120,180]° |\n|---|---|---|---|---|---|---|---|---|\n'
@@ -52,10 +59,10 @@ def finish(status='complete'):
  for row in pilot:
   z=row['zero-check'] or {};k=row['k-check'];text+='| '+' | '.join([row['model'],row['structure'],fmt(z.get('max_H_difference_eV')),fmt(abs(z['energy_difference_eV']) if 'energy_difference_eV' in z else None),'PASS' if k and k['passed'] else 'FAIL/尚未完成'])+' |\n'
  text+='\n冻结场/能量/电子数方法复用来源与原保护文件见control/sha256-before.json、sha256-after.json；每任务也独立核验实际读取文件。小体系无SOC全局不变性、固定填充一阶密度导数及块闭合见method-checks.json。\n\n'
- text+=f'保护核验：旧输入与模型SHA256 {"一致" if not changes else "存在变化，见清单"}；实验新增 {usage/2**30:.4f} GiB（上限10 GiB）；结束时/share可用 {free.free/2**30:.2f} GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生图表曾因导入冲突被意外重写，详见control/import-side-effect-incident.json；无可用的原字节备份，不能宣称这些派生文件已逐字节恢复。\n'
+ text+=f'保护核验：旧输入与模型SHA256 {"一致" if not changes else "存在变化，见清单"}；实验新增 {usage/2**30:.4f} GiB（上限10 GiB）；本次核验快照/share可用 {free.free/2**30:.2f} GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生图表曾因导入冲突被意外重写，详见control/import-side-effect-incident.json；无可用的原字节备份，不能宣称这些派生文件已逐字节恢复。\n'
  if not done:text+='\n未完成项明确保留NA；completion.json的done=false，不把已提交或已完成pilot当作全实验完成。\n'
  text+='\n执行偏差：一次泛名aggregate导入误命中旧纳米管实验脚本，重写5组PNG/PDF和4个CSV及该实验sha256-after.json；旧report/completion、原始数据与checkpoint未被该调用改写。已改为本实验唯一模块名，事故路径与事后hash永久保留于control/import-side-effect-incident.json。\n'
  (E/'report.md').write_text(text)
- save(E/'completion.json',dict(done=done,scientific_complete=scientific_complete,execution_constraints_satisfied=not (C/'import-side-effect-incident.json').exists(),status='complete' if done else 'scientific_complete_with_execution_deviation' if scientific_complete else status,pilot_gate=gate,local_models_completed=sum(r['complete'] for r in locals_),DFT_models_completed=sum(r['complete'] for r in dfts),source_hashes_unchanged=not changes,share_added_bytes=usage,share_limit_bytes=10*2**30,share_free_bytes=free.free,training=False,new_DFT=False,device='cpu',float_type='fp64',batch_size=1,report=str(E/'report.md'),execution_deviations=['legacy_derived_figures_and_CSVs_rewritten_by_import_side_effect'],incident=str(C/'import-side-effect-incident.json')))
+ save(E/'completion.json',dict(checked_at=checked_at,done=done,scientific_complete=scientific_complete,execution_constraints_satisfied=not (C/'import-side-effect-incident.json').exists(),status='complete' if done else 'scientific_complete_with_execution_deviation' if scientific_complete else status,pilot_gate=gate,local_models_completed=sum(r['complete'] for r in locals_),DFT_models_completed=sum(r['complete'] for r in dfts),source_hashes_unchanged=not changes,share_added_bytes=usage,share_limit_bytes=10*2**30,share_free_bytes=free.free,training=False,new_DFT=False,device='cpu',float_type='fp64',batch_size=1,report=str(E/'report.md'),execution_deviations=['legacy_derived_figures_and_CSVs_rewritten_by_import_side_effect'],incident=str(C/'import-side-effect-incident.json')))
  return done
 if __name__=='__main__':finish(sys.argv[1] if len(sys.argv)>1 else 'incomplete')
