@@ -288,6 +288,13 @@ def main():
         subprocess.run([os.sys.executable,'-B',str(v3)],check=True)
         section+=(E/'supplementary/followup-v3/report-section.md').read_text()
         v3_status=json.loads((E/'supplementary/followup-v3/completion.json').read_text())
+    scan_status=None
+    scan=C/'magnitude264_report.py'
+    if scan.exists():
+        import subprocess
+        subprocess.run([os.sys.executable,'-B',str(scan)],check=True)
+        section+=(E/'supplementary/magnitude264-scan/report-section.md').read_text()
+        scan_status=json.loads((E/'supplementary/magnitude264-scan/completion.json').read_text())
     (O/'report-section.md').write_text(section)
     status=dict(checked_at=now(),done=all(r['complete'] for r in baselines) and any(r['name'].startswith('CrI3') for r in pairs),
         status='saved_result_diagnostics',pairs_completed=[r['name'] for r in pairs],
@@ -298,6 +305,8 @@ def main():
         report=str(O/'report-section.md'),results=str(O/'results.json'))
     if v3_status is not None:
         status['posthoc_v3']=v3_status
+    if scan_status is not None:
+        status['magnitude264_scan']=scan_status
     save(O/'completion.json',status)
     print(json.dumps(status,ensure_ascii=False))
 
