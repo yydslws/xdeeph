@@ -11,13 +11,13 @@ def submit(args,name,script,extra=(),dependency=None):
 
 def gate():
  resources=[];records=[]
- assert json.loads((E/'method-checks.json').read_text())['passed'];assert json.loads((E/'fit-method-checks.json').read_text())['passed']
+ assert json.loads((E/'method-checks.json').read_text())['passed'];assert json.loads((E/'fit-method-checks.json').read_text())['passed'];assert json.loads((E/'aggregation-method-checks.json').read_text())['passed']
  for mi in [0,8]:
   for si in [0,1]:
    m=MS[mi];sid=SEL[m['material']]['selected'][si]['id'];root=root_for('pilot',m['id'],sid)
    entry={name:json.loads((root/(name+'.json')).read_text()) for name in ['zero-check','k-check','completion','resources']};globalroot=E/'pilot-global'/m['id']/sid
    if globalroot.exists():
-    assert json.loads((globalroot/'completion.json').read_text())['done'];globalcheck=json.loads((globalroot/'k-check.json').read_text());entry['k-check']['passed']=entry['k-check']['passed'] and globalcheck['passed'];entry['corrected_global_check']=globalcheck
+    assert json.loads((globalroot/'completion.json').read_text())['done'];globalcheck=json.loads((globalroot/'k-check.json').read_text());entry['k-check']['passed']=all(r['passed'] for r in entry['k-check']['rows'] if r['kind']=='pair_K') and globalcheck['passed'];entry['corrected_global_check']=globalcheck
    records.append(dict(model=m['id'],structure=sid,**entry));resources.append(entry['resources'])
  passed=all(r['zero-check']['passed'] and r['k-check']['passed'] and r['completion']['done'] for r in records);save(C/'pilot-gate.json',dict(passed=passed,pilots=records));return passed,resources
 

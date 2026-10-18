@@ -33,6 +33,10 @@ def recover_if_needed():
 
 
 def correct_pilot_globals():
+ manifest=C/'global-correction-submission.json'
+ if manifest.exists():
+  existing=[r['job_id'] for r in json.loads(manifest.read_text())['jobs']]
+  while subprocess.run(['squeue','--noheader','--jobs='+','.join(existing),'--format=%i'],stdout=subprocess.PIPE,text=True).stdout.strip():time.sleep(60)
  jobs=[];records=[]
  for mi in [0,8]:
   for si in [0,1]:

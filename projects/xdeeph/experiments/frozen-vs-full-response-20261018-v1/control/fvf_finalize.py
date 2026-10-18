@@ -19,7 +19,7 @@ def finish(status='complete'):
     path=root/(name+'.json');entry[name]=json.loads(path.read_text()) if path.exists() else None
    globalroot=E/'pilot-global'/MS[mi]['id']/sid;has_corrected=(globalroot/'completion.json').exists() and json.loads((globalroot/'completion.json').read_text())['done'];originalstats=root/'statistics.json';has_native=originalstats.exists() and json.loads(originalstats.read_text())['meta'].get('global_full_rotates_ligand_moments',False);entry['global_input_verified']=has_corrected or has_native
    if has_corrected:
-    entry['corrected_global_k_check']=json.loads((globalroot/'k-check.json').read_text());entry['k-check']['passed']=entry['k-check']['passed'] and entry['corrected_global_k_check']['passed']
+    entry['corrected_global_k_check']=json.loads((globalroot/'k-check.json').read_text());entry['k-check']['passed']=all(r['passed'] for r in entry['k-check']['rows'] if r['kind']=='pair_K') and entry['corrected_global_k_check']['passed']
    pilot.append(entry)
  save(E/'pilot-summary.json',pilot);gate=all(r['zero-check'] and r['zero-check']['passed'] and r['k-check'] and r['k-check']['passed'] and r['completion'] and r['completion']['done'] and r['global_input_verified'] for r in pilot);usage=sum(q.stat().st_size for q in E.rglob('*') if q.is_file());free=__import__('shutil').disk_usage('/share');scientific_complete=localok and dftok and gate and not changes and usage<10*2**30;done=scientific_complete and not (C/'import-side-effect-incident.json').exists()
  header=[]
@@ -44,15 +44,23 @@ def finish(status='complete'):
   for name in ['onsite_scalar/spin0','onsite_scalar/spin1','onsite_nonscalar/spin0','onsite_nonscalar/spin1','hopping/spin0','hopping/spin1']:
    block=row.get('energy_blocks',{}).get(name,{});vals.append(fmt(block.get('share'),block.get('share_CI')))
   text+='| '+' | '.join([row['material']+' '+row['model'],*vals])+' |\n'
- text+='\n| 模型 | 固定20°路径 ΔE_relax (meV,95% CI) | 能量一阶闭合份额 (95% CI) |\n|---|---|---|\n'
- for row in locals_:text+='| '+' | '.join([row['model'],fmt(row.get('delta_E_relax_20_meV'),row.get('delta_E_relax_20_CI')),fmt(row.get('energy_closure'),row.get('energy_closure_CI'))])+' |\n'
+ text+='\n| 模型 | 固定20°路径 ΔE_relax (meV,95% CI) | 能量一阶闭合份额 (95% CI) | ΔE主导块 |\n|---|---|---|---|\n'
+ for row in locals_:text+='| '+' | '.join([row['model'],fmt(row.get('delta_E_relax_20_meV'),row.get('delta_E_relax_20_CI')),fmt(row.get('energy_closure'),row.get('energy_closure_CI')),row.get('energy_dominant_block','NA')])+' |\n'
  text+='\n| 模型 | J_frozen (meV,95% CI) | J_full (meV,95% CI) | J_full−J_frozen (meV,95% CI) |\n|---|---|---|---|\n'
  for row in locals_:
   def neg_half_interval(x):return [-x[1]/2,-x[0]/2] if x else None
   text+='| '+' | '.join([row['model'],fmt(row.get('J_frozen_meV'),neg_half_interval(row.get('K_frozen_CI'))),fmt(row.get('J_full_meV'),neg_half_interval(row.get('K_full_CI'))),fmt(-row['delta_K_meV']/2 if 'delta_K_meV' in row else None,neg_half_interval(row.get('delta_K_CI')))])+' |\n'
+ text+='\n| 模型 | 冻结场原始能量拟合RMSE (meV) | 完整响应原始能量拟合RMSE (meV) |\n|---|---|---|\n'
+ for row in locals_:text+='| '+' | '.join([row['model'],fmt(row.get('raw_frozen_RMSE_mean_meV')),fmt(row.get('raw_full_RMSE_mean_meV'))])+' |\n'
+ text+='\n| 模型 | 全局+20° ΔE_full (meV,95% CI) | ΔE_frozen (meV,95% CI) | ΔE_relax (meV,95% CI) | 全局各角最大 abs ΔE_full (meV) |\n|---|---|---|---|---|\n'
+ for row in locals_:
+  vals=[]
+  for key in ['delta_full_meV','delta_frozen_meV','relax_meV']:
+   item=row.get('global_20',{}).get(key,{});vals.append(fmt(item.get('mean'),item.get('CI')))
+  text+='| '+' | '.join([row['model'],*vals,fmt(row.get('global_full_max_abs_meV'))])+' |\n'
  text+='\n局部计算沿用lkag v1的非共线冻结onsite奇交换场、完整SOC H、S及电子数。每结构固定一个磁性位点及其最近不同磁性位点，含两切向基/四混合分量。周期像随胞内位点一起转动，J=−Keff/2是该胞周期扰动的有限角有效系数，不能冒称周期键分辨LKAG J，亦不能与旧构型回归J直接相减。J_full−J_frozen=−ΔK/2的量化解释采用相同投影的一阶块贡献与结构bootstrap区间。\n\n'
- text+='5/10/15/20°主拟合与10/15/20°对照，保留单点一阶转矩。逐结构单点K、完整2×2 K、扭矩、混合及原能量拟合残差见各任务fit.json、local-by-structure.csv；块贡献和区间见block-contributions.csv。全局y轴共同转动原能量差见global-rotation.csv。两材料均有SOC。完整模型的全局输入同时转动Ni/Cr及非零Br/I配体磁矩；冻结H仍沿用lkag仅转Ni/Cr onsite交换场、固定其余onsite及hopping的定义，故冻结基线还含该近似的误差，不能将非零值仅归于SOC，也不把它冒称无SOC SU(2)精确检验。最初pilot的仅Ni/Cr全局路径不纳入最终全局表，补算及核验见control/global-input-clarification.md。\n\n'
- inv=json.loads((E/'geometry-inventory.json').read_text());text+='同几何容差1e-6 Å，匹配元素顺序、晶格及对应原子位置，不作置换/旋转；无序对按ID确定m1→m2，磁差按磁性原子角差RMS。\n\n| 材料 | 结构 | 几何组 | 同几何对 | [0,5)° | [5,20)° | [20,60)° | [60,120)° | [120,180]° |\n|---|---|---|---|---|---|---|---|---|\n'
+ text+='5/10/15/20°主拟合与10/15/20°对照，保留单点一阶转矩。逐结构单点K、完整2×2 K、扭矩、混合及原能量拟合残差见各任务fit.json、local-by-structure.csv；混合曲率块贡献和区间见block-contributions.csv，固定20°实际能量的元素/壳层块贡献、有符号份额及绝对L1份额见energy-block-contributions.csv。全局y轴共同转动原能量差见global-rotation.csv。两材料均有SOC。完整模型的全局输入同时转动Ni/Cr及非零Br/I配体磁矩；冻结H仍沿用lkag仅转Ni/Cr onsite交换场、固定其余onsite及hopping的定义，故冻结基线还含该近似的误差，不能将非零值仅归于SOC，也不把它冒称无SOC SU(2)精确检验。最初pilot的仅Ni/Cr全局路径不纳入最终全局表，补算及核验见control/global-input-clarification.md。\n\n'
+ inv=json.loads((E/'geometry-inventory.json').read_text());text+='同几何容差1e-6 Å，匹配元素顺序、晶格及对应原子位置，不作置换/旋转；无序对按ID确定m1→m2，磁差按Ni/Cr原子角差RMS，完整m2推理仍读取原始配体磁矩。\n\n| 材料 | 结构 | 几何组 | 同几何对 | [0,5)° | [5,20)° | [20,60)° | [60,120)° | [120,180]° |\n|---|---|---|---|---|---|---|---|---|\n'
  for row in inv['summary']:text+='| '+' | '.join(map(str,[row['material'],row['structures'],row['geometry_groups'],row['pairs'],*row['angle_bins']]))+' |\n'
  text+='\nDFT比较量为 E[H(m2)]−E[frozen H(m1)→m2]，完整原磁矩模输入，冻结保留m1交换场幅。OLS含截距，bootstrap按结构对2000次；NiBr2只有1个几何组，结构对共享端点，结构对区间不代表独立几何泛化，按预注册不作跨几何确认性结论。CrI3另有按几何组bootstrap敏感性区间。Ni旧0.63–0.74是能级随构型变化的斜率，本实验能带响应斜率是另一统计量，不能直接替代。\n\n'
  text+='Pilot：\n\n| 模型 | 结构 | 0° max ΔH (eV) | 0° abs ΔE (eV) | k门槛 |\n|---|---|---|---|---|\n'
