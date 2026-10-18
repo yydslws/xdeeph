@@ -97,6 +97,7 @@ def net_analysis(rows):
             reconstructed_slope=1+contribution_r+contribution_f,
             DFT_frozen_plus_model_relax=reg(x,fd+rm),model_frozen_plus_DFT_relax=reg(x,fm+rd),
             relax_OLS=relax_reg,relax_uniform_slope_predicted_net_slope=float(beta_simple),
+            relax_regression_residual_net_slope_contribution=float(contribution_r-(relax_reg['slope']-1)*amplification),
             covariance_amplification=amplification,
             DFT_frozen_plus_uniform_relax=reg(x,fd+relax_reg['intercept_meV']+relax_reg['slope']*rd)))
 
@@ -127,6 +128,8 @@ def pair_diagnostics():
 
 def endpoint_diagnostics(models):
     out=[]
+    inventory=read(E/'geometry-inventory.json')
+    assert next(r for r in inventory['summary'] if r['material']=='NiBr2')['geometry_groups']==1
     for m in models:
         if m['material']!='NiBr2' or m['id'] not in ['NiBr2-G96-long','NiBr2-B20-long']:
             continue
@@ -188,6 +191,7 @@ def magnetic_diagnostics(models):
         internal=np.concatenate([np.rad2deg(np.arccos(np.clip(u@u.T,-1,1)))[upper] for u in tu])
         global_ni=[r for sid in train for r in ni(sid)]
         result=dict(model=m['id'],training_structures=len(train),training_Ni_moments=len(global_ni),
+            training_LOO_nearest_configuration_RMS_range_deg=[float(rms.min(1).min()),float(rms.min(1).max())],
             training_pair_RMS_range_deg=[float(pairrms.min()),float(pairrms.max())],
             pair_107_264_RMS_deg=difference,training_pair_RMS_percentile=float(100*np.mean(pairrms<=difference)),
             training_internal_Ni_pair_angle_range_deg=[float(internal.min()),float(internal.max())],
@@ -233,7 +237,7 @@ def fmt(v):
 
 def render(pairs,endpoints,mag):
     t='\n\n### 追加补充三：净差回归、抵消放大及107/264端点诊断\n\n'
-    t+='事后amendment记录于control/predeclared.md，原预设判读、原全样本及扩样规则不变。N=E[H(m2)]−E[H(m1)]=R+F；含截距OLS，x为DFT、y为模型。按构型bootstrap2000次、seed20261018、两端重复次数乘积权重；以下区间均为95% percentile。\n\n'
+    t+='事后amendment记录于control/predeclared.md，原预设判读、原全样本及扩样规则不变。N=E[H(m2)]−E[H(m1)]=R+F；含截距OLS，x为DFT、y为模型。按构型bootstrap2000次、seed20261018、两端重复次数乘积权重；以下回归区间均为95% percentile。\n\n'
     t+='| 模型/阶段 | 样本 | 对数/构型数 | 净差斜率（按构型95% CI） | 净差R²（按构型95% CI） | 入样对保留一次：斜率/R² CI |\n|---|---|---|---|---|---|\n'
     for r in pairs:
         for label,k in [('含异常对','full'),('仅删107→264','without_107_264')]:
@@ -262,6 +266,14 @@ def render(pairs,endpoints,mag):
             t+='\n'+r['name']+'删异常对后：relax偏差 '+fmt(100*(d['relax_OLS']['slope']-1))+'%，实际净差斜率 '+fmt(a['regression']['slope'])+'；单一relax斜率偏差假设预测 '+fmt(d['relax_uniform_slope_predicted_net_slope'])+'，完整relax误差单独作用则为 '+fmt(d['DFT_frozen_plus_model_relax']['slope'])+'。'
             t+=('净差实际偏小，与旧J偏小同向；但其量级与旧J仍须按不同定义区分。' if a['regression']['slope']<1 else '净差实际未表现为斜率偏小，因此不能把relax的3–4%低估直接当作旧J偏小的充分解释。')
             t+='是否会被抵消放大取决于误差与净差信号的协方差；比值大小或relax一条回归斜率本身不足以判断。\n'
+    ni=[r for r in pairs if r['name'].startswith('NiBr2') and r['name'].endswith('-500') and r['without_107_264']]
+    if ni:
+        t+='\n直接回答：**将relax统一缩放3–4%这一假设本身不足以解释净差/J的约20–30%低估；实际保存的、随构型变化的relax误差则几乎解释了本批净差斜率低估的全部。** '
+        for r in ni:
+            a=r['without_107_264'];d=a['decomposition']
+            t+=r['name']+'的净差低估 '+fmt(100*(1-a['regression']['slope']))+'%，而单一relax斜率偏差预测仅 '+fmt(100*(1-d['relax_uniform_slope_predicted_net_slope']))+'%；frozen误差的净差斜率增量仅 '+fmt(100*d['frozen_slope_contribution'])+' 个百分点。'
+            t+='相对于relax自身OLS的非统一残差又贡献 '+fmt(100*d['relax_regression_residual_net_slope_contribution'])+' 个净差斜率百分点。'
+        t+='这支持“误差在大项抵消后留下偏小净差”的方向和量级，但旧J13与本样本净差OLS定义不同，不能宣称已精确解释旧J的全部数值或建立因果。\n'
     t+='\n**107还是264：原配对证据与独立端点检查。**\n\n'
     t+='| 模型/阶段 | 端点 | 原样本关联对 | 夹角差RMS(°) | DFT净差 / 模型净差 / 误差(meV) |\n|---|---|---|---|---|\n'
     for r in pairs:
@@ -276,7 +288,7 @@ def render(pairs,endpoints,mag):
     t+='\n定位结论：**异常主要在264的模型完整端点能量，不在107**。两个独立模型都将264列为绝对端点误差第1名，且与其它已缓存端点组合仍给出约数十eV净差误差；107的独立关联对及端点偏差没有该量级异常。这是能量层面的定位，不等于确定Hamiltonian块、推理实现或训练外推的唯一原因。\n\n'
     t+='**磁矩大小与角度是否外推。** 使用既有逐原子磁矩表，按两个模型实际split重建训练分布（不读图、不调用模型）。角度取单位方向；方位角为周期变量，不用跨±180°的数值边界判外推。\n'
     for r in mag:
-        t+='\n'+r['model']+f'：训练{r["training_structures"]}构型、{r["training_Ni_moments"]}个Ni磁矩，大小范围 '+fmt(r['training_Ni_magnitude_range_muB'])+' μB；Ni极角范围 '+fmt(r['training_Ni_theta_range_deg'])+'°，训练构型对方向差RMS范围 '+fmt(r['training_pair_RMS_range_deg'])+'°。107→264的RMS='+fmt(r['pair_107_264_RMS_deg'])+'°，在训练构型对分布约第'+fmt(r['training_pair_RMS_percentile'])+'百分位。训练Ni–Ni内部夹角范围 '+fmt(r['training_internal_Ni_pair_angle_range_deg'])+'°。\n'
+        t+='\n'+r['model']+f'：训练{r["training_structures"]}构型、{r["training_Ni_moments"]}个Ni磁矩，大小范围 '+fmt(r['training_Ni_magnitude_range_muB'])+' μB；Ni极角范围 '+fmt(r['training_Ni_theta_range_deg'])+'°，训练构型对方向差RMS范围 '+fmt(r['training_pair_RMS_range_deg'])+'°。107→264的RMS='+fmt(r['pair_107_264_RMS_deg'])+'°，在训练构型对分布约第'+fmt(r['training_pair_RMS_percentile'])+'百分位。训练Ni–Ni内部夹角范围 '+fmt(r['training_internal_Ni_pair_angle_range_deg'])+'°；训练构型留一最近邻RMS范围 '+fmt(r['training_LOO_nearest_configuration_RMS_range_deg'])+'°。\n'
         t+='\n| 构型 | split | Ni大小范围(μB) | Ni–Ni内部夹角范围(°) | 最近训练构型 / RMS(°) | Ni大小越界原子（0起始） |\n|---|---|---|---|---|---|\n'
         for sid,v in r['configurations'].items():
             outside=[a for a in v['atoms'] if a['element']=='Ni' and a['magnitude_outside_training']]
@@ -290,6 +302,7 @@ def render(pairs,endpoints,mag):
                     t+='| '+' | '.join([sid,str(a['atom_index']),fmt(a['magnitude_muB']),fmt(a['theta_deg']),fmt(a['phi_deg']),'是' if a['magnitude_outside_training'] else '否',fmt(a['standardized_magnitude']),fmt(a['published_Gaussian_max'])])+' |\n'
     t+='\n264的第5号Ni（0起始）大小1.378239989 μB，比训练下界1.378810048低约0.000570059 μB（约0.0413%），按旧公布σ约低0.386σ；相对旧均值z≈−3.421，仍在16个大小Gaussian中心−3.5至3.5的覆盖内，最大基函数响应接近1，并非远外推时“所有大小基函数接近零”的情形。107为训练构型，Ni大小均在范围内；264为test构型，方向夹角统计落在训练覆盖范围，但单变量范围/最近邻距离不能证明整个构型联合分布完全内插。Br的所有大小、角度及越界标记也单列于机器可读结果，不能只看Ni就宣称全部输入无外推。\n\n'
     t+='与旧“磁矩大小外推差/跳崖”发现的关系：旧magnitude-cliff-check-v3.md确有保存的单原子大小扫描、范围外数十eV能级变化及复推核验；该证据说明此类模型可能对大小外推敏感。当前264只是轻微越过经验训练下界，方向无明显角度范围外推，大小基函数没有全部衰减；因此它与大小敏感性在现象上相容，但**不能据此认定264异常由远外推平台机制造成**。本轮没有固定大小反事实推理或矩阵分解，因果来源仍未确定。\n\n'
+    t+='表内z与Gaussian值只按旧检查公布的μ、σ及Gaussian参数做代数计算，未读取或调用当前两个模型的内部embedding，不能冒称其内部激活的直接测量。\n\n'
     t+='结果、逐端点误差表及开始/结束SHA256见supplementary/followup-v3/；已保存完整新配对阶段由原只读跟随进程刷新，旧结果与HANDOFF保持不变。\n'
     return t
 

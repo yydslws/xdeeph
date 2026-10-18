@@ -280,7 +280,15 @@ def main():
     if changes:
         raise RuntimeError('Inputs changed during analysis: '+str(changes))
     save(O/'results.json',dict(time=now(),pair_diagnostics=pairs,baseline_diagnostics=baselines,seed=SEED,bootstrap=NBOOT))
-    (O/'report-section.md').write_text(render(pairs,baselines))
+    section=render(pairs,baselines)
+    v3=C/'supplementary_followup_v3.py'
+    v3_status=None
+    if v3.exists():
+        import subprocess
+        subprocess.run([os.sys.executable,'-B',str(v3)],check=True)
+        section+=(E/'supplementary/followup-v3/report-section.md').read_text()
+        v3_status=json.loads((E/'supplementary/followup-v3/completion.json').read_text())
+    (O/'report-section.md').write_text(section)
     status=dict(checked_at=now(),done=all(r['complete'] for r in baselines) and any(r['name'].startswith('CrI3') for r in pairs),
         status='saved_result_diagnostics',pairs_completed=[r['name'] for r in pairs],
         baseline_complete_models=sum(r['complete'] for r in baselines),baseline_expected_models=len(baselines),
@@ -288,6 +296,8 @@ def main():
         physical_baseline_correction_identifiable=False,source_hashes_unchanged=True,
         inference=False,diagonalization=False,training=False,new_DFT=False,
         report=str(O/'report-section.md'),results=str(O/'results.json'))
+    if v3_status is not None:
+        status['posthoc_v3']=v3_status
     save(O/'completion.json',status)
     print(json.dumps(status,ensure_ascii=False))
 
