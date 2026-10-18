@@ -1,12 +1,12 @@
 {
-  "checked_at": "2026-10-19T02:18:02.624410+08:00",
+  "checked_at": "2026-10-19T03:19:56.088322+08:00",
   "done": false,
   "scientific_complete": false,
   "execution_constraints_satisfied": false,
-  "status": "incomplete_execution_error",
+  "status": "cri3_pairs_complete_other_execution_incomplete",
   "pilot_gate": true,
   "local_models_completed": 6,
-  "DFT_models_completed": 2,
+  "DFT_models_completed": 4,
   "source_hashes_unchanged": false,
   "share_added_bytes": 82350572,
   "share_limit_bytes": 10737418240,
@@ -83,7 +83,7 @@
       "additional_diagnostics": "signed ratios; pair-only 107->264 ablation; global-baseline sensitivity; refresh every 5 minutes from saved results only"
     },
     "posthoc_v2": {
-      "checked_at": "2026-10-19T03:16:09.686549+08:00",
+      "checked_at": "2026-10-19T03:27:04.496719+08:00",
       "done": false,
       "status": "saved_result_diagnostics",
       "pairs_completed": [
@@ -118,7 +118,7 @@
       "report": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/followup-v2/report-section.md",
       "results": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/followup-v2/results.json",
       "posthoc_v3": {
-        "checked_at": "2026-10-19T03:16:05.639673+08:00",
+        "checked_at": "2026-10-19T03:27:00.166059+08:00",
         "done": false,
         "status": "completed_for_available_saved_stages",
         "pair_stages": [
@@ -136,7 +136,7 @@
         "report": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/followup-v3/report-section.md"
       },
       "magnitude264_scan": {
-        "checked_at": "2026-10-19T03:16:09.399424+08:00",
+        "checked_at": "2026-10-19T03:27:04.183967+08:00",
         "done": true,
         "models_completed": [
           "NiBr2-G96-long",
@@ -150,10 +150,65 @@
         "float_type": "fp64",
         "batch_size": 1,
         "report": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/magnitude264-scan/report-section.md",
-        "share_added_upper_bound_bytes": 6358816,
+        "share_added_upper_bound_bytes": 6364242,
         "share_limit_bytes": 2147483648,
-        "share_free_bytes": 3733019332608
+        "share_free_bytes": 3732999774208
       }
     }
+  },
+  "cri3_structure_pairs": {
+    "done": true,
+    "status": "complete_500_no_expansion",
+    "models": {
+      "CrI3-G160-long-seed42": 500,
+      "CrI3-B16-long-seed42": 500
+    },
+    "checked_at": "2026-10-19T03:19:56.088347+08:00",
+    "source_hashes_unchanged": true,
+    "append_only_check": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/predeclared-append-only-check.json",
+    "baseline": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/cri3-pair-rebaseline.json",
+    "recovery": {
+      "checked_at": "2026-10-19T03:17:50.344155+08:00",
+      "models": {
+        "CrI3-G160-long-seed42": {
+          "saved_pairs": 500,
+          "previously_accepted_pairs": 401,
+          "recovered_pairs": 99,
+          "recovered_tasks": 122
+        },
+        "CrI3-B16-long-seed42": {
+          "saved_pairs": 500,
+          "previously_accepted_pairs": 423,
+          "recovered_pairs": 77,
+          "recovered_tasks": 91
+        }
+      },
+      "numerical_recomputation": false,
+      "original_receipts_preserved": true,
+      "scratch_cleanup": false
+    },
+    "bootstrap": "configuration multiplicity product; 2000; seed 20261018",
+    "expansion": false,
+    "decision": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/cri3-configuration-stage-decision.json",
+    "results": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/cri3-pair-finish/results-500.json",
+    "no_magnitude_exclusions": true,
+    "CPU": true,
+    "float_type": "fp64",
+    "batch_size": 1,
+    "training": false,
+    "new_DFT": false,
+    "numerical_recomputation": false,
+    "attempts": [
+      {
+        "job_id": "30043",
+        "status": "failed_verifier_transient_graph_path"
+      },
+      {
+        "job_id": "30044",
+        "status": "done"
+      }
+    ],
+    "old_failures_preserved": true,
+    "other_local_tasks_repaired": false
   }
 }

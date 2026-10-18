@@ -1,0 +1,159 @@
+{
+  "checked_at": "2026-10-19T02:18:02.624410+08:00",
+  "done": false,
+  "scientific_complete": false,
+  "execution_constraints_satisfied": false,
+  "status": "incomplete_execution_error",
+  "pilot_gate": true,
+  "local_models_completed": 6,
+  "DFT_models_completed": 2,
+  "source_hashes_unchanged": false,
+  "share_added_bytes": 82350572,
+  "share_limit_bytes": 10737418240,
+  "share_free_bytes": 3733115334656,
+  "training": false,
+  "new_DFT": false,
+  "device": "cpu",
+  "float_type": "fp64",
+  "batch_size": 1,
+  "report": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/report.md",
+  "coordinator_manifest": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/amended-coordinator-submission.json",
+  "predeclared_amendment": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/predeclared-amendment.json",
+  "pair_sampling": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/pair-sampling.json",
+  "DFT_models_planned": 4,
+  "pair_stage_decision": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/pair-stage-decision.json",
+  "pilot_manifest": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/pilot-submission.json",
+  "global_correction_manifest": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/global-correction-submission.json",
+  "execution_deviations": [
+    "legacy_derived_figures_and_CSVs_rewritten_by_import_side_effect"
+  ],
+  "incident": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/import-side-effect-incident.json",
+  "supplementary": {
+    "checked_at": "2026-10-19T01:28:04.055172+08:00",
+    "done": false,
+    "status": "partial_saved_energy_analysis",
+    "completed": [
+      {
+        "model": "NiBr2-G96-long",
+        "stage": 500,
+        "pairs": 500
+      },
+      {
+        "model": "NiBr2-B20-long",
+        "stage": 500,
+        "pairs": 500
+      }
+    ],
+    "pending": [
+      {
+        "material": "CrI3",
+        "stage": 500,
+        "expected": 500,
+        "missing": {
+          "CrI3-G160-long-seed42": 132,
+          "CrI3-B16-long-seed42": 132
+        }
+      }
+    ],
+    "DFT_block_attribution": "unavailable_without_new_diagonalization",
+    "source_hashes_unchanged": true,
+    "share_added_bytes": 3648405,
+    "share_limit_bytes": 2147483648,
+    "share_free_bytes": 3733217611776,
+    "training": false,
+    "new_DFT": false,
+    "inference": false,
+    "diagonalization": false,
+    "report": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/report-section.md",
+    "followup_script": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/supplementary_analysis.py",
+    "share_accounting": "conservative upper bound, including whole appended documents and first-run Matplotlib fallback cache",
+    "followup": {
+      "pid": 1409905,
+      "started_at": "2026-10-19T01:27:45.898937+08:00",
+      "command": [
+        "/share/lws/environments/deeph/bin/python",
+        "-u",
+        "-B",
+        "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/control/supplementary_analysis.py",
+        "--follow"
+      ],
+      "policy": "Only read completed saved energy results; no Slurm submission or job modification; check every 5 minutes, restore supplementary publication every minute; stop on main scientific completion or after 7 days",
+      "log": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/followup.log",
+      "previous_own_follower_pid": 794127,
+      "additional_diagnostics": "signed ratios; pair-only 107->264 ablation; global-baseline sensitivity; refresh every 5 minutes from saved results only"
+    },
+    "posthoc_v2": {
+      "checked_at": "2026-10-19T03:16:09.686549+08:00",
+      "done": false,
+      "status": "saved_result_diagnostics",
+      "pairs_completed": [
+        "NiBr2-B20-long-500",
+        "NiBr2-G96-long-500"
+      ],
+      "baseline_complete_models": 6,
+      "baseline_expected_models": 10,
+      "missing_local": {
+        "NiBr2-G96-long-seed43": [
+          "181"
+        ],
+        "NiBr2-G96-long-seed44": [
+          "129",
+          "470",
+          "243",
+          "181"
+        ],
+        "NiBr2-G160-long": [
+          "243"
+        ],
+        "NiBr2-B16-long": [
+          "129"
+        ]
+      },
+      "physical_baseline_correction_identifiable": false,
+      "source_hashes_unchanged": true,
+      "inference": false,
+      "diagonalization": false,
+      "training": false,
+      "new_DFT": false,
+      "report": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/followup-v2/report-section.md",
+      "results": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/followup-v2/results.json",
+      "posthoc_v3": {
+        "checked_at": "2026-10-19T03:16:05.639673+08:00",
+        "done": false,
+        "status": "completed_for_available_saved_stages",
+        "pair_stages": [
+          "NiBr2-B20-long-500",
+          "NiBr2-G96-long-500"
+        ],
+        "endpoint_energy_anomaly": "264",
+        "causal_magnitude_extrapolation_explanation": "not_established",
+        "source_hashes_unchanged": true,
+        "inference": false,
+        "diagonalization": false,
+        "training": false,
+        "new_DFT": false,
+        "results": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/followup-v3/results.json",
+        "report": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/followup-v3/report-section.md"
+      },
+      "magnitude264_scan": {
+        "checked_at": "2026-10-19T03:16:09.399424+08:00",
+        "done": true,
+        "models_completed": [
+          "NiBr2-G96-long",
+          "NiBr2-B20-long"
+        ],
+        "pending": [],
+        "inference_authorized": true,
+        "new_DFT": false,
+        "training": false,
+        "cpu": true,
+        "float_type": "fp64",
+        "batch_size": 1,
+        "report": "/share/lws/projects/xdeeph/experiments/frozen-vs-full-response-20261018-v1/supplementary/magnitude264-scan/report-section.md",
+        "share_added_upper_bound_bytes": 6358816,
+        "share_limit_bytes": 2147483648,
+        "share_free_bytes": 3733019332608
+      }
+    }
+  }
+}
