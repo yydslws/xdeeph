@@ -64,6 +64,7 @@ def active(jobs):
  cmd=['squeue','--noheader','--jobs='+','.join(jobs),'--format=%i %T'];r=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE);return bool(r.stdout.strip())
 
 def main():
+ while (C/'amendment-in-progress.json').exists() and not json.loads((C/'amendment-in-progress.json').read_text()).get('ready'):time.sleep(10)
  recover_if_needed()
  correct_pilot_globals()
  jobs=launch()
