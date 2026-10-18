@@ -36,13 +36,20 @@ try:
  wait(jobs)
  # Give the original controller time to finalize; otherwise do it here.
  complete=False
- for _ in range(18):
+ for _ in range(90):
   if load(E/'completion.json').get('done'):complete=True;break
+  if (C/'orchestration-error.json').exists():break
   time.sleep(10)
  if not complete:
   subprocess.run([sys.executable,'-B',str(C/'export_bonds.py')],check=True)
   subprocess.run([sys.executable,'-B',str(C/'aggregate.py')],check=True)
  assert load(E/'completion.json')['done']
+ import hashlib
+ for manifest in ['analysis-code-before.json','durable-code-before.json','predeclared-clarification-sha256.json']:
+  original=load(C/manifest)
+  actual={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in original}
+  assert original==actual,('implementation changed',manifest)
+  save(C/manifest.replace('before','after').replace('sha256.json','sha256-after.json'),dict(all_unchanged=True,files=actual))
  save(C/'durable-finish.json',dict(done=True,job_id=os.environ.get('SLURM_JOB_ID'),report=str(E/'report.md')))
 except BaseException as exc:
  update(done=False,status='incomplete',durable_supervisor_error=repr(exc),report_final=False)

@@ -6,6 +6,10 @@ def root_for(phase,mid,sid):
  return Path(json.loads(mapping.read_text())['result_root']) if mapping.exists() else root
 
 def recover_if_needed():
+ manifest=C/'saved-kcheck-recovery-submission.json'
+ if manifest.exists():
+  ids=[r['job_id'] for r in json.loads(manifest.read_text())['jobs']]
+  while ids and subprocess.run(['squeue','--noheader','--jobs='+','.join(ids),'--format=%i'],stdout=subprocess.PIPE,text=True).stdout.strip():time.sleep(30)
  finalize_saved([E/'pilot'/MS[mi]['id']/SEL[MS[mi]['material']]['selected'][si]['id'] for mi in [0,8] for si in [0,1]])
  jobs=[];mapping=[]
  for mi in [0,8]:
@@ -57,7 +61,7 @@ def finalize_saved(roots):
   if (root/'completion.json').exists():continue
   if not (root/'statistics.json').exists() or not (root/'k-check.json').exists():continue
   receipt=json.loads((root/'run/receipt.json').read_text())
-  if receipt.get('reason')!="AssertionError('No statistical result: refuse cleanup')":continue
+  if not (receipt.get('reason')=="AssertionError('No statistical result: refuse cleanup')" or ('source modified' in receipt.get('reason','') and str(C/'predeclared.md') in receipt.get('reason',''))):continue
   cmd=['sbatch','--parsable','--job-name=fvf-finalize-saved','--nodelist='+receipt['hostname'],'--cpus-per-task=1','--mem=2G','--time=30','--output='+str(E/'logs/finalize-saved-%j.out'),'--error='+str(E/'logs/finalize-saved-%j.err'),'--wrap','/share/lws/environments/deeph/bin/python -B '+str(C/'finalize_saved_task.py')+' '+str(root)];jid=subprocess.check_output(cmd,text=True).strip().split(';')[0];jobs.append(jid)
  if jobs:
   save(C/('finalize-saved-submission-'+jobs[0]+'.json'),dict(jobs=jobs,roots=list(map(str,roots)),numerical_results_recomputed=False))

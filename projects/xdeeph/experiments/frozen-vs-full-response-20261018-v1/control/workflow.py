@@ -50,12 +50,12 @@ def run(mi,si,phase):
       group=[r for r in checks if r['kind']=='pair' and r['a']==a and r['b']==b]
       if not group:continue
       for source in ['frozen','full']:
-       x=sum(r['si']*r['sj']*r[source+'_8_eV'] for r in group)/4*1000/np.deg2rad(20)**2;y=sum(r['si']*r['sj']*r[source+'_12_eV'] for r in group)/4*1000/np.deg2rad(20)**2;change=abs(x-y)/max(abs(y),.01);checkrows.append(dict(kind='pair_K',a=a,b=b,source=source,k8_meV=x,k12_meV=y,relative_change=change,passed=change<.01))
+       x=sum(r['si']*r['sj']*r[source+'_8_eV'] for r in group)/4*1000/np.deg2rad(20)**2;y=sum(r['si']*r['sj']*r[source+'_12_eV'] for r in group)/4*1000/np.deg2rad(20)**2;change=abs(x-y)/max(abs(y),.01);checkrows.append(dict(kind='pair_K',a=a,b=b,source=source,k8_meV=x,k12_meV=y,relative_change=change,passed=bool(change<.01)))
      f0,_,_=fine.evaluate(H0)
      for r in checks:
       if r['kind']!='global':continue
       for source in ['frozen','full']:
-       x=(r[source+'_8_eV']-e0)*1000;y=(r[source+'_12_eV']-f0)*1000;change=abs(x-y)/max(abs(y),.01);checkrows.append(dict(kind='global_delta',source=source,k8_meV=x,k12_meV=y,relative_change=change,passed=change<.01))
+       x=(r[source+'_8_eV']-e0)*1000;y=(r[source+'_12_eV']-f0)*1000;change=abs(x-y)/max(abs(y),.01);checkrows.append(dict(kind='global_delta',source=source,k8_meV=x,k12_meV=y,relative_change=change,passed=bool(change<.01)))
      save(root/'k-check.json',dict(passed=all(r['passed'] for r in checkrows),rows=checkrows))
    t.receipt['manifest']=dict(records=[dict(state_id=r[1],source_id=sid,kind=s['kind']) for r,s in zip(records,states)]);t.hashes.update(prot.hashes);p.shutil.copy2(root/'statistics.json',t.dest/'statistics.json');t.finish();prot.finish();passed=True
    save(root/'completion.json',dict(done=True,phase=phase,model=m['id'],structure=sid,zero_passed=True,raw_deleted=True))
