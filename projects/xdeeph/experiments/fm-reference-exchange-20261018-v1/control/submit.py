@@ -15,6 +15,7 @@ def main(phase):
   settings={};resources=[]
   for mi in [0,8]:
    m=MS[mi];sid=SEL[m['material']]['selected'][0]['id'];root=E/'tasks/pilot'/m['id']/sid;assert load(root/'completion.json')['done'];rr=[load(root/'A'/name/'result.json') for name in ['DFT','model']];assert all(r['converged'] for r in rr);settings[m['material']]=[max(r['k'] for r in rr),max(r['contour'] for r in rr)];resources.append(load(root/'resources.json'))
+  assert max(r['peak_RSS_bytes'] for r in resources)*1.5<8*2**30, 'pilot RSS requires increased production memory'
   save(E/'pilot-settings.json',dict(passed=True,settings=settings,resources=resources,production_cpus=8,production_mem_GiB=8,production_time_minutes=90,resource_margin=1.5));items=[(mi,si) for mi in range(10) for si in range(4)]
  else:raise ValueError(phase)
  jobs=[]
