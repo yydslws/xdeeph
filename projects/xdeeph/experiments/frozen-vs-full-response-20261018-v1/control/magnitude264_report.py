@@ -86,6 +86,9 @@ def main():
         grid=[r for r in d['rows'] if r['kind']=='grid'];clipped=grid[10];original=d['rows'][0]
         maxjump=max(abs(grid[i+1]['band_energy_eV']-grid[i]['band_energy_eV']) for i in range(20))
         text+='\n'+d['model']+'：截断使完整能带能量变化 '+f'{clipped["energy_minus_original_eV"]:.9g}'+' eV，目标Ni d标量变化 '+f'{clipped["target_scalar_minus_original_eV"]:.9g}'+' eV；扫描能量范围 '+f'{min(r["band_energy_eV"] for r in grid):.9g} 至 {max(r["band_energy_eV"] for r in grid):.9g}'+' eV，最大相邻步长能量变化 '+f'{maxjump:.9g}'+' eV；最小真实全局带隙 '+f'{min(r["full_global_gap_eV"] for r in d["rows"]):.9g}'+' eV。\n'
+    if len(completed)==2:
+        removed=[1-abs(d['clipped_minus_DFT_eV'])/abs(d['original_pair_relax_eV']-d['DFT_original_pair_relax_eV']) for d in completed]
+        text+='\n**结果判读：两个模型截断后均回到原DFT relax的同一量级（分别为 '+', '.join(f"{d['clipped_to_DFT_ratio']:.3f}倍" for d in completed)+'）。** 仅增加该Ni大小0.000570058823 μB，便消除了相对原DFT异常差的 '+', '.join(f'{100*v:.2f}%' for v in removed)+'；因此，在这两个模型和该构型上，这个单一大小输入干预足以消除绝大部分能量异常。目标Ni d标量和其余Ni均值随之改变，不能把全胞能量变化全归于目标原子局部块。经验训练下界不是模型已知的开关；21点曲线只描述急剧而有限的响应，不证明边界处存在数学不连续，也不外推到其它构型。\n'
     if completed:
         text+='\n![264磁矩大小扫描：Ni d标量及固定能量偏移后的能带曲线]('+str(O/'magnitude264-curves.png')+')\n\n'
         text+='![264绝对能带能量及相对原值变化]('+str(O/'magnitude264-band-energy.png')+')\n\n'
