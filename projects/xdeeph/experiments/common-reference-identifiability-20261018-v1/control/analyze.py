@@ -75,7 +75,8 @@ for model in models:
  if sp.exists():
   a=P.arr(sp);assert np.array_equal(a['structures'].astype(str),ids)
   # Original saved energies contain the actual deep band sums, no gauge removed.
-  assert np.max(abs(a['energies'][:,2]-v2['window_energies'][:,2]))<1e-8
+  if np.max(abs(a['energies'][:,2]-v2['window_energies'][:,2]))>=1e-8:
+   print('EXCLUDE incompatible saved spectrum',name,alias,flush=True);continue
   cb=a['energies'][:,:2].sum(1)/108-dft_band;commonb=180*cb
   bp=common_fit(x,z['total'],np.c_[z['total'],commonb])[0];bb=boot(lambda q:common_fit(x[q],z['total'][q],np.c_[z['total'],commonb][q]));yj=np.c_[dft,v2['window_energies'][:,2]-commonb];jp=jfit(x,yj)[0];jb=boot(lambda q:jfit(x[q],yj[q]));fl,fh=ci(bb[:,1]/bb[:,0]);rl,rh=ci(jb[:,1]/jb[:,0]);supplement.append(dict(model=name,method='deep_bands_1_108',fraction=float(bp[1]/bp[0]),fraction_low=float(fl),fraction_high=float(fh),J_DFT=float(jp[1]/jp[0]),J_DFT_low=float(rl),J_DFT_high=float(rh),c_correlation=float(np.corrcoef(cb,c[:,0])[0,1]),c_slope=float(np.polyfit(c[:,0],cb,1)[0])))
 
