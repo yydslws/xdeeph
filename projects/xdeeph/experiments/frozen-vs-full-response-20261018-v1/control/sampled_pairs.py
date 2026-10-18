@@ -31,6 +31,6 @@ def run(mi,stage,idx):
       ee,gg,_=band.evaluate(freeze(hs[source],rec['edge_key'],counts,unit(rec),v));frozen.append(ee);gaps.append(gg)
       save(root/'progress.json',dict(source=source,partners_done=k+1,partners_total=len(partners)))
      results[source]=dict(**cached,frozen_energy_eV=frozen,frozen_gap_eV=gaps)
-   save(root/'statistics.json',dict(model=m['id'],material=mat,id1=sid,partners=partners,sources=results,k=8,stage=stage));t.hashes.update(prot.hashes);p.shutil.copy2(root/'statistics.json',t.dest/'statistics.json');t.finish();prot.finish();passed=True;save(root/'completion.json',dict(done=True,raw_deleted=True,pairs=len(partners),stage=stage))
+   save(root/'statistics.json',dict(model=m['id'],material=mat,id1=sid,partners=partners,sources=results,k=8,stage=stage));t.receipt['manifest']=dict(records=[dict(state_id=sid,source_id=sid,kind='sampled_response_endpoint')]);t.hashes.update(prot.hashes);p.shutil.copy2(root/'statistics.json',t.dest/'statistics.json');t.finish();prot.finish();passed=True;save(root/'completion.json',dict(done=True,raw_deleted=True,pairs=len(partners),stage=stage))
  finally:mon.close(root/'resources.json',passed)
 if __name__=='__main__':run(int(sys.argv[1]),int(sys.argv[2]),int(os.environ['SLURM_ARRAY_TASK_ID']))

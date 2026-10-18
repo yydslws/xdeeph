@@ -1,7 +1,7 @@
 模型完整磁构型响应与冻结场预测的差异及主导块尚不能给出全模型结论：pilot完整数值门槛尚未确认（含仍在计算或已失败的项，详见pilot表）。
 与DFT同几何结构对相比，模型自洽响应是否正确尚未完成检验，不能据已有onsite误差斜率替代本次响应斜率。
 
-状态：**amended_pilot_recovery**。CPU / fp64 / bs=1；不训练、不运行DFT；全部结果为固定电子数占据能带能量，**没有DFT总能量，不等于真实磁能量差**。
+状态：**local_and_sampled_500_running**。CPU / fp64 / bs=1；不训练、不运行DFT；全部结果为固定电子数占据能带能量，**没有DFT总能量，不等于真实磁能量差**。
 
 第4步已按用户在配对结果产生前授权的amendment修订（control/predeclared.md末段）：每材料先500对，若任一指定模型斜率或R²的95%区间宽度>0.1则扩至预选2000对；仅每材料两个指定模型及共享DFT。完整构型能量按来源/构型缓存，第1–3步仍覆盖全部10模型。
 
@@ -14,7 +14,7 @@
 
 | 材料 | 模型 | K_full/K_frozen（95% CI） | 10–20°比值 | ΔK一阶闭合份额（95% CI） | 主导块 | DFT斜率（95% CI） | R²（95% CI） |
 |---|---|---|---|---|---|---|---|
-| NiBr2 | NiBr2-G96-long | NA | NA | NA | NA | NA | NA |
+| NiBr2 | NiBr2-G96-long | 25.6005 [22.5986, 27.7141] | 25.6031 | 0.968395 [0.95238, 0.97572] | onsite_scalar/spin0/Br_p | NA | NA |
 | NiBr2 | NiBr2-G96-long-seed43 | NA | NA | NA | NA | NA | NA |
 | NiBr2 | NiBr2-G96-long-seed44 | NA | NA | NA | NA | NA | NA |
 | NiBr2 | NiBr2-G160-long | NA | NA | NA | NA | NA | NA |
@@ -29,7 +29,7 @@
 
 | 材料×模型 | onsite标量/spin0 | onsite标量/spin1 | onsite非标量/spin0 | onsite非标量/spin1 | hopping/spin0 | hopping/spin1 |
 |---|---|---|---|---|---|---|
-| NiBr2 NiBr2-G96-long | NA | NA | NA | NA | NA | NA |
+| NiBr2 NiBr2-G96-long | 0.681422 [-3.40467, 0.805351] | 0.00296389 [-0.0296744, 0.210074] | 0.112859 [-0.182054, 0.124455] | -0.0140356 [-0.342526, -0.00412754] | -0.00429399 [-0.0795189, -0.00173655] | 0.289282 [0.100361, 6.29342] |
 | NiBr2 NiBr2-G96-long-seed43 | NA | NA | NA | NA | NA | NA |
 | NiBr2 NiBr2-G96-long-seed44 | NA | NA | NA | NA | NA | NA |
 | NiBr2 NiBr2-G160-long | NA | NA | NA | NA | NA | NA |
@@ -42,7 +42,7 @@
 
 | 模型 | 固定20°路径 ΔE_relax (meV,95% CI) | 能量一阶闭合份额 (95% CI) | ΔE主导块 |
 |---|---|---|---|
-| NiBr2-G96-long | NA | NA | NA |
+| NiBr2-G96-long | 351.664 [16.4938, 968.832] | 1.0682 [1.02384, 2.48646] | onsite_scalar/spin0/Ni_p |
 | NiBr2-G96-long-seed43 | NA | NA | NA |
 | NiBr2-G96-long-seed44 | NA | NA | NA |
 | NiBr2-G160-long | NA | NA | NA |
@@ -55,7 +55,7 @@
 
 | 模型 | J_frozen (meV,95% CI) | J_full (meV,95% CI) | J_full−J_frozen (meV,95% CI) |
 |---|---|---|---|
-| NiBr2-G96-long | NA | NA | NA |
+| NiBr2-G96-long | -1.66455 [-1.85774, -1.50341] | -42.6133 [-50.8064, -33.7793] | -40.9488 [-48.94, -32.2846] |
 | NiBr2-G96-long-seed43 | NA | NA | NA |
 | NiBr2-G96-long-seed44 | NA | NA | NA |
 | NiBr2-G160-long | NA | NA | NA |
@@ -68,7 +68,7 @@
 
 | 模型 | 冻结场原始能量拟合RMSE (meV) | 完整响应原始能量拟合RMSE (meV) |
 |---|---|---|
-| NiBr2-G96-long | NA | NA |
+| NiBr2-G96-long | 0.128368 | 41.2043 |
 | NiBr2-G96-long-seed43 | NA | NA |
 | NiBr2-G96-long-seed44 | NA | NA |
 | NiBr2-G160-long | NA | NA |
@@ -81,7 +81,7 @@
 
 | 模型 | 全局+20° ΔE_full (meV,95% CI) | ΔE_frozen (meV,95% CI) | ΔE_relax (meV,95% CI) | 全局各角最大 abs ΔE_full (meV) |
 |---|---|---|---|---|
-| NiBr2-G96-long | NA | NA | NA | NA |
+| NiBr2-G96-long | 370.63 [31.5219, 868.606] | -217.483 [-239.13, -195.837] | 588.114 [227.358, 1095.04] | 1201.18 |
 | NiBr2-G96-long-seed43 | NA | NA | NA | NA |
 | NiBr2-G96-long-seed44 | NA | NA | NA | NA |
 | NiBr2-G160-long | NA | NA | NA | NA |
@@ -116,10 +116,8 @@ Pilot：
 
 冻结场/能量/电子数方法复用来源与原保护文件见control/sha256-before.json、sha256-after.json；每任务也独立核验实际读取文件。小体系无SOC全局不变性、固定填充一阶密度导数及块闭合见method-checks.json。
 
-保护核验：旧输入与模型SHA256 一致；实验新增 0.0164 GiB（上限10 GiB）；本次核验快照/share可用 3479.75 GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生文件曾因导入冲突被误写；5份PDF及旧sha256-after.json已按历史SHA256精确恢复，5张PNG与3份CSV也与历史哈希一致。bands.csv无历史完整哈希，已核对旧行数/样本，未宣称其完整字节校验。详见control/import-side-effect-incident.json。
+保护核验：旧输入与模型SHA256 一致；实验新增 0.0228 GiB（上限10 GiB）；本次核验快照/share可用 3479.66 GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生文件曾因导入冲突被误写；5份PDF及旧sha256-after.json已按历史SHA256精确恢复，5张PNG与3份CSV也与历史哈希一致。bands.csv无历史完整哈希，已核对旧行数/样本，未宣称其完整字节校验。详见control/import-side-effect-incident.json。
 
 未完成项明确保留NA；completion.json的done=false，不把已提交或已完成pilot当作全实验完成。
 
 执行偏差：一次泛名aggregate导入误命中旧纳米管脚本。已改用唯一模块名并验证导入路径；5份PDF及旧SHA清单已逐字节恢复，PNG与可核对CSV保持历史SHA，较大的bands.csv缺少历史完整SHA但行数/样本一致。旧report/completion、原始数据与checkpoint未被改写。恢复证据与剩余校验局限见control/import-side-effect-incident.json。
-
-用户于2026-10-18T19:11授权立即排队，不再等待pilot作为启动依赖；36个局部任务和四个500对配对数组已实际提交，pilot继续并行验证，最终科学完成仍检查其结果。实际提交清单见control/production-immediate.json。
