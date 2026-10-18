@@ -1,6 +1,6 @@
 本实验未能按显著性门槛确证“标量 J 掩盖其他误差”；完整 K 与转矩的逐模型误差及限制见下表。
 
-局域转矩的逐模型中位向量误差为 NiBr2-G96-long 1.75014 [0.9768, 3.71488] meV（DFT离散超限，只报绝对误差）; NiBr2-G96-long-seed43 1.41957 [0.733668, 3.04486] meV（DFT离散超限，只报绝对误差）; NiBr2-G96-long-seed44 1.56489 [1.12477, 3.15862] meV（DFT离散超限，只报绝对误差）; NiBr2-G160-long 1.87046 [0.685906, 3.74085] meV（DFT离散超限，只报绝对误差）; NiBr2-B16-long 1.61295 [0.751591, 3.09197] meV（DFT离散超限，只报绝对误差）; NiBr2-B20-long 1.82018 [1.32591, 2.60501] meV（DFT离散超限，只报绝对误差）。
+局域转矩的逐模型中位向量误差为 NiBr2-G96-long 1.75014 [0.9768, 3.71488] meV（DFT离散超限，只报绝对误差）; NiBr2-G96-long-seed43 1.41957 [0.733668, 3.04486] meV（DFT离散超限，只报绝对误差）; NiBr2-G96-long-seed44 1.56489 [1.12477, 3.15862] meV（DFT离散超限，只报绝对误差）; NiBr2-G160-long 1.87046 [0.685906, 3.74085] meV（DFT离散超限，只报绝对误差）; NiBr2-B16-long 1.61295 [0.751591, 3.09197] meV（DFT离散超限，只报绝对误差）; NiBr2-B20-long 1.82018 [1.32591, 2.60501] meV（DFT离散超限，只报绝对误差）; CrI3-G160-short-seed42 4.25058 [2.42293, 5.84285] meV（DFT离散超限，只报绝对误差）; CrI3-B16-short-seed42 3.82838 [2.51739, 6.26078] meV（DFT离散超限，只报绝对误差）; CrI3-G160-long-seed42 3.47936 [2.42313, 5.31516] meV（DFT离散超限，只报绝对误差）; CrI3-B16-long-seed42 3.83336 [1.63145, 5.81169] meV（DFT离散超限，只报绝对误差）。
 
 | 材料 | 模型 | 分量 | 指标 | 值 [95% CI] |
 |---|---|---|---|---|
@@ -40,6 +40,30 @@
 | NiBr2 | NiBr2-B20-long | K_ii (local curvature) | absolute block Frobenius error meV | 3.27917 [0.545604, 8.64519] |
 | NiBr2 | NiBr2-B20-long | torque | median absolute vector error meV | 1.82018 [1.32591, 2.60501] |
 | NiBr2 | NiBr2-B20-long | full K Frobenius | relative Frobenius error | 0.0102677 [0.000775071, 0.0291485] |
+| CrI3 | CrI3-G160-short-seed42 | J | absolute error meV | 0.00873093 [0.00206245, 0.0185635] |
+| CrI3 | CrI3-G160-short-seed42 | D | NA: noncollinear tensor unidentifiable | NA |
+| CrI3 | CrI3-G160-short-seed42 | Γ | NA: noncollinear tensor unidentifiable | NA |
+| CrI3 | CrI3-G160-short-seed42 | K_ii (local curvature) | absolute block Frobenius error meV | 5.17843 [3.81904, 6.56193] |
+| CrI3 | CrI3-G160-short-seed42 | torque | median absolute vector error meV | 4.25058 [2.42293, 5.84285] |
+| CrI3 | CrI3-G160-short-seed42 | full K Frobenius | relative Frobenius error | 0.00417407 [0.00251225, 0.006416] |
+| CrI3 | CrI3-B16-short-seed42 | J | absolute error meV | 0.00823164 [0.00270498, 0.0161844] |
+| CrI3 | CrI3-B16-short-seed42 | D | NA: noncollinear tensor unidentifiable | NA |
+| CrI3 | CrI3-B16-short-seed42 | Γ | NA: noncollinear tensor unidentifiable | NA |
+| CrI3 | CrI3-B16-short-seed42 | K_ii (local curvature) | absolute block Frobenius error meV | 3.79907 [2.59104, 5.70727] |
+| CrI3 | CrI3-B16-short-seed42 | torque | median absolute vector error meV | 3.82838 [2.51739, 6.26078] |
+| CrI3 | CrI3-B16-short-seed42 | full K Frobenius | relative Frobenius error | 0.0029509 [0.00165871, 0.00478926] |
+| CrI3 | CrI3-G160-long-seed42 | J | absolute error meV | 0.0122204 [0.00534106, 0.0166915] |
+| CrI3 | CrI3-G160-long-seed42 | D | NA: noncollinear tensor unidentifiable | NA |
+| CrI3 | CrI3-G160-long-seed42 | Γ | NA: noncollinear tensor unidentifiable | NA |
+| CrI3 | CrI3-G160-long-seed42 | K_ii (local curvature) | absolute block Frobenius error meV | 4.56767 [3.2463, 5.88903] |
+| CrI3 | CrI3-G160-long-seed42 | torque | median absolute vector error meV | 3.47936 [2.42313, 5.31516] |
+| CrI3 | CrI3-G160-long-seed42 | full K Frobenius | relative Frobenius error | 0.00278872 [0.00216161, 0.00322497] |
+| CrI3 | CrI3-B16-long-seed42 | J | absolute error meV | 0.0178072 [0.00695982, 0.0258272] |
+| CrI3 | CrI3-B16-long-seed42 | D | NA: noncollinear tensor unidentifiable | NA |
+| CrI3 | CrI3-B16-long-seed42 | Γ | NA: noncollinear tensor unidentifiable | NA |
+| CrI3 | CrI3-B16-long-seed42 | K_ii (local curvature) | absolute block Frobenius error meV | 5.31913 [3.75886, 6.8794] |
+| CrI3 | CrI3-B16-long-seed42 | torque | median absolute vector error meV | 3.83336 [1.63145, 5.81169] |
+| CrI3 | CrI3-B16-long-seed42 | full K Frobenius | relative Frobenius error | 0.00314608 [0.00248116, 0.00373963] |
 
 约束 DFT 中真实转矩被约束场平衡，而数据里没有约束场。所以本实验只检验模型 H 是否复现 DFT H 的冻结场响应，不检验这些响应是否就是物理磁响应。
 
@@ -57,9 +81,11 @@
 | NiBr2-G160-long | 1.60965 [1.19778, 1.68504] | 1.11678 |
 | NiBr2-B16-long | 1.13617 [0.53461, 1.56361] | 1.0169 |
 | NiBr2-B20-long | 1.46062 [0.890279, 1.76518] | 1.26481 |
+| CrI3-G160-short-seed42 | 31.2478 [11.8786, 121.558] | NA: J不显著 |
+| CrI3-B16-short-seed42 | 34.7804 [18.2353, 115.119] | NA: J不显著 |
+| CrI3-G160-long-seed42 | 26.6266 [2.93109, 96.1866] | NA: J不显著 |
+| CrI3-B16-long-seed42 | 27.1243 [13.2252, 113.924] | NA: J不显著 |
 
 离散度口径的初始误写及首次pilot结果前的勘误见control/predeclared-clarification.md，统一按用户36.96%所对应的极差/|均值|；带符号矩阵元素的显著性及比值/绝对误差见signed-component-summary.csv；K_ii不以正定范数绕过跨零门槛。对称性零点无法确证的原因见symmetry-zeros.json。
 
-此为NiBr2 6模型×4结构的阶段性汇总；CrI3未齐全，整体实验尚未完成。
-
-整体状态：27/40项完成。CrI3其余13项触及原6小时作业时限；已提交24小时时限续算，复用已保存且passed的DFT响应及pilot粗网格结果，不重算已完成项。最终报告和completion仍未完成。
+执行顺序按用户后续指令调整为pilot与其余38项同时提交；未等待pilot才启动全量。数值设置及最终pilot收敛验收保持不变，见control/parallel-execution-amendment.json。
