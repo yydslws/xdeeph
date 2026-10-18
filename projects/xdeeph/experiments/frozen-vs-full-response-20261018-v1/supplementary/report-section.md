@@ -131,7 +131,7 @@ DFT ΔE_relax 的一阶块归因为 **NA，未完成**：已保存的配对统�
 
 CrI3等尚未齐全的阶段仅登记等待，不分析运行中子集：
 
-- CrI3 500对：{"CrI3-G160-long-seed42": 138, "CrI3-B16-long-seed42": 138}（各模型缺少的完整可用对数）。
+- CrI3 500对：{"CrI3-G160-long-seed42": 132, "CrI3-B16-long-seed42": 132}（各模型缺少的完整可用对数）。
 
 机器可读结果、全部逐构型删除表、能量明细、bootstrap样本及开始/结束SHA256均在 supplementary/。未导入旧科研pipeline，未读取图或checkpoint，未推理、未对角化、未训练、未运行DFT、未修改HANDOFF或已有能量结果。
 

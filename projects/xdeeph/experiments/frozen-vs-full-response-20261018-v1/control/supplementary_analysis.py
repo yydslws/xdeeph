@@ -317,15 +317,26 @@ def render(results, pending):
 
 def publish():
     text=(O/'report-section.md').read_text()
+    extension=O/'followup-v2/report-section.md'
+    if extension.exists():
+        text+=extension.read_text()
     report=E/'report.md'
     current=report.read_text()
     if text not in current:
-        with report.open('a') as f:
-            f.write(text)
+        # Replace only this task's generated suffix; retain the main report verbatim.
+        marker='\n\n## 补充分析\n\n'
+        prefix=current.split(marker,1)[0] if marker in current else current
+        temporary=O/'report-publication.tmp'
+        temporary.write_text(prefix+text)
+        if report.read_text()==current:
+            os.replace(temporary,report)
     cp=E/'completion.json'
     original=cp.read_text()
     completion=json.loads(original)
     supplementary=json.loads((O/'completion.json').read_text())
+    extension_status=O/'followup-v2/completion.json'
+    if extension_status.exists():
+        supplementary['posthoc_v2']=json.loads(extension_status.read_text())
     if completion.get('supplementary') != supplementary:
         completion['supplementary']=supplementary
         temporary=O/'completion-publication.tmp'
@@ -404,9 +415,17 @@ def run():
     if (O/'followup-process.json').exists():
         status['followup']=json.loads((O/'followup-process.json').read_text())
     save(O/'completion.json',status)
+    refresh_extension()
     publish()
     print(json.dumps(dict(time=now(),completed=status['completed'],pending=pending,bytes=used),ensure_ascii=False),flush=True)
     return pending
+
+
+def refresh_extension():
+    script=C/'supplementary_followup_v2.py'
+    if script.exists():
+        import subprocess
+        subprocess.run([os.sys.executable,'-B',str(script)],check=True)
 
 
 if __name__=='__main__':
@@ -424,6 +443,8 @@ if __name__=='__main__':
             polls+=1
             if polls%5:
                 continue
+            refresh_extension()
+            publish()
             todo=[]
             for stage in [500,2000]:
                 for mat in MODELS:
