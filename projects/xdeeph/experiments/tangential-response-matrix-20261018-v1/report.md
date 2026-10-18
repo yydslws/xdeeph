@@ -15,3 +15,5 @@ NiBr2 G96-long seed42与DFT四结构、八项J逐项复现，最大相对差2.51
 后续Slurm收尾作业27740依赖pilot完成，核查门槛后继续全量及最终report/completion/SHA256；当前交互控制器同样在监测，收尾作业优先采用已有提交以避免重复。状态以completion.json及逐任务completion.json为准。
 
 已完成的pilot DFT检查：NiBr2三档差分与k=8→12均通过（K相对变化2.3332e-12）；CrI3三档差分通过，更密k仍在运行。尚未完成模型响应比较，不写误差结论。
+
+用户后续要求取消pilot串行等待；已并行提交全部38项，其余2项pilot继续运行。最终报告仍须全部计算、数值检查及保护校验通过，当前尚未完成。执行顺序修订见control/parallel-execution-amendment.json。

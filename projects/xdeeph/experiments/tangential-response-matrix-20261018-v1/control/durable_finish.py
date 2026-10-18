@@ -4,6 +4,10 @@ Never duplicate running inference jobs; no modification of other jobs.
 import os,sys,json,time,subprocess,traceback
 from pathlib import Path
 E=Path(__file__).resolve().parents[1];C=E/'control'
+if (C/'parallel-execution-amendment.json').exists():
+ import runpy
+ runpy.run_path(str(C/'parallel_dispatch.py'),run_name='__main__')
+ sys.exit(0)
 sys.path.insert(0,str(C))
 # Load orchestration helpers without executing its already-started top-level run.
 exec(compile((C/'orchestrate.py').read_text().split('repro=[')[0],str(C/'orchestrate.py'),'exec'))
