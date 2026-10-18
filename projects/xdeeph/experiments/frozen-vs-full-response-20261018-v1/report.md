@@ -1,0 +1,75 @@
+模型完整磁构型响应与冻结场预测的差异及主导块尚不能给出全模型结论：pilot数值门槛未通过。
+与DFT同几何结构对相比，模型自洽响应是否正确尚未完成检验，不能据已有onsite误差斜率替代本次响应斜率。
+
+状态：**pilot_running**。CPU / fp64 / bs=1；不训练、不运行DFT；全部结果为固定电子数占据能带能量，**没有DFT总能量，不等于真实磁能量差**。
+
+| 材料 | 模型 | K_full/K_frozen（95% CI） | 10–20°比值 | ΔK一阶闭合份额（95% CI） | 主导块 | DFT斜率（95% CI） | R²（95% CI） |
+|---|---|---|---|---|---|---|---|
+| NiBr2 | NiBr2-G96-long | NA | NA | NA | NA | NA | NA |
+| NiBr2 | NiBr2-G96-long-seed43 | NA | NA | NA | NA | NA | NA |
+| NiBr2 | NiBr2-G96-long-seed44 | NA | NA | NA | NA | NA | NA |
+| NiBr2 | NiBr2-G160-long | NA | NA | NA | NA | NA | NA |
+| NiBr2 | NiBr2-B16-long | NA | NA | NA | NA | NA | NA |
+| NiBr2 | NiBr2-B20-long | NA | NA | NA | NA | NA | NA |
+| CrI3 | CrI3-G160-short-seed42 | NA | NA | NA | NA | NA | NA |
+| CrI3 | CrI3-B16-short-seed42 | NA | NA | NA | NA | NA | NA |
+| CrI3 | CrI3-G160-long-seed42 | NA | NA | NA | NA | NA | NA |
+| CrI3 | CrI3-B16-long-seed42 | NA | NA | NA | NA | NA | NA |
+
+以下六类能量块份额按固定(+20°,+20°)、第一切向基路径的ΔE_relax归一；主表曲率闭合按ΔK=K_full−K_frozen归一；有符号份额可超出[0,1]，表示抵消，线性未闭合部分单独保留。
+
+| 材料×模型 | onsite标量/spin0 | onsite标量/spin1 | onsite非标量/spin0 | onsite非标量/spin1 | hopping/spin0 | hopping/spin1 |
+|---|---|---|---|---|---|---|
+| NiBr2 NiBr2-G96-long | NA | NA | NA | NA | NA | NA |
+| NiBr2 NiBr2-G96-long-seed43 | NA | NA | NA | NA | NA | NA |
+| NiBr2 NiBr2-G96-long-seed44 | NA | NA | NA | NA | NA | NA |
+| NiBr2 NiBr2-G160-long | NA | NA | NA | NA | NA | NA |
+| NiBr2 NiBr2-B16-long | NA | NA | NA | NA | NA | NA |
+| NiBr2 NiBr2-B20-long | NA | NA | NA | NA | NA | NA |
+| CrI3 CrI3-G160-short-seed42 | NA | NA | NA | NA | NA | NA |
+| CrI3 CrI3-B16-short-seed42 | NA | NA | NA | NA | NA | NA |
+| CrI3 CrI3-G160-long-seed42 | NA | NA | NA | NA | NA | NA |
+| CrI3 CrI3-B16-long-seed42 | NA | NA | NA | NA | NA | NA |
+
+| 模型 | 固定20°路径 ΔE_relax (meV,95% CI) | 能量一阶闭合份额 (95% CI) |
+|---|---|---|
+| NiBr2-G96-long | NA | NA |
+| NiBr2-G96-long-seed43 | NA | NA |
+| NiBr2-G96-long-seed44 | NA | NA |
+| NiBr2-G160-long | NA | NA |
+| NiBr2-B16-long | NA | NA |
+| NiBr2-B20-long | NA | NA |
+| CrI3-G160-short-seed42 | NA | NA |
+| CrI3-B16-short-seed42 | NA | NA |
+| CrI3-G160-long-seed42 | NA | NA |
+| CrI3-B16-long-seed42 | NA | NA |
+
+局部计算沿用lkag v1的非共线冻结onsite奇交换场、完整SOC H、S及电子数。每结构固定一个磁性位点及其最近不同磁性位点，含两切向基/四混合分量。周期像随胞内位点一起转动，J=−Keff/2是该胞周期扰动的有限角有效系数，不能冒称周期键分辨LKAG J，亦不能与旧构型回归J直接相减。J_full−J_frozen=−ΔK/2的量化解释采用相同投影的一阶块贡献与结构bootstrap区间。
+
+5/10/15/20°主拟合与10/15/20°对照，保留单点一阶转矩。逐结构单点K、完整2×2 K、扭矩、混合及原能量拟合残差见各任务fit.json、local-by-structure.csv；块贡献和区间见block-contributions.csv。全局y轴共同转动原能量差见global-rotation.csv。两材料均有SOC，其非零基线包含各向异性及模型误差。
+
+同几何容差1e-6 Å，匹配元素顺序、晶格及对应原子位置，不作置换/旋转；无序对按ID确定m1→m2，磁差按磁性原子角差RMS。
+
+| 材料 | 结构 | 几何组 | 同几何对 | [0,5)° | [5,20)° | [20,60)° | [60,120)° | [120,180]° |
+|---|---|---|---|---|---|---|---|---|
+| NiBr2 | 500 | 1 | 124750 | 0 | 0 | 284 | 120705 | 3761 |
+| CrI3 | 980 | 100 | 4327 | 0 | 0 | 15 | 4145 | 167 |
+
+DFT比较量为 E[H(m2)]−E[frozen H(m1)→m2]，完整原磁矩模输入，冻结保留m1交换场幅。OLS含截距，bootstrap按结构对2000次；NiBr2只有1个几何组，结构对共享端点，结构对区间不代表独立几何泛化，按预注册不作跨几何确认性结论。CrI3另有按几何组bootstrap敏感性区间。Ni旧0.63–0.74是能级随构型变化的斜率，本实验能带响应斜率是另一统计量，不能直接替代。
+
+Pilot：
+
+| 模型 | 结构 | 0° max ΔH (eV) | 0° abs ΔE (eV) | k门槛 |
+|---|---|---|---|---|
+| NiBr2-G96-long | 129 | 7.10543e-15 | 0 | FAIL/尚未完成 |
+| NiBr2-G96-long | 470 | 7.10543e-15 | 1.81899e-12 | FAIL/尚未完成 |
+| CrI3-G160-long-seed42 | 16_9 | 0 | 0 | FAIL/尚未完成 |
+| CrI3-G160-long-seed42 | 44_3 | 3.55272e-15 | 0 | FAIL/尚未完成 |
+
+冻结场/能量/电子数方法复用来源与原保护文件见control/sha256-before.json、sha256-after.json；每任务也独立核验实际读取文件。小体系无SOC全局不变性、固定填充一阶密度导数及块闭合见method-checks.json。
+
+保护核验：旧输入与模型SHA256 一致；实验新增 0.0107 GiB（上限10 GiB）；结束时/share可用 3479.84 GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生图表曾因导入冲突被意外重写，详见control/import-side-effect-incident.json；无可用的原字节备份，不能宣称这些派生文件已逐字节恢复。
+
+未完成项明确保留NA；completion.json的done=false，不把已提交或已完成pilot当作全实验完成。
+
+执行偏差：一次泛名aggregate导入误命中旧纳米管实验脚本，重写5组PNG/PDF和4个CSV及该实验sha256-after.json；旧report/completion、原始数据与checkpoint未被该调用改写。已改为本实验唯一模块名，事故路径与事后hash永久保留于control/import-side-effect-incident.json。
