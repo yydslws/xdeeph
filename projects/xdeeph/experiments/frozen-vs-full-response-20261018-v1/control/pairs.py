@@ -26,6 +26,6 @@ def run(mi,idx):
       if k%10==0:save(root/'progress.json',dict(source=source,partners_done=k+1,partners_total=len(partners),full_energy_eV=full));print('PAIR',m['id'],sid,source,k+1,len(partners),flush=True)
      result[source]=dict(full_energy_eV=full,full_gap_eV=gap,frozen_energy_eV=frozen,frozen_gap_eV=gaps)
    save(root/'statistics.json',dict(model=m['id'],material=mat,id1=sid,partners=partners,sources=result,k=8))
-   t.receipt['manifest']=dict(records=[dict(state_id=sid,source_id=sid,kind='DFT-response-first-endpoint')]);t.hashes.update(prot.hashes);t.finish();prot.finish();passed=True;save(root/'completion.json',dict(done=True,raw_deleted=True,source_count=len(sources),pairs=len(partners)))
+   t.receipt['manifest']=dict(records=[dict(state_id=sid,source_id=sid,kind='DFT-response-first-endpoint')]);t.hashes.update(prot.hashes);p.shutil.copy2(root/'statistics.json',t.dest/'statistics.json');t.finish();prot.finish();passed=True;save(root/'completion.json',dict(done=True,raw_deleted=True,source_count=len(sources),pairs=len(partners)))
  finally:mon.close(root/'resources.json',passed)
 if __name__=='__main__':run(int(sys.argv[1]),int(os.environ.get('SLURM_ARRAY_TASK_ID',sys.argv[2] if len(sys.argv)>2 else '-1')))

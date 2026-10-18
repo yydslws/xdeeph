@@ -6,6 +6,7 @@ def root_for(phase,mid,sid):
  return Path(json.loads(mapping.read_text())['result_root']) if mapping.exists() else root
 
 def recover_if_needed():
+ finalize_saved([E/'pilot'/MS[mi]['id']/SEL[MS[mi]['material']]['selected'][si]['id'] for mi in [0,8] for si in [0,1]])
  jobs=[];mapping=[]
  for mi in [0,8]:
   for si in [0,1]:
@@ -37,6 +38,7 @@ def correct_pilot_globals():
  if manifest.exists():
   existing=[r['job_id'] for r in json.loads(manifest.read_text())['jobs']]
   while subprocess.run(['squeue','--noheader','--jobs='+','.join(existing),'--format=%i'],stdout=subprocess.PIPE,text=True).stdout.strip():time.sleep(60)
+ finalize_saved([E/'pilot-global'/MS[mi]['id']/SEL[MS[mi]['material']]['selected'][si]['id'] for mi in [0,8] for si in [0,1]])
  jobs=[];records=[]
  for mi in [0,8]:
   for si in [0,1]:
@@ -48,3 +50,15 @@ def correct_pilot_globals():
  if jobs:
   save(C/'global-correction-submission.json',dict(jobs=records,reason='Br/I nonzero input magnetic moments must rotate in the full global check; local/frozen definition unchanged'))
   while subprocess.run(['squeue','--noheader','--jobs='+','.join(jobs),'--format=%i'],stdout=subprocess.PIPE,text=True).stdout.strip():time.sleep(60)
+
+def finalize_saved(roots):
+ jobs=[]
+ for root in roots:
+  if (root/'completion.json').exists():continue
+  if not (root/'statistics.json').exists() or not (root/'k-check.json').exists():continue
+  receipt=json.loads((root/'run/receipt.json').read_text())
+  if receipt.get('reason')!="AssertionError('No statistical result: refuse cleanup')":continue
+  cmd=['sbatch','--parsable','--job-name=fvf-finalize-saved','--nodelist='+receipt['hostname'],'--cpus-per-task=1','--mem=2G','--time=30','--output='+str(E/'logs/finalize-saved-%j.out'),'--error='+str(E/'logs/finalize-saved-%j.err'),'--wrap','/share/lws/environments/deeph/bin/python -B '+str(C/'finalize_saved_task.py')+' '+str(root)];jid=subprocess.check_output(cmd,text=True).strip().split(';')[0];jobs.append(jid)
+ if jobs:
+  save(C/('finalize-saved-submission-'+jobs[0]+'.json'),dict(jobs=jobs,roots=list(map(str,roots)),numerical_results_recomputed=False))
+  while subprocess.run(['squeue','--noheader','--jobs='+','.join(jobs),'--format=%i'],stdout=subprocess.PIPE,text=True).stdout.strip():time.sleep(30)

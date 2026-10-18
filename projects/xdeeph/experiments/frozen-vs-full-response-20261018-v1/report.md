@@ -70,11 +70,24 @@
 | CrI3-G160-long-seed42 | NA | NA |
 | CrI3-B16-long-seed42 | NA | NA |
 
+| 模型 | 全局+20° ΔE_full (meV,95% CI) | ΔE_frozen (meV,95% CI) | ΔE_relax (meV,95% CI) | 全局各角最大 abs ΔE_full (meV) |
+|---|---|---|---|---|
+| NiBr2-G96-long | NA | NA | NA | NA |
+| NiBr2-G96-long-seed43 | NA | NA | NA | NA |
+| NiBr2-G96-long-seed44 | NA | NA | NA | NA |
+| NiBr2-G160-long | NA | NA | NA | NA |
+| NiBr2-B16-long | NA | NA | NA | NA |
+| NiBr2-B20-long | NA | NA | NA | NA |
+| CrI3-G160-short-seed42 | NA | NA | NA | NA |
+| CrI3-B16-short-seed42 | NA | NA | NA | NA |
+| CrI3-G160-long-seed42 | NA | NA | NA | NA |
+| CrI3-B16-long-seed42 | NA | NA | NA | NA |
+
 局部计算沿用lkag v1的非共线冻结onsite奇交换场、完整SOC H、S及电子数。每结构固定一个磁性位点及其最近不同磁性位点，含两切向基/四混合分量。周期像随胞内位点一起转动，J=−Keff/2是该胞周期扰动的有限角有效系数，不能冒称周期键分辨LKAG J，亦不能与旧构型回归J直接相减。J_full−J_frozen=−ΔK/2的量化解释采用相同投影的一阶块贡献与结构bootstrap区间。
 
 5/10/15/20°主拟合与10/15/20°对照，保留单点一阶转矩。逐结构单点K、完整2×2 K、扭矩、混合及原能量拟合残差见各任务fit.json、local-by-structure.csv；混合曲率块贡献和区间见block-contributions.csv，固定20°实际能量的元素/壳层块贡献、有符号份额及绝对L1份额见energy-block-contributions.csv。全局y轴共同转动原能量差见global-rotation.csv。两材料均有SOC。完整模型的全局输入同时转动Ni/Cr及非零Br/I配体磁矩；冻结H仍沿用lkag仅转Ni/Cr onsite交换场、固定其余onsite及hopping的定义，故冻结基线还含该近似的误差，不能将非零值仅归于SOC，也不把它冒称无SOC SU(2)精确检验。最初pilot的仅Ni/Cr全局路径不纳入最终全局表，补算及核验见control/global-input-clarification.md。
 
-同几何容差1e-6 Å，匹配元素顺序、晶格及对应原子位置，不作置换/旋转；无序对按ID确定m1→m2，磁差按磁性原子角差RMS。
+同几何容差1e-6 Å，匹配元素顺序、晶格及对应原子位置，不作置换/旋转；无序对按ID确定m1→m2，磁差按Ni/Cr原子角差RMS，完整m2推理仍读取原始配体磁矩。
 
 | 材料 | 结构 | 几何组 | 同几何对 | [0,5)° | [5,20)° | [20,60)° | [60,120)° | [120,180]° |
 |---|---|---|---|---|---|---|---|---|
@@ -94,7 +107,7 @@ Pilot：
 
 冻结场/能量/电子数方法复用来源与原保护文件见control/sha256-before.json、sha256-after.json；每任务也独立核验实际读取文件。小体系无SOC全局不变性、固定填充一阶密度导数及块闭合见method-checks.json。
 
-保护核验：旧输入与模型SHA256 一致；实验新增 0.0108 GiB（上限10 GiB）；本次核验快照/share可用 3479.81 GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生图表曾因导入冲突被意外重写，详见control/import-side-effect-incident.json；无可用的原字节备份，不能宣称这些派生文件已逐字节恢复。
+保护核验：旧输入与模型SHA256 一致；实验新增 0.0108 GiB（上限10 GiB）；本次核验快照/share可用 3479.80 GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生图表曾因导入冲突被意外重写，详见control/import-side-effect-incident.json；无可用的原字节备份，不能宣称这些派生文件已逐字节恢复。
 
 未完成项明确保留NA；completion.json的done=false，不把已提交或已完成pilot当作全实验完成。
 

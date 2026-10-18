@@ -57,7 +57,7 @@ def run(mi,si,phase):
       for source in ['frozen','full']:
        x=(r[source+'_8_eV']-e0)*1000;y=(r[source+'_12_eV']-f0)*1000;change=abs(x-y)/max(abs(y),.01);checkrows.append(dict(kind='global_delta',source=source,k8_meV=x,k12_meV=y,relative_change=change,passed=change<.01))
      save(root/'k-check.json',dict(passed=all(r['passed'] for r in checkrows),rows=checkrows))
-   t.receipt['manifest']=dict(records=[dict(state_id=r[1],source_id=sid,kind=s['kind']) for r,s in zip(records,states)]);t.hashes.update(prot.hashes);t.finish();prot.finish();passed=True
+   t.receipt['manifest']=dict(records=[dict(state_id=r[1],source_id=sid,kind=s['kind']) for r,s in zip(records,states)]);t.hashes.update(prot.hashes);p.shutil.copy2(root/'statistics.json',t.dest/'statistics.json');t.finish();prot.finish();passed=True
    save(root/'completion.json',dict(done=True,phase=phase,model=m['id'],structure=sid,zero_passed=True,raw_deleted=True))
  finally:mon.close(root/'resources.json',passed)
 

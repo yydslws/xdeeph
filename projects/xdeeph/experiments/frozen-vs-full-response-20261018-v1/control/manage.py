@@ -34,7 +34,7 @@ def launch():
   for si in range(4):
    if mi in [0,8] and si<2:continue
    jid=submit(['--cpus-per-task=8','--mem='+str(memory)+'M','--time='+str(minutes)],f'fvf-full-{mi}-{si}','task.sbatch',[mi,si,'full']);local.append(jid);plan['local'].append(dict(job_id=jid,modelindex=mi,structureindex=si));plan['all_jobs'].append(jid);save(path,plan)
- plan.update(submitted=True,memory_MiB=memory,local_minutes=minutes,pair_minutes=720,local_cpus=8,pair_cpus=8,max_array_concurrency_per_model=12);save(path,plan);return plan['all_jobs']
+ plan.update(submitted=True,memory_MiB=memory,local_minutes=minutes,pair_minutes=720,local_cpus=8,pair_cpus=8,max_array_concurrency_per_model={'NiBr2':20,'CrI3':12});save(path,plan);return plan['all_jobs']
 
 def launch_pairs():
  path=C/'production-submission.json';plan=json.loads(path.read_text())
@@ -47,7 +47,7 @@ def launch_pairs():
  save(C/'storage-plan.json',dict(current_bytes=current,endpoint_jobs=endpoint_jobs,conservative_metadata_bytes_per_endpoint=2**20,projected_upper_bytes=bound,limit_bytes=10*2**30,raw_H_and_graphs='node local only, no persistent raw fallback'))
  for mi,m in enumerate(MS):
   n=500 if m['material']=='NiBr2' else 980
-  jid=submit(['--cpus-per-task=8','--mem='+str(plan['memory_MiB'])+'M','--time=720','--array=0-'+str(n-1)+'%12'],f'fvf-pairs-{mi}','pairs.sbatch',[mi]);plan['pairs'].append(dict(array_job_id=jid,modelindex=mi,endpoints=n,all_unordered_pairs=True));plan['all_jobs'].append(jid);save(path,plan)
+  jid=submit(['--cpus-per-task=8','--mem='+str(plan['memory_MiB'])+'M','--time=720','--array=0-'+str(n-1)+'%'+str(20 if m['material']=='NiBr2' else 12)],f'fvf-pairs-{mi}','pairs.sbatch',[mi]);plan['pairs'].append(dict(array_job_id=jid,modelindex=mi,endpoints=n,all_unordered_pairs=True));plan['all_jobs'].append(jid);save(path,plan)
  return [r['array_job_id'] for r in plan['pairs']]
 
 def active(jobs):
@@ -67,7 +67,7 @@ def main():
  finish('incomplete_production')
  if not json.loads((E/'completion.json').read_text())['scientific_complete']:raise RuntimeError('Jobs no longer active but required artifacts/checks incomplete; see report and task logs')
  impl=json.loads((C/'implementation-sha256-before.json').read_text());save(C/'implementation-sha256-after.json',dict(all_unchanged=all(sha(q)==h for q,h in impl.items()),files={q:sha(q) for q in impl}))
- save(C/'execution-status.json',dict(state='complete',checked_unix=time.time()))
+ save(C/'execution-status.json',dict(state='scientific_complete_with_execution_deviation' if (C/'import-side-effect-incident.json').exists() else 'complete',checked_unix=time.time()))
 
 if __name__=='__main__':
  try:main()
