@@ -54,7 +54,7 @@ def main(stage,index):
     geom=s.energy.geometry(source,g['ix'][sid]);blocks=s.pc.read_hdf5_blocks(pred[sid],g['keys'],g['counts']);ev,quality=s.energy.eigens(blocks,geom,verify=i==0);energy=float(ev[:,108:288].sum(1).mean());energies.append(energy)
     assert abs(energy-v2['window_energies'][ti,2])<1e-8
    if i%25==0:print('reduce',i,flush=True)
-  cs=np.array(cs);np.savez_compressed(t.dest/'references.npz',structures=np.array(selected),c=cs,methods=np.array(['full','Br_onsite','hopping','Br_s']),dft_Br_s=np.array(dftcs),total=np.array(total),denominators=den,raw_valence_energy=np.array(energies))
+  cs=np.array(cs);np.savez_compressed(t.dest/'references.npz',structures=np.array(selected),c=cs,methods=np.array(['full','Br_onsite','hopping','Br_s']),dft_Br_s=np.array(dftcs),total=np.array(total),denominators=den,raw_valence_energy=np.array(energies) if stage=='pilot' else v2['window_energies'][:,2],energy_source=np.array('new_pilot_eigensolve' if stage=='pilot' else 'saved_v2'))
   if stage=='pilot':
    x=ref['X'][:len(selected)];new=float(jfit(x,np.array(energies)[:,None])[0,0]);prior=float(jfit(x,v2['window_energies'][:len(selected),2,None])[0,0]);diff=abs(new-prior)
    save(t.dest/'comparison.json',dict(passed=diff<=1e-8,new_J13=new,v2_same_subset_J13=prior,J_absolute_difference=diff,tolerance=1e-8,structures=len(selected)))
