@@ -23,9 +23,13 @@ def gate():
  passed=all(r['zero-check']['passed'] and r['k-check']['passed'] and r['completion']['done'] for r in records);save(C/'pilot-gate.json',dict(passed=passed,pilots=records));return passed,resources
 
 def launch():
- ok,resources=gate()
- if not ok:finish('stopped_pilot_numerical_gate');return []
- path=C/'production-submission.json'
+ if (C/'immediate-queue-authorization.json').exists():
+  resources=[json.loads(q.read_text()) for phase in ['pilot','pilot-global'] for q in (E/phase).glob('*/*/resources.json')]
+  assert resources
+ else:
+  ok,resources=gate()
+  if not ok:finish('stopped_pilot_numerical_gate');return []
+ path=C/'production-immediate.json'
  if path.exists():return json.loads(path.read_text())['all_jobs']
  assert sum(q.stat().st_size for q in E.rglob('*') if q.is_file())<10*2**30
  memory=max(12000,math.ceil(max(r['peak_RSS_bytes'] for r in resources)*1.5/2**20));minutes=max(60,math.ceil(max(r['elapsed_seconds'] for r in resources)*1.5/60));jobs=[];local=[];pairjobs=[]
@@ -39,10 +43,10 @@ def launch():
 
 def launch_pairs(stage=500,materials=None):
  from pair_sampling import PAIR_MODELS
- path=C/'production-submission.json';plan=json.loads(path.read_text());materials=materials or ['NiBr2','CrI3']
+ path=C/'production-immediate.json';plan=json.loads(path.read_text());materials=materials or ['NiBr2','CrI3']
  existing=[r['array_job_id'] for r in plan['pairs'] if r.get('stage')==stage and MS[r['modelindex']]['material'] in materials]
  if existing:return existing
- assert json.loads((C/'pilot-gate.json').read_text())['passed']
+ assert (C/'immediate-queue-authorization.json').exists() or json.loads((C/'pilot-gate.json').read_text())['passed']
  sampling=json.loads((C/'pair-sampling.json').read_text());current=sum(q.stat().st_size for q in E.rglob('*') if q.is_file());bound=current+sum(sampling['materials'][MS[mi]['material']]['stages'][str(st)]['tasks'] for mi in PAIR_MODELS for st in [500,2000])*2**20
  assert bound<10*2**30,('Persistent metadata budget exceeds 10GiB',bound)
  save(C/'storage-plan.json',dict(current_bytes=current,projected_upper_bytes=bound,limit_bytes=10*2**30,raw_H_and_graphs='node-local only',sampled=True))
@@ -66,8 +70,9 @@ def active(jobs):
 
 def main():
  while (C/'amendment-in-progress.json').exists() and not json.loads((C/'amendment-in-progress.json').read_text()).get('ready'):time.sleep(10)
- recover_if_needed()
- correct_pilot_globals()
+ if not (C/'immediate-queue-authorization.json').exists():
+  recover_if_needed()
+  correct_pilot_globals()
  jobs=launch()
  if not jobs:return
  pairjobs=launch_pairs(500);localjobs=jobs
@@ -79,6 +84,9 @@ def main():
  finish('local_and_adaptive_pairs_running')
  while active(jobs):
   save(C/'execution-status.json',dict(state='local_and_adaptive_pairs_running',checked_unix=time.time(),jobs=jobs,decision=decision));time.sleep(60)
+ 
+ while (C/'immediate-queue-authorization.json').exists() and active(['27724']):
+  save(C/'execution-status.json',dict(state='production_finished_waiting_pilot_validation',checked_unix=time.time()));time.sleep(60)
  finish('incomplete_production')
  if not json.loads((E/'completion.json').read_text())['scientific_complete']:raise RuntimeError('Jobs no longer active but required artifacts/checks incomplete; see report and task logs')
  impl=json.loads((C/'implementation-sha256-before.json').read_text());save(C/'implementation-sha256-after.json',dict(all_unchanged=all(sha(q)==h for q,h in impl.items()),files={q:sha(q) for q in impl}))

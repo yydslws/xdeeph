@@ -121,3 +121,5 @@ Pilot：
 未完成项明确保留NA；completion.json的done=false，不把已提交或已完成pilot当作全实验完成。
 
 执行偏差：一次泛名aggregate导入误命中旧纳米管脚本。已改用唯一模块名并验证导入路径；5份PDF及旧SHA清单已逐字节恢复，PNG与可核对CSV保持历史SHA，较大的bands.csv缺少历史完整SHA但行数/样本一致。旧report/completion、原始数据与checkpoint未被改写。恢复证据与剩余校验局限见control/import-side-effect-incident.json。
+
+用户于2026-10-18T19:11授权立即排队，不再等待pilot作为启动依赖；36个局部任务和四个500对配对数组已实际提交，pilot继续并行验证，最终科学完成仍检查其结果。实际提交清单见control/production-immediate.json。
