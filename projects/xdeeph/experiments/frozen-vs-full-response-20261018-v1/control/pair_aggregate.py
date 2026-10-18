@@ -20,9 +20,15 @@ def aggregate():
  for mi,m in enumerate(MS):
   mat=m['material'];paths=list((E/'pairs'/m['id']).glob('*/statistics.json'));base={}
   for q in paths:
+   completion=q.parent/'completion.json';receipt=q.parent/'run/receipt.json'
+   if not completion.exists() or not receipt.exists():continue
+   if not json.loads(completion.read_text()).get('done') or not json.loads(receipt.read_text()).get('scratch_deleted'):continue
    d=json.loads(q.read_text());base[d['id1']]=d
   dftmodel=MS[0 if mat=='NiBr2' else 6]['id'];dftbase={}
   for q in (E/'pairs'/dftmodel).glob('*/statistics.json'):
+   completion=q.parent/'completion.json';receipt=q.parent/'run/receipt.json'
+   if not completion.exists() or not receipt.exists():continue
+   if not json.loads(completion.read_text()).get('done') or not json.loads(receipt.read_text()).get('scratch_deleted'):continue
    d=json.loads(q.read_text());dftbase[d['id1']]=d
   expected=500 if mat=='NiBr2' else 980
   if len(base)!=expected or len(dftbase)!=expected:

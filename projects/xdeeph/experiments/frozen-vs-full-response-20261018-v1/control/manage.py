@@ -59,9 +59,11 @@ def main():
  correct_pilot_globals()
  jobs=launch()
  if not jobs:return
+ finish('production_running')
  while active(jobs):
   save(C/'execution-status.json',dict(state='production_running',checked_unix=time.time(),jobs=jobs));time.sleep(60)
  jobs=launch_pairs()
+ finish('DFT_pairs_running')
  while active(jobs):
   save(C/'execution-status.json',dict(state='DFT_pairs_running',checked_unix=time.time(),jobs=jobs));time.sleep(60)
  finish('incomplete_production')

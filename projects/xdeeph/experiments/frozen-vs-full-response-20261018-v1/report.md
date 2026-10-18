@@ -94,7 +94,7 @@
 | NiBr2 | 500 | 1 | 124750 | 0 | 0 | 284 | 120705 | 3761 |
 | CrI3 | 980 | 100 | 4327 | 0 | 0 | 15 | 4145 | 167 |
 
-DFT比较量为 E[H(m2)]−E[frozen H(m1)→m2]，完整原磁矩模输入，冻结保留m1交换场幅。OLS含截距，bootstrap按结构对2000次；NiBr2只有1个几何组，结构对共享端点，结构对区间不代表独立几何泛化，按预注册不作跨几何确认性结论。CrI3另有按几何组bootstrap敏感性区间。Ni旧0.63–0.74是能级随构型变化的斜率，本实验能带响应斜率是另一统计量，不能直接替代。
+第4步覆盖全数据集，包含模型训练结构，不能视作独立测试集泛化证明。DFT比较量为 E[H(m2)]−E[frozen H(m1)→m2]，完整原磁矩模输入，冻结保留m1交换场幅。OLS含截距，bootstrap按结构对2000次；NiBr2只有1个几何组，结构对共享端点，结构对区间不代表独立几何泛化，按预注册不作跨几何确认性结论。CrI3另有按几何组bootstrap敏感性区间。Ni旧0.63–0.74是能级随构型变化的斜率，本实验能带响应斜率是另一统计量，不能直接替代。
 
 Pilot：
 
@@ -107,8 +107,8 @@ Pilot：
 
 冻结场/能量/电子数方法复用来源与原保护文件见control/sha256-before.json、sha256-after.json；每任务也独立核验实际读取文件。小体系无SOC全局不变性、固定填充一阶密度导数及块闭合见method-checks.json。
 
-保护核验：旧输入与模型SHA256 一致；实验新增 0.0108 GiB（上限10 GiB）；本次核验快照/share可用 3479.80 GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生图表曾因导入冲突被意外重写，详见control/import-side-effect-incident.json；无可用的原字节备份，不能宣称这些派生文件已逐字节恢复。
+保护核验：旧输入与模型SHA256 一致；实验新增 0.0143 GiB（上限10 GiB）；本次核验快照/share可用 3479.78 GiB。原始中间H仅节点本地，完成任务在统计及hash核验后删除，路径/大小/SHA256永久保留于各run/receipt.json；未完成任务不宣称已清理。HANDOFF未修改。旧纳米管实验派生文件曾因导入冲突被误写；5份PDF及旧sha256-after.json已按历史SHA256精确恢复，5张PNG与3份CSV也与历史哈希一致。bands.csv无历史完整哈希，已核对旧行数/样本，未宣称其完整字节校验。详见control/import-side-effect-incident.json。
 
 未完成项明确保留NA；completion.json的done=false，不把已提交或已完成pilot当作全实验完成。
 
-执行偏差：一次泛名aggregate导入误命中旧纳米管实验脚本，重写5组PNG/PDF和4个CSV及该实验sha256-after.json；旧report/completion、原始数据与checkpoint未被该调用改写。已改为本实验唯一模块名，事故路径与事后hash永久保留于control/import-side-effect-incident.json。
+执行偏差：一次泛名aggregate导入误命中旧纳米管脚本。已改用唯一模块名并验证导入路径；5份PDF及旧SHA清单已逐字节恢复，PNG与可核对CSV保持历史SHA，较大的bands.csv缺少历史完整SHA但行数/样本一致。旧report/completion、原始数据与checkpoint未被改写。恢复证据与剩余校验局限见control/import-side-effect-incident.json。

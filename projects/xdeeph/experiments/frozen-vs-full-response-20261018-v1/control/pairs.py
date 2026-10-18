@@ -2,6 +2,7 @@
 No sampling: array tasks retain only energy scalars and owned-raw receipts.
 """
 from response_core import *
+import local_runtime
 
 def run(mi,idx):
  assert os.environ.get('SLURM_JOB_ID');m=MS[mi];mat=m['material'];inventory=json.loads((E/'geometry-inventory.json').read_text());src=GRAPHS[mat]

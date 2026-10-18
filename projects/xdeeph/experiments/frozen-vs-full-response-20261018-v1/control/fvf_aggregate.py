@@ -35,7 +35,9 @@ def local_summary():
   fits=[];ids=[];globals_=[];energyrefs=[];globalrefs=[];globalmax=[]
   for si,s in enumerate(SEL[m['material']]['selected']):
    phase='pilot' if mi in [0,8] and si<2 else 'full';root=root_for(phase,m['id'],s['id']);path=root/'statistics.json'
-   if not path.exists():continue
+   completion=root/'completion.json';receipt=root/'run/receipt.json'
+   if not path.exists() or not completion.exists() or not receipt.exists():continue
+   if not json.loads(completion.read_text()).get('done') or not json.loads(receipt.read_text()).get('scratch_deleted'):continue
    d=json.loads(path.read_text());globalroot=E/'pilot-global'/m['id']/s['id']
    if (globalroot/'completion.json').exists() and json.loads((globalroot/'completion.json').read_text())['done']:
     corrected=json.loads((globalroot/'statistics.json').read_text());d['rows']=[q for q in d['rows'] if q['kind']!='global']+[q for q in corrected['rows'] if q['kind']=='global']
