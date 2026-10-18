@@ -49,12 +49,13 @@ def run():
   x=lambda key:np.array([v[key] for v in records]);disp=lambda a:float(np.std(a,ddof=1)/max(abs(np.mean(a)),1e-12))
   def significant(a):
    interval=ci(a[ix].mean(1));return not (interval[0]<=0<=interval[1]) and disp(a)<=.30,interval
-  md,mp=np.array(matrix_d),np.array(matrix_p);significant_local_failures=[]
+  md,mp=np.array(matrix_d),np.array(matrix_p);significant_local_failures=[];all_signed_within_10=True
   for i in range(md.shape[1]):
    for j in range(md.shape[2]):
     ad,ap=md[:,i,j],mp[:,i,j];esig,eci=significant(ad)
     stat=ap[ix].mean(1)/ad[ix].mean(1) if esig else abs(ap-ad)[ix].mean(1)
     point=float(ap.mean()/ad.mean()) if esig else float(abs(ap-ad).mean())
+    if esig and abs(point-1)>=.1:all_signed_within_10=False
     interval=ci(stat)
     signed.append(dict(material=m['material'],model=m['id'],i=i//2,a=i%2,j=j//2,b=j%2,DFT_mean_meV=float(ad.mean()),DFT_CI_low=eci[0],DFT_CI_high=eci[1],DFT_dispersion=disp(ad),significant=esig,metric='model/DFT' if esig else 'absolute error meV',value=point,CI_low=interval[0],CI_high=interval[1]))
     if i//2==j//2 and esig and np.median(abs(ap-ad)/np.maximum(abs(ad),1e-12))>.2:significant_local_failures.append([i,j])
@@ -74,10 +75,12 @@ def run():
   if np.mean(x('K_relative_Frobenius'))>3*np.mean(x('J_relative_error')):triggers.append('完整K Frobenius')
   judgements.append(dict(model=m['id'],J_significant=jsig,DFT_J_CI95=jci,J_dispersion=disp(jds),masked=bool(hidden),K_vs_J_error_factor=float(np.mean(x('K_relative_Frobenius'))/np.mean(x('J_relative_error'))),torque_relative_error_median=float(np.median(x('torque_relative_error'))),torque_relative_error_CI95=ci(np.median(x('torque_relative_error')[ix],axis=1)),torque_angle_deg_median=float(np.median(x('torque_angle_deg'))),torque_angle_deg_CI95=ci(np.median(x('torque_angle_deg')[ix],axis=1)),torque_significant=tsig))
   judgements[-1].update(masked_components=triggers if hidden else [],significant_local_failures=significant_local_failures)
+  judgements[-1]['no_masking_identifiable_components']=bool(not hidden and all_signed_within_10 and (not jsig or abs(jpoint-1)<.1) and tsig and np.median(x('torque_relative_error'))<.1)
  write(E/'structure-metrics.csv',structures);write(E/'torques.csv',torques);write(E/'cell-tangent-blocks.csv',blocks);write(E/'signed-component-summary.csv',signed);save(E/'component-summary.json',components);save(E/'judgements.json',judgements)
  rows=['| 材料 | 模型 | 分量 | 指标 | 值 [95% CI] |','|---|---|---|---|---|']
  for v in components:rows.append(f"| {v['material']} | {v['model']} | {v['component']} | {v['metric']} | "+(fmtci(v['value'],v['CI95']) if v['value'] is not None else 'NA')+' |')
  masked=[v['model']+'（'+', '.join(v['masked_components'])+'）' for v in judgements if v['masked']];sent1=('预设门槛下，标量 J 掩盖了可识别的切向磁响应误差，满足门槛的模型及分量为 '+', '.join(masked)+'。') if masked else '本实验未能按显著性门槛确证“标量 J 掩盖其他误差”；完整 K 与转矩的逐模型误差及限制见下表。'
+ if not masked and all(v['no_masking_identifiable_components'] for v in judgements):sent1='对本实验可识别且显著的切向响应分量，按预设门槛没有发现标量 J 掩盖其他误差；D、Γ及独立单离子项未被识别，无法据此判断所有磁响应。'
  sent2='局域转矩的逐模型中位相对误差为 '+ '; '.join(v['model']+' '+fmtci(v['torque_relative_error_median'],v['torque_relative_error_CI95']) for v in judgements)+'（DFT尺度离散超限者仅作为描述性补充，主表用meV绝对误差）。'
  text=sent1+'\n\n'+sent2+'\n\n'+'\n'.join(rows)+'\n\n约束 DFT 中真实转矩被约束场平衡，而数据里没有约束场。所以本实验只检验模型 H 是否复现 DFT H 的冻结场响应，不检验这些响应是否就是物理磁响应。\n\n全部8参考明显非共线，D、Γ、单离子项和对称性强制D=0无法由本实验唯一识别；K_ii仅为局域曲率。完整K是当前周期胞q=0矩阵，包含所有磁性位点及对角块；逐周期像近邻切向块及其谱见v1原结果，不能将胞求和块当成单条键。\n\n步长0.02/0.01/0.005 rad，最终取0.005。能量中心差分、HF转矩、K对称残差及k检查保存在逐任务JSON。bootstrap按4个结构配对2000次、seed20261018；区间不代表材料总体。主表显著性受DFT跨零及sample标准差/均值>30%限制。\n\n逐结构完整K Frobenius误差与J误差见structure-metrics.csv；逐位点转矩及夹角见torques.csv；完整块元素与本征值见逐任务result JSON。CPU/fp64/bs=1，无训练、无DFT、无搜索。\n'
  text+='\n| 模型 | 转矩方向中位夹角 ° [95% CI] | K误差/J误差倍数 |\n|---|---|---|\n'

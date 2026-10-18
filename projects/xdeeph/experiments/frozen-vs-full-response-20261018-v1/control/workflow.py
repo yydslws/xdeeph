@@ -28,13 +28,14 @@ def run(mi,si,phase):
  try:
   with t:
    predpaths=infer_task(t,m,records);counts,S=p.sb_for(rec,mat,prot);u=unit(rec);nelec=288 if mat=='NiBr2' else 280
+   with p.h5py.File(predpaths[records[0][1]]) as hf:assert hf['entries'].dtype==np.complex128,('native output dtype',hf['entries'].dtype)
    H0=p.pc.read_hdf5_blocks(predpaths[records[0][1]],rec['edge_key'],counts);Hz=p.pc.read_hdf5_blocks(predpaths[records[1][1]],rec['edge_key'],counts);maxh=max(float(abs(a-b).max()) for a,b in zip(H0,Hz));assert all(h.dtype==np.complex128 for h in H0)
    with threadpool_limits(limits=int(os.environ.get('SLURM_CPUS_PER_TASK','1'))):
     band=Bands(rec,counts,S,nelec,8);e0,g0,_=band.evaluate(H0);ez,gz,_=band.evaluate(Hz);zero=dict(passed=maxh<=1e-10 and abs(e0-ez)<=1e-10,max_H_difference_eV=maxh,energy_difference_eV=ez-e0,original_energy_eV=e0,gap_eV=g0)
     save(root/'zero-check.json',zero);assert zero['passed'],zero
     rows=[];checks=[]
     if phase!='zero':
-     fine=Bands(rec,counts,S,nelec,12) if phase=='pilot' else None
+     fine=Bands(rec,counts,S,nelec,12) if phase.startswith('pilot') else None
      for k,state in enumerate(states[2:],2):
       H=p.pc.read_hdf5_blocks(predpaths[records[k][1]],rec['edge_key'],counts);F=freeze(H0,rec['edge_key'],counts,u,state['v']);ef,gf,W=band.evaluate(F,True);eh,gh,_=band.evaluate(H);parts=decomposition([a-b for a,b in zip(H,F)],W,rec,S)
       row={a:b for a,b in state.items() if a!='v'};row.update(E_full_eV=eh,E_frozen_eV=ef,delta_full_meV=(eh-e0)*1000,delta_frozen_meV=(ef-e0)*1000,relax_meV=(eh-ef)*1000,first_order_meV=sum(parts.values())*1000,gap_full_eV=gh,gap_frozen_eV=gf,blocks_meV={a:b*1000 for a,b in parts.items()});rows.append(row)
@@ -47,6 +48,7 @@ def run(mi,si,phase):
      checkrows=[]
      for a,b in itertools.product(range(2),repeat=2):
       group=[r for r in checks if r['kind']=='pair' and r['a']==a and r['b']==b]
+      if not group:continue
       for source in ['frozen','full']:
        x=sum(r['si']*r['sj']*r[source+'_8_eV'] for r in group)/4*1000/np.deg2rad(20)**2;y=sum(r['si']*r['sj']*r[source+'_12_eV'] for r in group)/4*1000/np.deg2rad(20)**2;change=abs(x-y)/max(abs(y),.01);checkrows.append(dict(kind='pair_K',a=a,b=b,source=source,k8_meV=x,k12_meV=y,relative_change=change,passed=change<.01))
      f0,_,_=fine.evaluate(H0)

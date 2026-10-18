@@ -2,6 +2,7 @@
 from response_core import *
 import subprocess,math,traceback
 from fvf_finalize import finish
+from pilot_recovery import recover_if_needed,root_for,correct_pilot_globals
 
 def submit(args,name,script,extra=(),dependency=None):
  cmd=['sbatch','--parsable','--job-name='+name,'--exclude=qdd10nb24a01g1','--output='+str(E/'logs'/(name+'-%j.out')),'--error='+str(E/'logs'/(name+'-%j.err')),*args]
@@ -13,8 +14,11 @@ def gate():
  assert json.loads((E/'method-checks.json').read_text())['passed']
  for mi in [0,8]:
   for si in [0,1]:
-   m=MS[mi];sid=SEL[m['material']]['selected'][si]['id'];root=E/'pilot'/m['id']/sid
-   entry={name:json.loads((root/(name+'.json')).read_text()) for name in ['zero-check','k-check','completion','resources']};records.append(dict(model=m['id'],structure=sid,**entry));resources.append(entry['resources'])
+   m=MS[mi];sid=SEL[m['material']]['selected'][si]['id'];root=root_for('pilot',m['id'],sid)
+   entry={name:json.loads((root/(name+'.json')).read_text()) for name in ['zero-check','k-check','completion','resources']};globalroot=E/'pilot-global'/m['id']/sid
+   if globalroot.exists():
+    assert json.loads((globalroot/'completion.json').read_text())['done'];globalcheck=json.loads((globalroot/'k-check.json').read_text());entry['k-check']['passed']=entry['k-check']['passed'] and globalcheck['passed'];entry['corrected_global_check']=globalcheck
+   records.append(dict(model=m['id'],structure=sid,**entry));resources.append(entry['resources'])
  passed=all(r['zero-check']['passed'] and r['k-check']['passed'] and r['completion']['done'] for r in records);save(C/'pilot-gate.json',dict(passed=passed,pilots=records));return passed,resources
 
 def launch():
@@ -37,7 +41,10 @@ def launch_pairs():
  if plan['pairs']:return [r['array_job_id'] for r in plan['pairs']]
  for mi,m in enumerate(MS):
   for si,s in enumerate(SEL[m['material']]['selected']):
-   phase='pilot' if mi in [0,8] and si<2 else 'full';root=E/phase/m['id']/s['id'];assert json.loads((root/'completion.json').read_text())['done'];assert json.loads((root/'run/receipt.json').read_text())['scratch_deleted']
+   phase='pilot' if mi in [0,8] and si<2 else 'full';root=root_for(phase,m['id'],s['id']);assert json.loads((root/'completion.json').read_text())['done'];assert json.loads((root/'run/receipt.json').read_text())['scratch_deleted']
+ endpoint_jobs=sum(500 if m['material']=='NiBr2' else 980 for m in MS);current=sum(q.stat().st_size for q in E.rglob('*') if q.is_file());bound=current+endpoint_jobs*2**20
+ assert bound<10*2**30,('Conservative persistent statistics budget exceeds 10GiB',bound)
+ save(C/'storage-plan.json',dict(current_bytes=current,endpoint_jobs=endpoint_jobs,conservative_metadata_bytes_per_endpoint=2**20,projected_upper_bytes=bound,limit_bytes=10*2**30,raw_H_and_graphs='node local only, no persistent raw fallback'))
  for mi,m in enumerate(MS):
   n=500 if m['material']=='NiBr2' else 980
   jid=submit(['--cpus-per-task=8','--mem='+str(plan['memory_MiB'])+'M','--time=720','--array=0-'+str(n-1)+'%12'],f'fvf-pairs-{mi}','pairs.sbatch',[mi]);plan['pairs'].append(dict(array_job_id=jid,modelindex=mi,endpoints=n,all_unordered_pairs=True));plan['all_jobs'].append(jid);save(path,plan)
@@ -48,6 +55,8 @@ def active(jobs):
  cmd=['squeue','--noheader','--jobs='+','.join(jobs),'--format=%i %T'];r=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE);return bool(r.stdout.strip())
 
 def main():
+ recover_if_needed()
+ correct_pilot_globals()
  jobs=launch()
  if not jobs:return
  while active(jobs):
@@ -56,7 +65,7 @@ def main():
  while active(jobs):
   save(C/'execution-status.json',dict(state='DFT_pairs_running',checked_unix=time.time(),jobs=jobs));time.sleep(60)
  finish('incomplete_production')
- if not json.loads((E/'completion.json').read_text())['done']:raise RuntimeError('Jobs no longer active but required artifacts/checks incomplete; see report and task logs')
+ if not json.loads((E/'completion.json').read_text())['scientific_complete']:raise RuntimeError('Jobs no longer active but required artifacts/checks incomplete; see report and task logs')
  impl=json.loads((C/'implementation-sha256-before.json').read_text());save(C/'implementation-sha256-after.json',dict(all_unchanged=all(sha(q)==h for q,h in impl.items()),files={q:sha(q) for q in impl}))
  save(C/'execution-status.json',dict(state='complete',checked_unix=time.time()))
 

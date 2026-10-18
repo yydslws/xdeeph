@@ -13,7 +13,7 @@ def intervals(x,y,groups=None):
  for _ in range(2000):
   sel=rng.integers(0,len(x),len(x)) if groups is None else np.concatenate([ix[k] for k in rng.integers(0,len(ix),len(ix))]);r=regress(x[sel],y[sel])
   if r is not None:rows.append(r)
- return {key:[float(v) for v in np.quantile([r[key] for r in rows if r[key] is not None],[.025,.975])] for key in ['slope','intercept_meV','R2']} if rows else None
+ return {key:([float(v) for v in np.quantile([r[key] for r in rows if r[key] is not None],[.025,.975])] if any(r[key] is not None for r in rows) else None) for key in ['slope','intercept_meV','R2']} if rows else None
 
 def aggregate():
  inventory=json.loads((E/'geometry-inventory.json').read_text());pairs=list(csv.DictReader((E/'same-geometry-pairs.csv').open()));summary=[]
@@ -35,8 +35,9 @@ def aggregate():
    if pair['material']!=mat:continue
    a,b=pair['id1'],pair['id2'];df=(dftbase[b]['sources']['DFT']['full_energy_eV']-dindexed[a][b])*1000;mod=(base[b]['sources']['model']['full_energy_eV']-indexed[a][b])*1000;rows.append(dict(id1=a,id2=b,geometry=int(pair['geometry']),angle_rms_deg=float(pair['angle_rms_deg']),DFT_relax_meV=df,model_relax_meV=mod))
   csvout(E/(m['id']+'-DFT-response.csv'),rows);x=np.array([r['DFT_relax_meV'] for r in rows]);y=np.array([r['model_relax_meV'] for r in rows]);g=np.array([r['geometry'] for r in rows]);r=regress(x,y);bs=intervals(x,y);geo=intervals(x,y,g);eligible=next(a['confirmatory_eligible'] for a in inventory['summary'] if a['material']==mat);judgement='未达到预注册几何组/结构对数量，描述性结果'
-  if r is not None and eligible:
+  if r is not None:
    judgement='模型学到了DFT的自洽响应' if bs['slope'][0]<=1<=bs['slope'][1] and r['R2']>.8 else '模型低估自洽响应' if bs['slope'][1]<1 else '未满足学到DFT自洽响应的标准'
+   if not eligible:judgement+='（单几何内描述性比较，未达到确认性几何组门槛）'
   summary.append(dict(model=m['id'],material=mat,complete=True,pairs=len(rows),geometry_groups=len(set(g)),confirmatory_eligible=eligible,regression=r,CI95=bs,geometry_bootstrap_CI95=geo,judgement=judgement))
  save(E/'DFT-summary.json',summary);return summary
 if __name__=='__main__':aggregate()

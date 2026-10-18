@@ -12,7 +12,9 @@ def run(mi,idx):
  root=E/'pairs'/m['id']/sid;root.mkdir(parents=True,exist_ok=True);records=[(idx,sid,None)];prot=p.Protection(root/'protection');prot.add(Path(m['split']),C/'pairs.py',C/'response_core.py',C/'predeclared.md');save(root/'shared-source-protection.json',dict(manifest=str(C/'sha256-before.json'),graph=str(src),graph_sha256=json.loads((C/'sha256-before.json').read_text())[str(src)],policy='Shared graph/checkpoints additionally verified globally at experiment begin/end; selected copied model files verified by Task.model and Task.finish'));t=p.LocalTask('response-pairs-'+m['id']+'-'+sid,root/'run',peak_bytes=8*2**30,model_id=m['id']);mon=p.Monitor(t.scratch);passed=False
  try:
   with t:
-   predictions=infer_task(t,m,records);counts,S=p.sb_for(rec,mat,prot);H=p.pc.read_hdf5_blocks(predictions[sid],rec['edge_key'],counts);u=unit(rec);include_dft=mi in [0,6];sources={'model':H}
+   predictions=infer_task(t,m,records)
+   with p.h5py.File(predictions[sid]) as hf:assert hf['entries'].dtype==np.complex128,('native output dtype',hf['entries'].dtype)
+   counts,S=p.sb_for(rec,mat,prot);H=p.pc.read_hdf5_blocks(predictions[sid],rec['edge_key'],counts);u=unit(rec);include_dft=mi in [0,6];sources={'model':H}
    if include_dft:sources['DFT']=p.pc.decode_graph_labels(rec['label'],rec['shape_mask'],rec['edge_key'],counts,19)
    result={};nelec=288 if mat=='NiBr2' else 280
    with threadpool_limits(limits=int(os.environ.get('SLURM_CPUS_PER_TASK','1'))):
