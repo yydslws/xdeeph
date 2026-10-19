@@ -1,4 +1,5 @@
 import csv
+import datetime as dt
 import json
 import os
 import subprocess
@@ -20,16 +21,18 @@ class JobStatusSnapshotTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
+        # Keep fixture records inside the production recent-record window.
+        submitted_at = dt.datetime.now(dt.timezone.utc).isoformat()
         training = self.root / "control/training/exp/run"
         training.mkdir(parents=True)
         (training / "submission.json").write_text(json.dumps({
-            "job_id": "15231", "submitted_at": "2026-10-01T14:32:30+00:00"
+            "job_id": "15231", "submitted_at": submitted_at
         }), encoding="utf-8")
         evaluation = self.root / "control/evaluations/eval"
         evaluation.mkdir(parents=True)
         (evaluation / "submission.json").write_text(json.dumps({
             "job_id": "15228", "indices": [11, 12],
-            "submitted_at": "2026-10-01T14:31:56+00:00"
+            "submitted_at": submitted_at
         }), encoding="utf-8")
         (self.root / "experiments/eval").mkdir(parents=True)
         (self.root / "experiments/eval/tasks.json").write_text(json.dumps([
