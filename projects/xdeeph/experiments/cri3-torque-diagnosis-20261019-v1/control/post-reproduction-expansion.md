@@ -1,0 +1,5 @@
+# Expansion after the pilot reproduction gate
+
+The one-model/one-structure pilot numerical gate consists of both original-baseline reproductions, direct torques.csv agreement <1e-10 meV, original-input clipping verification and resource preflight. Full dispatch waits for that gate; it need not wait for the pilot structure's other 14 block counterfactual solves and two fine-k solves. The pilot's remaining diagnosis continues unchanged, and final publication still requires its full completion/resource/hash/deletion receipts. No active or queued job is cancelled, paused or modified.
+
+A second small dispatcher expands only after this gate, using 128 logical CPUs and 96 GiB per independent structure to reduce repeated eigensolver latency, CPU only. The original waiting coordinator is retained and later dispatches through an idempotent lock: already completed structures are verified and skipped. A single original coordinator performs final aggregation. This adds no models, structures, numerical settings or scientific analyses; it changes dispatch efficiency only. All newly created H stays node-local and all shared outputs remain subject to the 5 GiB cap.
