@@ -1,0 +1,3 @@
+# Resource backfill after the reproduction gate
+
+The relevant Slurm resource snapshot shows only one entire 128-logical-CPU node available; other usable nodes have 32–64 free CPUs. Additional 32-CPU entries in reverse structure order can use those resources. The per-structure claim lock admits exactly one numerical worker; duplicate entries verify completed output and exit. Running/queued scientific jobs are neither cancelled nor modified, and original source files remain protected. This dispatch adjustment changes no numerical settings. The pilot and all completed/task resource/deletion/hash receipts remain mandatory for final aggregation. Resource request/submission records are retained permanently here.

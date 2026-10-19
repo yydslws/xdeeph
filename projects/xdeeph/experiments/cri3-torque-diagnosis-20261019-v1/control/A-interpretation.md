@@ -1,0 +1,5 @@
+# A interpretation after the predeclared regression
+
+All four CrI3 model fits have a>0 and b>0 with structure-bootstrap 95% intervals excluding zero. Thus a mixed intercept-plus-proportional description is supported; only B16-long meets the predeclared quantitative fixed-floor-dominance criterion. A positive intercept alone does not establish fixed-floor dominance. All six NiBr2 model intercept intervals include zero, while their positive slope intervals exclude zero, consistent with predominantly proportional error over these sampled torques. These are descriptive regressions on four structures, not evidence for an identified stochastic noise mechanism.
+
+Equal-model average site-median absolute error: CrI3/NiBr2=2.061776196; after actual per-site magnetic-moment normalization=0.821583538 (the symmetric fold difference is about 1.217). The designated Ni G96-long comparison is 1.996412574 before and 0.794912420 after normalization. Both comparisons satisfy the user-defined <1.5-fold criterion. This does not imply the normalized Hamiltonian blocks or all physical-response errors are identical across materials.
