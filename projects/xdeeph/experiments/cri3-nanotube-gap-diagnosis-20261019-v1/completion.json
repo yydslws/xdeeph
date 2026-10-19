@@ -1,6 +1,6 @@
 {
-  "status": "incomplete",
-  "complete": false,
+  "status": "complete",
+  "complete": true,
   "stages": {
     "0": {
       "complete": true,
@@ -62,7 +62,7 @@
       ]
     },
     "C": {
-      "complete": false,
+      "complete": true,
       "variants": [
         {
           "variant": "I-height-match",
@@ -80,9 +80,44 @@
             59
           ],
           "share_bytes": 410838957
+        },
+        {
+          "variant": "radius-minus1pct",
+          "complete": true,
+          "k_indices": [
+            0,
+            7,
+            13,
+            20,
+            26,
+            33,
+            39,
+            46,
+            52,
+            59
+          ],
+          "share_bytes": 625259649
+        },
+        {
+          "variant": "radius-plus1pct",
+          "complete": true,
+          "k_indices": [
+            0,
+            7,
+            13,
+            20,
+            26,
+            33,
+            39,
+            46,
+            52,
+            59
+          ],
+          "share_bytes": 838007361
         }
       ],
-      "elapsed_seconds": 560.4741389751434
+      "elapsed_seconds": 1590.9974286556244,
+      "predeclared_unchanged": true
     },
     "D": {
       "status": "conditional_skip",
@@ -101,16 +136,46 @@
       "shift_eV": -0.0020466466300828046,
       "shift_MAE_meV": 8.858140927012531,
       "s": 0.982716997864201,
-      "c_eV": -0.0030287519773142344,
-      "affine_MAE_meV": 2.333244879798228,
+      "c_eV": -0.00302875197731425,
+      "affine_MAE_meV": 2.333244879798229,
       "sampled_gap_eV": 0.8216210339592456,
+      "baseline_sampled_gap_eV": 0.8345847046001351
+    },
+    {
+      "variant": "radius-minus1pct",
+      "model": "CrI3-G160-long-seed42",
+      "mag": "radial",
+      "domain": "edge20",
+      "kpoints": 10,
+      "raw_MAE_meV": 4.528234528205521,
+      "shift_eV": 0.002202633433783241,
+      "shift_MAE_meV": 4.16315908355096,
+      "s": 1.0077400295047954,
+      "c_eV": 0.0027675997598761966,
+      "affine_MAE_meV": 2.7204016189622577,
+      "sampled_gap_eV": 0.8382935319725862,
+      "baseline_sampled_gap_eV": 0.8345847046001351
+    },
+    {
+      "variant": "radius-plus1pct",
+      "model": "CrI3-G160-long-seed42",
+      "mag": "radial",
+      "domain": "edge20",
+      "kpoints": 10,
+      "raw_MAE_meV": 6.569723709020128,
+      "shift_eV": -0.002741619935284767,
+      "shift_MAE_meV": 6.487094147045012,
+      "s": 0.9874837233082762,
+      "c_eV": -0.0029110961720524168,
+      "affine_MAE_meV": 2.7978736235802906,
+      "sampled_gap_eV": 0.8251689321123674,
       "baseline_sampled_gap_eV": 0.8345847046001351
     }
   ],
   "clipped_moments": {
     "I-height-match": [],
     "radius-minus1pct": [],
-    "radius-plus1pct": null
+    "radius-plus1pct": []
   },
   "finalizer_job": {
     "job_id": "30195",
@@ -162,8 +227,8 @@
     "memory_GiB": 64,
     "share_cap_bytes": 10737418240
   },
-  "retained_experiment_bytes": 624514870,
-  "share_available_bytes": 4963656806400,
+  "retained_experiment_bytes": 838013132,
+  "share_available_bytes": 4963424227328,
   "audit_sha256": {
     "variants/I-height-match/audit/hamiltonian_pred.h5": "57034c816d7ff79a662e627115717d2543306f84d5328e6a7b918fb813442778",
     "variants/I-height-match/audit/overlap.dat": "56382b86f20944e197676d8aaba40971c83d0e02fcf32cd02b613cd6b96f79ca",

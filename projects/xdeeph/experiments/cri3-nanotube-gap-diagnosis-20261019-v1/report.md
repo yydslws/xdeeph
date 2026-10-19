@@ -5,7 +5,7 @@
 |paper-xDeepH|radial|1.1658|1.0013599|1.0910|—|—|
 |CrI3-G160-short-seed42|radial|5.5304|1.0105281|1.3674|4.6794|未测（C仅G160-long径向）|
 |CrI3-B16-short-seed42|radial|7.2789|1.0140597|1.1830|6.4279|未测（C仅G160-long径向）|
-|CrI3-G160-long-seed42|radial|4.4527|1.0085229|1.1287|3.6017|I-height-match: 8.8581|
+|CrI3-G160-long-seed42|radial|4.4527|1.0085229|1.1287|3.6017|I-height-match: 8.8581；radius-minus1pct: 4.1632；radius-plus1pct: 6.4871|
 |CrI3-B16-long-seed42|radial|4.2513|1.0082130|1.0825|3.4003|未测（C仅G160-long径向）|
 |paper-xDeepH|fm|1.3195|1.0011719|1.1964|—|—|
 |CrI3-G160-short-seed42|fm|6.4388|1.0123104|1.5829|5.7060|未测（C仅G160-long径向）|
@@ -40,6 +40,8 @@ outer I径向移动 -0.040093756 Å，平均Cr–I 2.767367900→2.744250808 Å�
 |变体|同20带平移后MAE meV|中点对齐原始MAE meV|s|缩放后MAE meV|
 |---|---:|---:|---:|---:|
 |I-height-match|8.858141|8.858141|0.98271700|2.333245|
+|radius-minus1pct|4.163159|4.528235|1.00774003|2.720402|
+|radius-plus1pct|6.487094|6.569724|0.98748372|2.797874|
 
 C的零点由相同采样点的VBM/CBM定义，平移后MAE不受这个零点选择影响；新变体全路径未采样部分的极值不作推断。C-by-band.csv和C-by-k.csv给出分布，C-sensitivity.csv另列旧论文DFT能窗。达到2 meV说明这种结构变化的幅度足够，并不证明论文结构恰有这种变化，也不证明主要差异已经被实际结构解释。未用C结果为其他模型或铁磁补填变化量。
 
@@ -47,4 +49,4 @@ CPU、fp64、bs=1，无训练，无DFT。直接导入原 bands_workflow.py 的 c
 
 先 I高度/ΓZ pilot，pilot.json确认Hermiticity、S正定、输出与占用后才扩展；predeclared.md运行期间保持不变，执行说明另记 control/execution-notes.md。H/S只在节点本地临时目录使用，完成后只删除本任务生成的内容；每变体 cleanup-manifest.json/cleanup.json记录删除。仅 I-height-match/audit 保留一个结构完整原始H与S作为审计，其他变体无原始H/S常驻。各变体实际推理输入图另存input-graphs/并保存SHA256；旧模型/图/split/配置和日志均保持原位。
 
-任务状态：未完成（以completion.json为准）。保护文件SHA256检查 3866 项，变化：[]。新增目录字节（不计只读gate符号引用）：624514436；上限10GiB。/share可用：4963656806400 bytes。旧实验、模型、split、训练配置/日志和HANDOFF未写入。
+任务状态：完成。保护文件SHA256检查 3866 项，变化：[]。新增目录字节（不计只读gate符号引用）：838012999；上限10GiB。/share可用：4963424227328 bytes。旧实验、模型、split、训练配置/日志和HANDOFF未写入。
