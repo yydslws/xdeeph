@@ -1,0 +1,3 @@
+# Tangent-coordinate angle reporting
+
+Original noncollinear.fields computes the tangent basis T_i from the fixed unit magnetic direction u_i; it does not depend on H. All block replacements and k checks keep the same rec/magmom and therefore the same original orthonormal 3×2 T_i. Consequently (T_i t1)·(T_i t2)=t1·t2 and ||T_i t||=||t||. The direction angles computed using the two original tangent components in analyze.py are exactly the angles of the corresponding three-dimensional torques; no independent torque definition or tangent basis is introduced. This is also how the original aggregate.py computes its torque direction column.
