@@ -10,7 +10,7 @@ def load(p):return json.loads(p.read_text())
 def save(p,v):p.write_text(json.dumps(v,indent=2,ensure_ascii=False,allow_nan=False)+'\n')
 def csvout(p,rows):
  if not rows:return
- with p.open('w') as f:w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+ with p.open('w') as f:w=csv.DictWriter(f,fieldnames=list(dict.fromkeys(k for row in rows for k in row)));w.writeheader();w.writerows(rows)
 def ci(v):return np.percentile(v,[2.5,97.5],axis=0).tolist()
 def fmt(v,d=4):
  if v is None:return 'NA'
