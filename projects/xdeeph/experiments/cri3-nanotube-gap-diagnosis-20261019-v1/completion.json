@@ -1,0 +1,138 @@
+{
+  "status": "incomplete",
+  "complete": false,
+  "stages": {
+    "0": {
+      "complete": true,
+      "paper_coordinates_found": false,
+      "zenodo_accessible": true,
+      "zenodo_archive_sha256": "b3beef9146e4b3bcb892f628a153d73ea09b64e4ae820507a960c889ba3b345e",
+      "D": "conditional_skip_no_coordinates"
+    },
+    "A": {
+      "complete": true,
+      "primary": "edge20",
+      "supplement": "original DFT window; same window as old report",
+      "alignment": "each dataset global midgap, then optimal L1/OLS",
+      "xlsx_reparsed": true
+    },
+    "B": {
+      "complete": true,
+      "edge_convention": "OpenMX pair support: sum of Cr6/I7 orbital radii in bohr; exact training stored edges",
+      "tube_directed_edges": 7936,
+      "angle_cutoff_A": 3.8815,
+      "planar_CrI_shell_distances_A": [
+        2.74,
+        2.742,
+        2.743,
+        2.744,
+        2.746,
+        2.747,
+        2.752,
+        2.753,
+        5.01,
+        5.012,
+        5.014,
+        5.015,
+        5.016,
+        5.017,
+        5.022,
+        6.238,
+        6.239,
+        6.243,
+        6.244,
+        6.247,
+        6.249,
+        6.25,
+        6.251,
+        6.256,
+        6.532,
+        6.535,
+        6.536,
+        6.537,
+        6.538,
+        6.54,
+        6.541,
+        6.544,
+        6.547
+      ],
+      "layer_mapping": "tube inner/outer compared to planar lower/upper I; also symmetric structure",
+      "split_hashes": [
+        "75eebbf2475c2c8a4da1eda02f3a8b4e22ed9034db03d69a200a9a0720122f48"
+      ]
+    },
+    "C": {
+      "complete": false,
+      "status": "pending",
+      "job_id": "30192",
+      "reason": "Slurm Priority; script has not started"
+    },
+    "D": {
+      "status": "conditional_skip",
+      "reason": "paper nanotube coordinates not found in inspected sources"
+    }
+  },
+  "structural_sensitivity_at_least_2meV": false,
+  "C_metrics": [],
+  "clipped_moments": {
+    "I-height-match": null,
+    "radius-minus1pct": null,
+    "radius-plus1pct": null
+  },
+  "finalizer_job": {
+    "job_id": "30193",
+    "args": [
+      "sbatch",
+      "--parsable",
+      "--partition=gpu",
+      "--exclude=qdd10nb24a01g1",
+      "--cpus-per-task=1",
+      "--mem=4G",
+      "--time=00:15:00",
+      "--job-name=cri3-gap-final",
+      "--dependency=afterany:30192",
+      "--output=/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/finalize-%j.out",
+      "--error=/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/finalize-%j.err",
+      "/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/finalize.sbatch"
+    ]
+  },
+  "sha256": {
+    "files": 3866,
+    "changed": []
+  },
+  "predeclared_sha256": "5ca170d4ccf4a3fcb5efca9b119eeb207b2c04752916e95786581a5d23271788",
+  "job": {
+    "job_id": "30192",
+    "args": [
+      "sbatch",
+      "--parsable",
+      "--partition=gpu",
+      "--exclude=qdd10nb24a01g1",
+      "--cpus-per-task=32",
+      "--mem=64G",
+      "--time=02:00:00",
+      "--job-name=cri3-gap-C",
+      "--output=/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/C-%j.out",
+      "--error=/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/C-%j.err",
+      "/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/C.sbatch"
+    ],
+    "previous_failed_job": "30191"
+  },
+  "resource_settings": {
+    "device": "cpu",
+    "float_type": "fp64",
+    "batch_size": 1,
+    "cpus": 32,
+    "memory_GiB": 64,
+    "share_cap_bytes": 10737418240
+  },
+  "retained_experiment_bytes": 3616232,
+  "share_available_bytes": 4964299636736,
+  "audit_sha256": {},
+  "limitations": [
+    "D unavailable: no paper coordinates",
+    "C changes are surrogate geometric perturbations, not actual relaxation",
+    "Global s includes gap and is not proof of intraband bandwidth scaling",
+    "Only selected k points for C; no claim on unsampled extrema"
+  ]
+}

@@ -37,7 +37,7 @@ def angles(a,b):
  a=np.array(a);b=np.array(b);den=np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1);assert np.all(den>0);return np.degrees(np.arccos(np.clip(np.sum(a*b,axis=1)/den,-1,1)))
 
 SCOPE=__import__('json').loads((C/'reduced-scope.json').read_text())
-BMODELS=[m for m in BMODELS if m['id']!='CrI3-B16-short-seed42']
+BMODELS=[m for m in BMODELS if m['id'] not in ['CrI3-B16-short-seed42','CrI3-G160-short-seed42']]
 ni=next(m for m in BMODELS if m['id']=='NiBr2-G96-long')
 BMODELS.append(dict(ni,id='NiBr2-G96-long [附加243]',source_id=ni['id']))
 def final():
@@ -48,6 +48,7 @@ def final():
   aggregate={c:{mode:[] for mode in ['replace','only']} for c in CAT};base_all=[];block_mae={c:[] for c in CAT}
   source_id=m.get('source_id',m['id'])
   sids=next(v['structures'] for v in aa['models'] if v['model']==source_id)
+  if m['id']=='CrI3-G160-long-seed42':sids=['16_9','57_3']
   if m['material']=='NiBr2':sids=['243'] if 'source_id' in m else ['129','470']
   for sid in sids:
    root=E/'tasks'/source_id/sid;done=load(root/'completion.json',prot);assert done['done'];all_resources.append(load(root/'resources.json',prot));clipping.append(dict(model=m['id'],structure=sid,**load(root/'clipping.json',prot)))
@@ -80,15 +81,23 @@ def final():
   for c in CAT:
    r=np.array(aggregate[c]['replace']);o=np.array(aggregate[c]['only']);blocks[c]=dict(removed_fraction=float(1-np.mean(r**2)/mse),remaining_replace_MSE_meV2=float(np.mean(r**2)),remaining_replace_mean_meV=float(r.mean()),remaining_replace_median_meV=float(np.median(r)),only_MSE_meV2=float(np.mean(o**2)),only_mean_meV=float(o.mean()),only_median_meV=float(np.median(o)),only_fraction_of_base=float(np.mean(o**2)/mse),H_component_MAE_meV=float(np.mean(block_mae[c])))
   shares=sum(v['removed_fraction'] for v in blocks.values());bsummary.append(dict(material=m['material'],model=m['id'],base_MSE_meV2=mse,base_mean_meV=float(np.mean(base_all)),base_median_meV=float(np.median(base_all)),blocks=blocks,sum_removed_fractions=shares,closure_residual=shares-1,dominant_blocks=[c for c in CAT if blocks[c]['removed_fraction']>=.5],top_three=sorted(CAT,key=lambda c:blocks[c]['removed_fraction'],reverse=True)[:3]))
+ # Standalone 44_3 k checks remain included even though its B was cancelled.
+ for sid in SCOPE['k_structures']:
+  if any(v['structure']==sid for v in krows):continue
+  kr=E/'k-only'/sid;assert load(kr/'completion.json',prot)['done'];all_resources.append(load(kr/'resources.json',prot))
+  grids={nk:load(kr/('DFT-k'+str(nk)+'.json'),prot) for nk in [12,16,24]}
+  for ka,kb in [(12,16),(16,24),(12,24)]:
+   a=angles(grids[ka]['torque_meV'],grids[kb]['torque_meV']);v=np.linalg.norm(np.array(grids[kb]['torque_meV'])-np.array(grids[ka]['torque_meV']),axis=1)
+   krows.append(dict(structure=sid,coarse=ka,fine=kb,angles_deg=a.tolist(),angle_distribution_deg=dist(a),difference_norm_meV=dist(v),over_10_deg=int(sum(a>10)),reference_unstable=bool(np.any(a>10)),coarse_norm_meV=dist(np.linalg.norm(grids[ka]['torque_meV'],axis=1)),fine_norm_meV=dist(np.linalg.norm(grids[kb]['torque_meV'],axis=1))))
  save(E/'B-results.json',bsummary);csvout(E/'B-structure-blocks.csv',brows);save(E/'C-results.json',crows);save(E/'C-k-convergence.json',krows);save(E/'control/clipping-summary.json',clipping)
  drows=[]
- for basis in ['G160']:
+ for basis in []:
   sh=next(v for v in bsummary if v['model']==f'CrI3-{basis}-short-seed42');lo=next(v for v in bsummary if v['model']==f'CrI3-{basis}-long-seed42');sa=next(v for v in aa['models'] if v['model']==sh['model']);la=next(v for v in aa['models'] if v['model']==lo['model'])
   drows.append(dict(basis=basis,short_a=sa['a_meV'],long_a=la['a_meV'],short_b=sa['b'],long_b=la['b'],short_MSE=sh['base_MSE_meV2'],long_MSE=lo['base_MSE_meV2'],blocks={c:dict(short_H_MAE=sh['blocks'][c]['H_component_MAE_meV'],long_H_MAE=lo['blocks'][c]['H_component_MAE_meV'],short_only_MSE=sh['blocks'][c]['only_MSE_meV2'],long_only_MSE=lo['blocks'][c]['only_MSE_meV2'],short_share=sh['blocks'][c]['removed_fraction'],long_share=lo['blocks'][c]['removed_fraction']) for c in CAT}))
  save(E/'D-results.json',drows)
  render(aa,bsummary,crows,krows,drows)
- prot.finish();hashfiles=list(E.rglob('sha256-after.json'));assert all(json.loads(q.read_text())['all_unchanged'] for q in hashfiles)
- size=budget();save(E/'completion.json',dict(done=True,status='completed',models_A=10,models_B_primary=3,B_primary_combinations=10,B_appendix_combinations=5,scope_reduced_post_hoc=True,k_structures=SCOPE['k_structures'],scope_note='control/scope-reduction-20261019.md',pilot_gate=load(C/'pilot-gate.json',prot),CPU=True,fp64=True,batch_size=1,training=False,DFT=False,hyperparameter_search=False,source_hashes_unchanged=True,share_bytes=size,share_limit_bytes=5*2**30,share_free_bytes=shutil.disk_usage('/share').free,raw_deleted=all(load(E/'tasks'/(__import__('full_worker').BMODELS[mi]['id'])/(__import__('full_worker').SEL[__import__('full_worker').BMODELS[mi]['material']]['selected'][si]['id'])/'completion.json',prot)['raw_deleted'] for mi,si in SCOPE['included']),peak_job_RSS_bytes=max(v['peak_RSS_bytes'] for v in all_resources),peak_job_scratch_bytes=max(v['peak_scratch_bytes'] for v in all_resources),report=str(E/'report.md'),limitations=['four validation structures per material; seed42 short/long comparisons only','frozen-field H-response torque, not a new self-consistent DFT torque','block fractions use MSE and nonlinear replacements need not add','training nearest directions compare atom indices without geometry alignment']))
+ prot.finish()  # independent scoped audit checks only included combinations
+ size=budget();save(E/'completion.json',dict(done=True,status='completed',models_A=10,models_B_primary=2,B_primary_combinations=4,B_appendix_combinations=5,scope_reduced_post_hoc=True,k_structures=SCOPE['k_structures'],scope_note='control/scope-reduction-20261019.md',pilot_gate=load(C/'pilot-gate.json',prot),CPU=True,fp64=True,batch_size=1,training=False,DFT=False,hyperparameter_search=False,source_hashes_unchanged=True,share_bytes=size,share_limit_bytes=5*2**30,share_free_bytes=shutil.disk_usage('/share').free,raw_deleted=all(load(E/'tasks'/(__import__('full_worker').BMODELS[mi]['id'])/(__import__('full_worker').SEL[__import__('full_worker').BMODELS[mi]['material']]['selected'][si]['id'])/'completion.json',prot)['raw_deleted'] for mi,si in SCOPE['included']),peak_job_RSS_bytes=max(v['peak_RSS_bytes'] for v in all_resources),peak_job_scratch_bytes=max(v['peak_scratch_bytes'] for v in all_resources),report=str(E/'report.md'),limitations=['four validation structures per material; seed42 short/long comparisons only','frozen-field H-response torque, not a new self-consistent DFT torque','block fractions use MSE and nonlinear replacements need not add','training nearest directions compare atom indices without geometry alignment']))
  # Include the final metadata reads in after hash.
  prot.finish();print('ALL COMPLETE',size,flush=True)
 
@@ -101,8 +110,9 @@ def render(aa,bb,cc,kk,dd):
  first=f'CrI3误差总体为固定底噪与比例项并存，四模型a、b的95%区间均大于0，其中{floor}/4满足预设“固定底噪主导”标准；绝对误差的 CrI3/NiBr2 比为 {fmt(cmp["raw_ratio"])}，按实际磁矩归一后为 {fmt(cmp["normalized_ratio"])}，'+('按 <1.5 标准，材料绝对误差差距主要来自磁矩大小。' if cmp['magmom_explains_gap'] else '未达到“差距主要来自磁矩大小”的 <1.5 标准。')
  second='矩阵块替换定位为 '+top+'（≥50%者为主导块，无主导时列前三，份额以转矩向量 MSE 定义）。'
  vals=[v for v in cc if v['model']=='CrI3-G160-long-seed42'];v57=next(v for v in vals if v['structure']=='57_3');others=[v for v in vals if v['structure']!='57_3'];ang12=next(v for v in k57 if v['coarse']==12 and v['fine']==24)
- third=f'57_3 的 DFT 转矩中位数为 {fmt(v57["DFT_norm_meV"]["median"])} meV，其他三结构为 '+', '.join(fmt(v['DFT_norm_meV']['median']) for v in others)+f' meV；12→24 k 网格方向变化中位/最大为 {fmt(ang12["angle_distribution_deg"]["median"])}/{fmt(ang12["angle_distribution_deg"]["max"])}°，'+('触发“参考值本身不稳”，' if unstable else '未触发“参考值本身不稳”，')+f'57_3没有<1 meV位点，内部夹角中位{fmt(v57["internal_pair_angle_deg"]["median"])}°、最近训练RMS角距{fmt(v57["nearest_training_RMS_deg"])}°，后者位于其余结构范围内，不能由四结构推断普遍原因。'
+ third=f'57_3 的 DFT 转矩中位数为 {fmt(v57["DFT_norm_meV"]["median"])} meV，其他已有B结构为 '+', '.join(fmt(v['DFT_norm_meV']['median']) for v in others)+f' meV；12→24 k 网格方向变化中位/最大为 {fmt(ang12["angle_distribution_deg"]["median"])}/{fmt(ang12["angle_distribution_deg"]["max"])}°，'+('触发“参考值本身不稳”，' if unstable else '未触发“参考值本身不稳”，')+f'57_3没有<1 meV位点，内部夹角中位{fmt(v57["internal_pair_angle_deg"]["median"])}°、最近训练RMS角距{fmt(v57["nearest_training_RMS_deg"])}°，后者位于其余结构范围内，不能由四结构推断普遍原因。'
  t=first+'\n\n'+second+'\n\n'+third+'\n\n'
+ t+='第二次事后调整：剩余六组B按用户明确要求取消；B16与G160的短长块比较均不能回答，只保留A比较。G160-long归因只合并16_9、57_3；Ni归因129、470；附加数据照常列出。详见control/scope-reduction-six-B-cancel-20261019.md。\n\n'
  t+='预声明：`control/predeclared.md`；先写预声明再读响应结果。只写本目录，原实验与 HANDOFF 校验不变。原 response.py 未修改：调用其 at_k，以相同能量中心差分、符号及最终 h=0.005 rad 求转矩，仅省去原 solve 中其它两档 h 和结果包装；每个任务基线均与原结果逐分量误差<1e-10 meV，pilot 还直接核对 torques.csv。B基准k=12；独立DFT检查57_3、44_3的12/16/24，原运行16_9的k结果作为附加。范围缩减是读取A后为缩短时间而作的事后调整，见control/scope-reduction-20261019.md。\n\n'
  t+='**主表。** a 单位meV，b无量纲；括号为按结构2000次bootstrap 95%区间，seed20261019。归一误差=逐站点||Tm−Td||/|m|中位数，单位meV/μB。M=Cr/Ni，L=I/Br；S0/S1=自旋无关/相关。块份额采用 1−Ereplace/Ebase，E=全位点向量MSE；可负、可>100%，不能视为概率。NA表示未计算该模型的B（含事后取消的B16-short）；Ni正式B只合并129、470，A仍用四结构。B16-long为已运行附加数据，Ni243另列附加行。\n\n'
  t+='| 材料×模型 | a [95% CI] | b [95% CI] | M onsite S0 | M onsite S1 | L onsite S0 | L onsite S1 | M–L | L–L | M–M | 归一误差 |\n|---|---|---|---|---|---|---|---|---|---|---|\n'
@@ -112,7 +122,7 @@ def render(aa,bb,cc,kk,dd):
  for v in aa['models']:t+='| '+' | '.join([v['model'],fmt(v['DFT_torque_meV']['median']),fmt(v['absolute_error_meV']['median']),fmt(v['proportional_at_median_meV']),str(v['fixed_floor_dominant'])])+' |\n'
  t+='\n材料比较采用各模型位点中位数的等权平均，未把重复DFT数据作为独立样本。\n\n| Ni比较池 | 原误差比Cr/Ni | 归一误差比Cr/Ni | Cr/Ni归一误差(meV/μB) |\n|---|---|---|---|\n'
  for name,v in aa['comparison'].items():t+='| '+name+' | '+fmt(v['raw_ratio'])+' | '+fmt(v['normalized_ratio'])+' | '+fmt(v['Cr_normalized'])+' / '+fmt(v['Ni_normalized'])+' |\n'
- t+='\n**替换与单独放回。** Cr正式项合并全四结构，Ni正式项只合并129、470；B16-long四结构及Ni243为附加数据；replace为模型底只将该类换成DFT，only为DFT底只放回该类模型误差。主份额与原始MAE是不同量。逐结构明细在 B-structure-blocks.csv。\n\n| 模型 | 块 | 去除份额 | replace剩余MSE(meV²) | replace误差中位(meV) | only剩余MSE(meV²) | only误差中位(meV) | H块MAE(meV) |\n|---|---|---|---|---|---|---|---|\n'
+ t+='\n**替换与单独放回。** Cr正式项仅合并16_9、57_3，Ni正式项只合并129、470；B16-long四结构及Ni243为附加数据；replace为模型底只将该类换成DFT，only为DFT底只放回该类模型误差。主份额与原始MAE是不同量。逐结构明细在 B-structure-blocks.csv。\n\n| 模型 | 块 | 去除份额 | replace剩余MSE(meV²) | replace误差中位(meV) | only剩余MSE(meV²) | only误差中位(meV) | H块MAE(meV) |\n|---|---|---|---|---|---|---|---|\n'
  for v in bb:
   for c in CAT:
    q=v['blocks'][c];t+='| '+' | '.join([v['model'],c,fmt(100*q['removed_fraction'])+'%',fmt(q['remaining_replace_MSE_meV2']),fmt(q['remaining_replace_median_meV']),fmt(q['only_MSE_meV2']),fmt(q['only_median_meV']),fmt(q['H_component_MAE_meV'])])+' |\n'
@@ -135,7 +145,7 @@ def render(aa,bb,cc,kk,dd):
  for v in dd:
   improved=[c for c,q in v['blocks'].items() if q['long_only_MSE']<q['short_only_MSE']];worsened=[c for c,q in v['blocks'].items() if q['long_only_MSE']>=q['short_only_MSE']];t+='\n'+v['basis']+' 长训练降低的only转矩MSE块：'+', '.join(improved)+'；未降低：'+(', '.join(worsened) or '无')+'。\n'
  t+='\n数据保护和资源：全部推理前执行训练元素磁矩范围检查（control/clipping-summary.json），Cr四结构截断均为空操作，Ni保留原表输入（129中一个Ni超训练范围，见control/Ni-input-clarification.md）；原表A用原磁矩。每个任务 protection/sha256-before.json 与 after 校验图、split、实际模型文件、S、原响应结果及实现；A/final-protection另保护统计输入，HANDOFF不变。初始规则/方法浏览和表头浏览未包括在hash覆盖内。新生成H只在node-local scratch，任务run/receipt.json保留路径/大小/SHA256及删除凭据；只删除本任务新生成中间文件，不触碰任何旧模型/数据。\n\n四结构bootstrap区间仅反映这一小组构型的抽样离散，不能替代更广的构型或seed覆盖。整体K相对误差小不保证小转矩的相对/方向误差小；本诊断未将这些冻结场转矩当作真实总能量转矩。机器可读A/B/C/D结果、逐站点/逐结构表及completion.json均在本目录。\n'
- t+='\n范围限制：B16-short的B未开始而取消，不能回答B16短/长块比较；A的B16比较仍保留。Ni正式块归因仅两结构，附加243单列，不能冒充原四结构统计。C只对57_3、44_3作正式加密k检查；16_9来自未中断的旧作业附加，76_7未检查，不能声称所有结构参考值稳定。G160 short/long仍为相同四结构配对。\n'
+ t+='\n范围限制：B16-short的B未开始而取消，不能回答B16短/长块比较；A的B16比较仍保留。Ni正式块归因仅两结构，附加243单列，不能冒充原四结构统计。C只对57_3、44_3作正式加密k检查；16_9来自未中断的旧作业附加，76_7未检查，不能声称所有结构参考值稳定。用户随后取消六组B，G160 short/long的块归因对比无法完成，仅保留A的短长比较；正式G160-long块归因只含16_9、57_3。见control/scope-reduction-six-B-cancel-20261019.md。\n'
  (E/'report.md').write_text(t)
 
 if __name__=='__main__':

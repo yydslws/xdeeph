@@ -3,13 +3,12 @@ import os,sys,time,shutil,subprocess,concurrent.futures,socket,traceback
 os.environ['PYTHONDONTWRITEBYTECODE']='1'
 sys.path.insert(0,str(O/'control'))
 import bands_workflow as bw,gate,geometry as geom
-from threadpoolctl import threadpool_limits
 
 def usage():return sum(p.stat().st_size for p in E.rglob('*') if p.is_file() and not p.is_symlink() and 'gates' not in p.relative_to(E).parts)
 def checkshare():
  n=usage();assert n<10*2**30,('share cap',n);return n
 if len(sys.argv)>1 and sys.argv[1]=='solve':
- with threadpool_limits(limits=8):bw.solve(Path(sys.argv[2]),int(sys.argv[3]),Path(sys.argv[4]))
+ bw.solve(Path(sys.argv[2]),int(sys.argv[3]),Path(sys.argv[4]))
  sys.exit(0)
 plan=json.loads((C/'C-plan.json').read_text());assert (E/'intermediate-conclusion.md').exists();assert not json.loads((C/'stage0-status.json').read_text())['paper_coordinates_found']
 start=time.time();frozen=sha(C/'predeclared.md');free=shutil.disk_usage('/tmp').free;assert free>4*2**30,('need node local scratch',free)
@@ -23,6 +22,14 @@ original_record=geom.record;active=None
 def clipped_record(*a,**kw):
  rec=original_record(*a,**kw);mom,changes=prepare_moments(rec['magmom'],rec['x'],'CrI3',active/'moment-clip',split=Path(gate.models[2]['source']).parent/'dataset_split.json');rec['magmom']=mom;assert not changes,changes;return rec
 geom.record=clipped_record
+original_write_graph=geom.write_graph
+def persist_input_graph(path,meta,records,ids):
+ original_write_graph(path,meta,records,ids)
+ saved=active/'input-graphs'/Path(path).name
+ original_write_graph(saved,meta,records,ids)
+ save(active/'input-graphs/sha256.json',{saved.name:sha(saved)})
+ checkshare()
+geom.write_graph=persist_input_graph
 # Old gate.C intentionally stays old: infer_runner, reservation, calibrations and resources are reused.
 status=[]
 def runsolve(packed,k,dest):
@@ -34,7 +41,7 @@ try:
  for vi,name in enumerate(plan['variants']):
   assert sha(C/'predeclared.md')==frozen;active=E/'variants'/name;bw.E=active;gate.E=active;geom.E=active
   # Old C remains untouched and old outputs are only read, never used as destinations.
-  with threadpool_limits(limits=8):bw.controller(2,'radial',pilot=vi==0)
+  bw.controller(2,'radial',pilot=vi==0)
   receipt=active/'inference'/plan['model']/'radial/receipt.json';r=json.loads(receipt.read_text());packed=Path(r['raw_node_local']);scratch=Path(r['scratch']);dest=active/'kpoints'/plan['model']/'radial';dest.mkdir(parents=True,exist_ok=True)
   if vi==0:
    runsolve(packed,59,dest);pilot=[json.loads((dest/f'k-{k:03}-receipt.json').read_text()) for k in [0,59]]
