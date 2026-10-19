@@ -63,24 +63,57 @@
     },
     "C": {
       "complete": false,
-      "status": "pending",
-      "job_id": "30192",
-      "reason": "Slurm Priority; script has not started"
+      "variants": [
+        {
+          "variant": "I-height-match",
+          "complete": true,
+          "k_indices": [
+            0,
+            7,
+            13,
+            20,
+            26,
+            33,
+            39,
+            46,
+            52,
+            59
+          ],
+          "share_bytes": 410838957
+        }
+      ],
+      "elapsed_seconds": 560.4741389751434
     },
     "D": {
       "status": "conditional_skip",
       "reason": "paper nanotube coordinates not found in inspected sources"
     }
   },
-  "structural_sensitivity_at_least_2meV": false,
-  "C_metrics": [],
+  "structural_sensitivity_at_least_2meV": true,
+  "C_metrics": [
+    {
+      "variant": "I-height-match",
+      "model": "CrI3-G160-long-seed42",
+      "mag": "radial",
+      "domain": "edge20",
+      "kpoints": 10,
+      "raw_MAE_meV": 8.858140927012531,
+      "shift_eV": -0.0020466466300828046,
+      "shift_MAE_meV": 8.858140927012531,
+      "s": 0.982716997864201,
+      "c_eV": -0.0030287519773142344,
+      "affine_MAE_meV": 2.333244879798228,
+      "sampled_gap_eV": 0.8216210339592456,
+      "baseline_sampled_gap_eV": 0.8345847046001351
+    }
+  ],
   "clipped_moments": {
-    "I-height-match": null,
-    "radius-minus1pct": null,
+    "I-height-match": [],
+    "radius-minus1pct": [],
     "radius-plus1pct": null
   },
   "finalizer_job": {
-    "job_id": "30193",
+    "job_id": "30195",
     "args": [
       "sbatch",
       "--parsable",
@@ -90,7 +123,7 @@
       "--mem=4G",
       "--time=00:15:00",
       "--job-name=cri3-gap-final",
-      "--dependency=afterany:30192",
+      "--dependency=afterany:30194",
       "--output=/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/finalize-%j.out",
       "--error=/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/finalize-%j.err",
       "/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/finalize.sbatch"
@@ -102,7 +135,7 @@
   },
   "predeclared_sha256": "5ca170d4ccf4a3fcb5efca9b119eeb207b2c04752916e95786581a5d23271788",
   "job": {
-    "job_id": "30192",
+    "job_id": "30194",
     "args": [
       "sbatch",
       "--parsable",
@@ -116,7 +149,10 @@
       "--error=/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/C-%j.err",
       "/share/lws/projects/xdeeph/experiments/cri3-nanotube-gap-diagnosis-20261019-v1/control/C.sbatch"
     ],
-    "previous_failed_job": "30191"
+    "previous_failed_jobs": [
+      "30191",
+      "30192"
+    ]
   },
   "resource_settings": {
     "device": "cpu",
@@ -126,9 +162,14 @@
     "memory_GiB": 64,
     "share_cap_bytes": 10737418240
   },
-  "retained_experiment_bytes": 3616232,
-  "share_available_bytes": 4964299636736,
-  "audit_sha256": {},
+  "retained_experiment_bytes": 624514870,
+  "share_available_bytes": 4963656806400,
+  "audit_sha256": {
+    "variants/I-height-match/audit/hamiltonian_pred.h5": "57034c816d7ff79a662e627115717d2543306f84d5328e6a7b918fb813442778",
+    "variants/I-height-match/audit/overlap.dat": "56382b86f20944e197676d8aaba40971c83d0e02fcf32cd02b613cd6b96f79ca",
+    "variants/I-height-match/audit/overlaps_0.h5": "865f0828f8e518839776873c9cc8cd556babce532e108f80092c9a49790b051a",
+    "variants/I-height-match/audit/receipt.json": "63e42d0fcca46a1df0c43ad86f860741fd236df4ca4583615c0e3e48b57c108d"
+  },
   "limitations": [
     "D unavailable: no paper coordinates",
     "C changes are surrogate geometric perturbations, not actual relaxation",
