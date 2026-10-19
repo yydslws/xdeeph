@@ -2,6 +2,7 @@
 set -euo pipefail
 TASK_CONTROL=/share/lws/projects/xdeeph/experiments/cri3-torque-diagnosis-20261019-v1/control
 # A lock only on this new experiment prevents duplicate work from two dispatch stages.
+/share/lws/environments/deeph/bin/python -B "$TASK_CONTROL/scope_gate.py" "$1" "$2" || exit 0
 exec 9>"$TASK_CONTROL/claim-${1}-${2}.lock"
 flock 9
 DONE_PATH=$(/share/lws/environments/deeph/bin/python -B - "$1" "$2" <<'ENDPY'
@@ -17,4 +18,4 @@ if [[ -f "$DONE_PATH" ]]; then
   /share/lws/environments/deeph/bin/python -B -c 'import json,sys; assert json.load(open(sys.argv[1]))["done"]' "$DONE_PATH"
   exit 0
 fi
-exec /share/lws/environments/deeph/bin/python -B "$TASK_CONTROL/full_worker.py" "$@"
+exec /share/lws/environments/deeph/bin/python -B "$TASK_CONTROL/reduced_worker.py" "$@"
