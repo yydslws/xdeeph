@@ -4,7 +4,7 @@ TASK_CONTROL=/share/lws/projects/xdeeph/experiments/cri3-torque-diagnosis-202610
 # A lock only on this new experiment prevents duplicate work from two dispatch stages.
 /share/lws/environments/deeph/bin/python -B "$TASK_CONTROL/scope_gate.py" "$1" "$2" || exit 0
 exec 9>"$TASK_CONTROL/claim-${1}-${2}.lock"
-flock 9
+flock -n 9 || exit 0  # running duplicate retains ownership; do no duplicate numerical work
 DONE_PATH=$(/share/lws/environments/deeph/bin/python -B - "$1" "$2" <<'ENDPY'
 import sys,json
 from pathlib import Path

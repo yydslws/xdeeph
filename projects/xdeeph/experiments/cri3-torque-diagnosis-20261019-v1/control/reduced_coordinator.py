@@ -17,6 +17,16 @@ try:
    assert load(r/'completion.json')['done'];assert load(r/'resources.json')['passed']
   save(C/'reduced-progress.json',dict(done=not missing,remaining=missing,completed=len(roots)-len(missing),total=len(roots),timestamp=time.time()))
   if not missing:break
+  for r in roots:
+   receipt=r/'run/receipt.json'
+   if receipt.exists():assert load(receipt).get('status')!='failed',('failed task',str(r),load(receipt).get('reason'))
+  submitted=load(C/'reduced-submission.json')
+  active=set(subprocess.check_output(['squeue','-h','-u','lws','-o','%i'],text=True).split())
+  for j in submitted:
+   if j['kind']=='DFT-only-k':r=E/'k-only'/j['structure']
+   else:
+    m=ms[j['modelindex']];r=E/'tasks'/m['id']/sel[m['material']]['selected'][j['structureindex']]['id']
+   assert j['job_id'] in active or (r/'completion.json').exists(),('submitted job exited without completion',j)
   time.sleep(30)
  # Existing orchestration was not interrupted. Its scope-obsolete error is preserved.
  while True:
