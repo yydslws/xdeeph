@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-24T07:03:21+00:00
+Last checked: 2026-10-24T07:14:09+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -16,7 +16,6 @@ No jobs.
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 17523 | analysis |  |  | UNKNOWN |  |
 | 18230 | analysis |  |  | UNKNOWN |  |
 | 18231 | analysis |  |  | UNKNOWN |  |
 | 18232 | analysis |  |  | UNKNOWN |  |
@@ -43,13 +42,13 @@ No jobs.
 | 19002 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
 | 19004 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 68 |  |
 | 19006 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 67 |  |
-| 19008 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 61 |  |
+| 19008 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 62 |  |
 
 ## Recently submitted
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 19008 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 61 |  |
+| 19008 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 62 |  |
 | 19006 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 67 |  |
 | 19004 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 68 |  |
 | 19002 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
