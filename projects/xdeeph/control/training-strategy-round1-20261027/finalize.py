@@ -26,7 +26,11 @@ def after_build():
  if f.exists():
   jobs=load(f)['jobs'];script=C/'final.sbatch';script.write_text('#!/bin/bash\nset -euo pipefail\nexec '+shlex.join(['/share/lws/environments/deeph/bin/python','-B',str(C/'finalize.py'),'final'])+'\n')
   cmd=['sbatch','--parsable','--job-name=strategy-round1-closeout','--cpus-per-task=1','--mem=4G','--time=240','--exclude=qdd10nb24a01g1','--dependency=afterany:'+':'.join(map(str,jobs)),'--output='+str(C/'final-%j.out'),'--error='+str(C/'final-%j.err'),str(script)]
-  jid=subprocess.check_output(cmd,text=True).strip().split(';')[0];(C/'final-submission.json').write_text(json.dumps(dict(job_id=jid,dependencies=jobs),indent=2)+'\n')
+  import fcntl
+  with (C/'dispatch.lock').open('a') as lock:
+   fcntl.flock(lock,fcntl.LOCK_EX)
+   if not (C/'final-submission.json').exists():
+    jid=subprocess.check_output(cmd,text=True).strip().split(';')[0];(C/'final-submission.json').write_text(json.dumps(dict(job_id=jid,dependencies=jobs),indent=2)+'\n')
  else:inspect_failed(E,False)
  inspect_failed(R/'experiments'/NAMES[0],(R/'experiments'/NAMES[0]/'verdicts.json').exists())
  inspect_failed(R/'experiments'/NAMES[2],(R/'experiments'/NAMES[2]/'control/pilot-gate.json').exists())

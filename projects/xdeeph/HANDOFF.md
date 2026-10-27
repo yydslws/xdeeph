@@ -13,7 +13,7 @@ J 三定义结论汇总（含95%区间、四参考结构离散度及总能量缺
 ### 2026-10-27 训练策略第一轮实验索引
 
 - `onsite-shift-train-vs-val-20261027-v1`：计算中：7模型train/validate推理已实际提交30455–30481，自动汇总30483，尚无判读。来源：`experiments/onsite-shift-train-vs-val-20261027-v1/report.md`。
-- `swa-checkpoint-average-20261027-v1`：计算中：SWA树核对/构建30509，成功后自动提交物理评估，尚无判读。来源：`experiments/swa-checkpoint-average-20261027-v1/report.md`。
+- `swa-checkpoint-average-20261027-v1`：构建通过：3个params平均方案及共同单点epoch1246已提交评估30543–30557，汇总30559；states仅优化器状态，无归一化统计量，尚无有效性判读。来源：`experiments/swa-checkpoint-average-20261027-v1/report.md`。
 - `onsite-spin-vector-weighted-20261027-v1`：pilot逐位还原门槛失败，w=64、f=0.0229537、complex64最大误差3.43323e-05 eV，未训练/未扩展CrI3。来源：`experiments/onsite-spin-vector-weighted-20261027-v1/report.md`。
 
 ### 10-10 至 10-16 实验索引（每项一句话）

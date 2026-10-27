@@ -7,14 +7,19 @@ E=Path(__file__).resolve().parents[1];C=E/'control';T=R/'experiments/tangential-
 
 def infer(mi,chunk):
  m=load(C/'models.json')[mi];split=load(m['split']);allids=split['train']+split['validate'];assert len(allids)==400
- ids=allids[chunk*50:(chunk+1)*50];root=E/'metrics'/m['id']/'inference'/f'{chunk:03d}';out=root/'structures';out.mkdir(parents=True,exist_ok=True)
+ ids=allids[chunk*50:(chunk+1)*50];root=E/'metrics'/m['id']/'inference'/f'{chunk:03d}';out=root/'structures';out.mkdir(parents=True,exist_ok=True);geometry_cache=[None,None]
  def measure(sid,rec,counts,pred,dft,t,graph,i):
   total=0.;number=0;mask=(rec['mask']&rec['shape_mask']).reshape(-1,2,2,19,19)
   for e,k in enumerate(rec['edge_key']):
    n,q=counts[k[3]],counts[k[4]];valid=mask[e,:,:,:n,:q].transpose(0,2,1,3).reshape(2*n,2*q);err=abs(pred[e]-dft[e]);total+=float(err[valid].sum());number+=int(valid.sum())
   value=dict(structure=sid,supervised_MAE=total/number,physical_MAE=float(np.mean(np.concatenate([abs(a-b).ravel() for a,b in zip(pred,dft)]))))
   if sid in split['train']:
-   g=p.energy.geometry(graph,i);ev,_=p.energy.eigens(pred,g);value['energy_eV']=float(ev[:,108:288].sum(axis=1).mean())
+   if geometry_cache[0] is None:
+    geometry_cache[:]=[p.energy.geometry(graph,i),rec['overlap'].copy()]
+   g=geometry_cache[0]
+   if not (np.array_equal(rec['edge_key'],g[0]) and np.array_equal(counts,g[1]) and np.array_equal(rec['lattice'],g[2]) and np.array_equal(rec['overlap'],geometry_cache[1])):
+    g=p.energy.geometry(graph,i)
+   ev,_=p.energy.eigens(pred,g);value['energy_eV']=float(ev[:,108:288].sum(axis=1).mean())
   save(out/f'{sid}.json',value);print('DONE',m['id'],sid,flush=True)
  infer_task(E,m,ids,root,measure,audit=chunk==0)
 
