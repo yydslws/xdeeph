@@ -36,10 +36,11 @@ def ols(x,y):
 def fit(rows,material):
  x=np.concatenate([r['dft'] for r in rows]);y=np.concatenate([r['model'] for r in rows])
  if material=='CrI3':
-  keys=np.concatenate([np.array([str(r['structure'].item()).split('_')[0]+':'+str(a) for a in r['atoms']]) for r in rows])
-  # Geometry fixed effects, retaining site identity; repeated bootstrap draws contribute their multiplicity.
-  for k in np.unique(keys):
-   sel=keys==k;x[sel]-=x[sel].mean();y[sel]-=y[sel].mean()
+  keys=np.concatenate([r['group_codes'] for r in rows])
+  # Geometry fixed effects, retaining site identity; bincount includes the
+  # multiplicity of repeated paired bootstrap structures, exactly as group means.
+  count=np.bincount(keys);xs=np.bincount(keys,weights=x);ys=np.bincount(keys,weights=y)
+  x-=xs[keys]/count[keys];y-=ys[keys]/count[keys]
  return ols(x,y)
 
 def aggregate():
@@ -53,9 +54,10 @@ def aggregate():
     with np.load(file) as a:data.append({k:a[k].copy() for k in a.files})
    errors=np.array([r['spin_errors'][:,1:].mean(axis=0) for r in data]);rng=np.random.default_rng(20261027);draws=rng.integers(0,len(data),(2000,len(data)))
    for cat in (['Cr_d','I_p'] if m['material']=='CrI3' else ['Ni_d']):
-    sub=[]
+    sub=[];group_lookup={}
     for r in data:
-     mask=r['categories']==cat;sub.append({**r,**{k:r[k][mask] for k in ['dft','model','atoms']}})
+     mask=r['categories']==cat;group_codes=np.array([group_lookup.setdefault((str(r['structure'].item()).split('_')[0],int(a)),len(group_lookup)) for a in r['atoms'][mask]],dtype=int)
+     sub.append({**r,**{k:r[k][mask] for k in ['dft','model','atoms']},'group_codes':group_codes})
     val=fit(sub,m['material']);boot=np.array([fit([sub[i] for i in ix],m['material']) for ix in draws]);assert np.isfinite(boot).all()
     ci=np.quantile(boot,[.025,.975],axis=0);row=dict(model=m['id'],split=kind,category=cat,structures=len(ids))
     for j,name in enumerate(['slope','R2','residual_RMS_eV','intercept_eV']):row.update({name:float(val[j]),name+'_low':float(ci[0,j]),name+'_high':float(ci[1,j])})
