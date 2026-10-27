@@ -90,12 +90,13 @@ def report():
   rows.append(row)
  with (E/'metrics.csv').open('w',newline='') as f:w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
  save(E/'verdicts.json',rows)
- text='结论：'+'；'.join(r['model']+' '+r['verdict'] for r in rows if r['states_policy']!='best_single')+'。\n\n按各自区间最优单点配对比较；95%区间按结构bootstrap。转矩与冻结J只有原4个参考结构，区间不代表整个验证分布。states树检查见control/tree-inspection.json。\n\n|方案|验证MAE μeV [95%CI]|相对单点MAE|带能量J13/DFT [95%CI]|转矩meV [95%CI]|冻结J1/DFT [95%CI]|J2/DFT [95%CI]|J3/DFT [95%CI]|判读|\n|---|---|---|---|---|---|---|---|---|\n'
+ inspection=load(C/'tree-inspection.json');state_note=f"states共{inspection['state_leaf_count']}个叶子，全部为Adam/Muon优化器动量、优化器/调度器计数；没有前向归一化运行统计量。因此states也平均这一条件分支不适用，保留末点states。详细路径与分类见树检查。"
+ text='结论：'+'；'.join(r['model']+' '+r['verdict'] for r in rows if r['states_policy']!='best_single')+'。\n\n按各自区间最优单点配对比较；95%区间按结构bootstrap。转矩与冻结J只有原4个参考结构，区间不代表整个验证分布。'+state_note+' states树检查见control/tree-inspection.json。\n\n|方案|验证MAE μeV [95%CI]|相对单点MAE|带能量J13/DFT [95%CI]|转矩meV [95%CI]|冻结J1/DFT [95%CI]|J2/DFT [95%CI]|J3/DFT [95%CI]|判读|\n|---|---|---|---|---|---|---|---|---|\n'
  def c(r,k,lo,hi,scale=1):return f"{r[k]*scale:.6g} [{r[lo]*scale:.6g},{r[hi]*scale:.6g}]"
  for r in rows:
   cells=[r['model'],c(r,'validation_MAE_eV','validation_MAE_low','validation_MAE_high',1e6),f"{r['MAE_vs_interval_best']:.6g}",c(r,'band_J13_DFT','band_J13_low','band_J13_high'),c(r,'torque_median_meV','torque_low','torque_high')]+[c(r,f'frozen_J{k}_DFT',f'frozen_J{k}_low',f'frozen_J{k}_high') for k in [1,2,3]]+[r['verdict']]
   text+='|'+'|'.join(cells)+'|\n'
- text+='\n完整配对改善量、置信区间半宽及逐参考结构K/转矩/J见metrics.csv及metrics/。完全相同params/states树（哈希核实）的方案共用数值评估，evaluated_as列记录来源，二种states策略仍逐项报告。params/states均逐叶检查结构、dtype、有限性，平均后保存并恢复一致。所有旧checkpoint未改动。\n'
+ text+='\n完整配对改善量、置信区间半宽及逐参考结构K/转矩/J见metrics.csv及metrics/。完全相同params/states树（哈希核实）的方案共用数值评估，evaluated_as列记录来源，states运行统计量平均分支不适用（实际只有优化器状态）。params/states均逐叶检查结构、dtype、有限性，平均后保存并恢复一致。所有旧checkpoint未改动。\n'
  (E/'report.md').write_text(text);update_handoff(E.name,'；'.join(r['model']+' '+r['verdict'] for r in rows if r['states_policy']!='best_single'))
 if __name__=='__main__':
  assert os.environ.get('SLURM_JOB_ID')

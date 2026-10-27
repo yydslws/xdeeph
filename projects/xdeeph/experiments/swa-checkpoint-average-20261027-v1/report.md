@@ -1,5 +1,5 @@
-结论：SWA构建和检查作业30509已实际提交，尚无有效/无效对照判读。
+结论：SWA尚在计算，不能判为有效或无效对照。首次构建因states整数优化器计数不同被拦住，已保留产物和日志；修复构建作业30540已实际提交。
 
-先逐叶核对params/states和平均后checkpoint可读性，通过后由构建作业自动提交9项方案（3区间×末states/平均states/区间最佳单点）的全验证MAE、带能量J与4参考结构响应评估，以及依赖汇总。主表和95%区间待评估完成生成。
+states 924个叶子实际为Adam/Muon优化器状态和计数，不含前向归一化运行统计量；states平均的条件分支不适用。继续做最后3点、最后5点、后半程params平均，均取末点states，分别对照各区间验证MAE最优单点。新模型写入models-repair-v2。
 
-预声明：control/predeclared.md；树检查：control/tree-inspection.json（作业生成）；实际提交记录：control/submission-30509.json；评估链记录：control/evaluation-submission.json（构建成功后生成）。没有重新训练任何基线。
+判读阈值未改，预声明见control/predeclared.md；实施修复说明见control/implementation-repair.md。评估与95%区间由构建通过后自动提交的作业生成。
