@@ -70,7 +70,7 @@ def aggregate():
  def cell(r,k,scale=1):return f"{r[k]*scale:.6g} [{r[k+'_low']*scale:.6g}, {r[k+'_high']*scale:.6g}]"
  text='结论：'+ '；'.join(r['model']+'：'+r['verdict'] for r in statuses)+'。\n\n所有区间为2000次结构配对bootstrap 95%区间。CrI3已去几何/原子组均值；I p作为附列，不参与主判读。\n\n|模型|split|块|斜率 [95% CI]|R²|残差RMS (meV)|磁性完整onsite自旋MAE (meV)|磁性d自旋MAE (meV)|\n|---|---|---|---|---|---|---|---|\n'
  for r in rows:text+='|'+'|'.join([r['model'],r['split'],r['category'],cell(r,'slope'),cell(r,'R2'),cell(r,'residual_RMS_eV',1000),cell(r,'spin_full_onsite_MAE_eV',1000),cell(r,'spin_d_MAE_eV',1000)])+'|\n'
- text+='\n逐结构原始统计、截断记录及每模型首个训练结构审计输出见models/。OLS含截距；定义为自旋标量d迹/5（完整10×10迹/10）。不训练，不访问test。\n'
+ text+='\n逐结构原始统计、截断记录及每模型首个训练结构审计输出见models/。OLS含截距；定义为自旋标量沿对应overlap投影；Ni d等于d迹/5（完整10×10迹/10）。不训练，不访问test。\n'
  (E/'report.md').write_text(text)
  update_handoff('onsite-shift-train-vs-val-20261027-v1','；'.join(x['model']+' '+x['verdict'] for x in statuses))
 

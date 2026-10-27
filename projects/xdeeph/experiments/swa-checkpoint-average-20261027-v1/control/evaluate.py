@@ -99,6 +99,9 @@ def report():
  (E/'report.md').write_text(text);update_handoff(E.name,'；'.join(r['model']+' '+r['verdict'] for r in rows if r['states_policy']!='best_single'))
 if __name__=='__main__':
  assert os.environ.get('SLURM_JOB_ID')
- if sys.argv[1]=='report':report()
+ if sys.argv[1]=='report':
+  import fcntl
+  with (C/'report.lock').open('a') as lock:
+   fcntl.flock(lock,fcntl.LOCK_EX);report()
  elif sys.argv[1]=='infer':infer(int(sys.argv[2]),int(os.environ['SLURM_ARRAY_TASK_ID']))
  elif sys.argv[1]=='response':physics(int(sys.argv[2]),int(os.environ['SLURM_ARRAY_TASK_ID']))

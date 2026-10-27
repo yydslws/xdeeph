@@ -10,6 +10,12 @@ J 三定义结论汇总（含95%区间、四参考结构离散度及总能量缺
 
 加权训练与独立两倍长训练均有完成产物，加权实验 `results.md` 已补齐独立两倍长结果，来源对照见 `control/status-20261017/weighted-double-long-status.md`。DTR收口见 `results/summaries/dtr-conclusion-20261017/conclusion.md`：DTR作为次要质量指标，不作为物理精度的替代。
 
+### 2026-10-27 训练策略第一轮实验索引
+
+- `onsite-shift-train-vs-val-20261027-v1`：计算中：7模型train/validate推理已实际提交30455–30481，自动汇总30483，尚无判读。来源：`experiments/onsite-shift-train-vs-val-20261027-v1/report.md`。
+- `swa-checkpoint-average-20261027-v1`：计算中：SWA树核对/构建30509，成功后自动提交物理评估，尚无判读。来源：`experiments/swa-checkpoint-average-20261027-v1/report.md`。
+- `onsite-spin-vector-weighted-20261027-v1`：pilot已提交30507；严格可逆性等全部通过才允许训练，尚未扩展CrI3。来源：`experiments/onsite-spin-vector-weighted-20261027-v1/report.md`。
+
 ### 10-10 至 10-16 实验索引（每项一句话）
 
 - `accuracy-vs-paper-20261016-v1`：结论：在本次完整测试集上，差距主要体现为当前模型预测误差更低，已检验的复数处理、补零和平均权重差异不能解释 4.62–18.78 倍差距；但已读取的论文正文和补充材料未给出足够精确的 MAE 定义与逐样本 split，尚不能证明在完全相同的论文评测协议下也提升同样倍数。 来源：`experiments/accuracy-vs-paper-20261016-v1/report.md`。

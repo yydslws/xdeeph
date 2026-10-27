@@ -75,7 +75,9 @@ def infer_task(E,m,ids,root,callback,audit=False):
  setup(E)
  p.slim.POLICY.update(mode='audit' if audit else 'stats-only',models=[m['id']] if audit else [],structures=[ids[0]] if audit else [])
  root.mkdir(parents=True,exist_ok=True)
- with KeepTask(m['id']+'-'+root.name,root/'run',peak_bytes=8*2**30,model_id=m['id']) as t:
+ # Ni 50-structure pilot measured 2,028,026,550 bytes; reserve >=1.5x.
+ reserve=512*2**20 if len(ids)==1 else (4 if m['material']=='NiBr2' else 8)*2**30
+ with KeepTask(m['id']+'-'+root.name,root/'run',peak_bytes=reserve,model_id=m['id']) as t:
   graph=t.scratch/'graphs'/('round1.infer-'+('HSwithM' if m['material']=='NiBr2' else 'HwithM')+'.memory.npz');graph.parent.mkdir()
   clipped_subset(m,ids,graph,root)
   runtime=t.model(m['source_model'],m['epoch'],m['kind']);pred=t.infer(cfg(m,runtime),graph)
@@ -94,3 +96,7 @@ def infer_task(E,m,ids,root,callback,audit=False):
 def bootstrap_mean(values,median=False):
  a=np.asarray(values);rng=np.random.default_rng(20261027);idx=rng.integers(0,len(a),(2000,len(a)));fn=np.median if median else np.mean
  return [float(fn(a)),*np.quantile(fn(a[idx],axis=1),[.025,.975]).tolist()]
+
+# Historical import helpers prepend their own control dirs. Restore this task's
+# namespace priority before consumers import worker/submit; never run old submitters.
+sys.path.insert(0,str(Path(__file__).resolve().parent))
