@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-10-31T09:18:41+00:00
+Last checked: 2026-10-31T09:25:07+00:00
 
 ## Running
 
@@ -14,36 +14,14 @@ No jobs.
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 18760 (array) | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN: 6 |  |
-| 18761 | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN |  |
-| 18769 | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN |  |
-| 18851 (array) | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN: 31 |  |
-| 18852 (array) | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN: 40 |  |
-| 18853 (array) | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN: 31 |  |
-| 18854 (array) | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN: 40 |  |
-| 18855 (array) | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN: 30 |  |
-| 18856 (array) | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN: 40 |  |
-| 18857 (array) | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN: 30 |  |
-| 18858 (array) | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN: 40 |  |
-| 18859 | evaluation |  | seed-ensemble-20261011-v1 | UNKNOWN |  |
-| 18936 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
-| 18937 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
-| 18943 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
-| 19002 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
-| 19004 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 68 |  |
-| 19006 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 67 |  |
-| 19008 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 67 |  |
-| 19010 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 3 |  |
+| 30514 | analysis |  |  | UNKNOWN |  |
+| 30541 | analysis |  |  | UNKNOWN |  |
+| 30589 | analysis |  |  | UNKNOWN |  |
 
 ## Recently submitted
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 19010 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 3 |  |
-| 19008 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 67 |  |
-| 19006 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 67 |  |
-| 19004 (array) | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN: 68 |  |
-| 19002 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
-| 18943 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
-| 18937 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
-| 18936 | evaluation |  | nibr2-double-long-20261011-v1 | UNKNOWN |  |
+| 30589 | analysis |  |  | UNKNOWN |  |
+| 30541 | analysis |  |  | UNKNOWN |  |
+| 30514 | analysis |  |  | UNKNOWN |  |
