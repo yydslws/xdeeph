@@ -16,6 +16,8 @@ J 三定义结论汇总（含95%区间、四参考结构离散度及总能量缺
 - `swa-checkpoint-average-20261027-v1`：构建通过：3个params平均方案及共同单点epoch1246已提交评估30543–30557，汇总30559；states仅优化器状态，无归一化统计量，尚无有效性判读。来源：`experiments/swa-checkpoint-average-20261027-v1/report.md`。
 - `onsite-spin-vector-weighted-20261027-v1`：pilot逐位还原门槛失败，w=64、f=0.0229537、complex64最大误差3.43323e-05 eV，未训练/未扩展CrI3。来源：`experiments/onsite-spin-vector-weighted-20261027-v1/report.md`。
 
+- `onsite-shift-graph-fourier-20261031-v1`：NiBr2训练/验证12项为7项均匀打折、5项混合，G96-long42训练只修q=0使J/DFT 0.724309→0.968387（补回88.53%缺口）；CrI3两split均局域主导，两材料均不支持等幅共同能级移动；NiBr2验证模型Br p及验证/Cr训练逐壳层J因留存数据缺失未完成。来源：`experiments/onsite-shift-graph-fourier-20261031-v1/report.md`。
+
 ### 10-10 至 10-16 实验索引（每项一句话）
 
 - `accuracy-vs-paper-20261016-v1`：结论：在本次完整测试集上，差距主要体现为当前模型预测误差更低，已检验的复数处理、补零和平均权重差异不能解释 4.62–18.78 倍差距；但已读取的论文正文和补充材料未给出足够精确的 MAE 定义与逐样本 split，尚不能证明在完全相同的论文评测协议下也提升同样倍数。 来源：`experiments/accuracy-vs-paper-20261016-v1/report.md`。
