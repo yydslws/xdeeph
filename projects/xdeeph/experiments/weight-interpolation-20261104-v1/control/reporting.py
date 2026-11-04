@@ -1,0 +1,82 @@
+"""Report measured interpolation curves; never fill missing results."""
+import json,csv
+from pathlib import Path
+import numpy as np
+
+def write(E,handoff):
+ C=E/'control';R=E.parents[1];load=lambda p:json.loads(p.read_text());save=lambda p,v:p.write_text(json.dumps(v,indent=2,ensure_ascii=False)+'\n')
+ ms=load(C/'models.json');gate=load(C/'endpoint-gate.json') if (C/'endpoint-gate.json').exists() else None;endpoints=load(C/'endpoints.json');rows=[]
+ T=R/'experiments/tangential-response-matrix-20261018-v1';refs=[s['id'] for s in load(T/'control/selection.json')['NiBr2']['selected']]
+ for m in ms:
+  split=load(Path(m['split']));allids=split['train']+split['validate'];data={}
+  for j,s in enumerate(allids):
+   p=E/'metrics'/m['id']/'inference'/f'{j//50:03d}'/'structures'/f'{s}.json'
+   if p.exists():data[s]=load(p)
+  val=[data[s]['supervised_MAE'] for s in split['validate'] if s in data];energies=[data[s]['energy_eV'] for s in split['train'] if s in data and 'energy_eV' in data[s]]
+  row=dict(path=m['path'],alpha=m['alpha'],model=m['id'],validation_structures=len(val),training_energy_structures=len(energies),H_MAE_eV=float(np.mean(val)) if len(val)==len(split['validate']) else None,mean_training_band_energy_eV=float(np.mean(energies)) if len(energies)==len(split['train']) else None,band_J13_DFT=None,frozen_structures=0,frozen_J13_DFT=None,frozen_J1_DFT=None,frozen_J2_DFT=None,frozen_J3_DFT=None)
+  if len(energies)==len(split['train']):
+   from regression import regress
+   M=R/'results/summaries/basis-seeds-followup-20261010-v1/mechanism'
+   with np.load(M/'reference.npz') as z:ids=list(map(str,z['structures']));X=z['X'].copy()
+   ev=np.load(M/'DFT-training-occupied-eigenvalues.npy',mmap_mode='r');dft=ev[:,:,108:288].sum(2).mean(1);yy=np.column_stack([dft,[data[s]['energy_eV'] for s in ids]]);j=-regress(X,yy,huber=True)[0][0,0,:]/27;row['band_J13_DFT']=float(j[1]/j[0])
+  results=[]
+  for sid in refs:
+   p=E/'metrics'/m['id']/'response'/sid;f=p/'model/result.json';d=p/'DFT/result.json'
+   if f.exists() and d.exists():
+    a,b=load(f),load(d)
+    if a.get('converged') and b.get('converged'):results.append((a,b))
+  row['frozen_structures']=len(results)
+  if len(results)==4:
+   for key in ['J13_meV']:
+    row['frozen_J13_DFT']=float(np.mean([a[key] for a,b in results])/np.mean([b[key] for a,b in results]))
+   for i in range(3):row[f'frozen_J{i+1}_DFT']=float(np.mean([a['J_meV'][i] for a,b in results])/np.mean([b['J_meV'][i] for a,b in results]))
+  rows.append(row)
+ with (E/'metrics.csv').open('w',newline='') as f:w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+ verdicts={}
+ for path in ['A','B']:
+  rs=[r for r in rows if r['path']==path]
+  if gate and gate['passed'] and all(r['H_MAE_eV'] is not None for r in rs):
+   v=np.array([r['H_MAE_eV'] for r in rs]);alpha=np.array([r['alpha'] for r in rs]);barrier=float(np.max(v-((1-alpha)*v[0]+alpha*v[-1]))/((v[0]+v[-1])/2));verdicts[path]=dict(B=barrier,verdict='线性连通' if barrier<.1 else '存在明显能垒' if barrier>1 else '弱能垒')
+  else:verdicts[path]=dict(B=None,verdict='端点复现未通过，停止' if gate and not gate['passed'] else '待完整验证集评估' if gate else '待端点复现')
+ complete=all(r['H_MAE_eV'] is not None and r['mean_training_band_energy_eV'] is not None and r['frozen_structures']==4 for r in rows) and gate and gate['passed'];save(E/'verdicts.json',dict(paths=verdicts,complete=bool(complete)))
+ text='结论：'+'；'.join(f'路径 {k}：{v["verdict"]}'+(f'（B={v["B"]:.6g}）' if v['B'] is not None else '') for k,v in verdicts.items())+'。\n\n'
+ text+='仅NiBr2，α=0,0.1,…,1.0；不训练、不微调、不运行DFT或DTR。协议修正2已按用户授权放行checkpoint保存设置差异；日志/输出路径及seed差异列入白名单，其它训练配置相同，split内容完全相同。配置核验见control/config-whitelist-check.json。\n\n'
+ text+='路径A为同一double-long轨迹latest周期点epoch712→1246；路径B为seed42 best epoch661→seed43 best epoch658，均存在，且best与全程日志最小Val-Loss对应。\n\n'
+ text+='两路径均为原训练bs1/by_structure；推理复制原完整data.dataloader配置，未修改归一化。来源：\n\n'
+ for m in endpoints:text+=f'- {m["id"]}：`{m["source_model"]}/train.toml`。\n'
+ text+='\n所有插值点使用各自端点A的states（924叶优化器动量/计数，无前向归一化运行统计量）。params树729叶，路径、shape、dtype严格一致；StandardCheckpointer保存恢复逐叶字节哈希核实。原checkpoint文件构建前后SHA256不变，见control/source-sha256-*-build.json；α=0/1与原params完全一致证据见control/endpoint-build-check.json。\n\n'
+ text+='预声明SHA256：`'+load(C/'predeclared-sha256.json')['sha256']+'`。native验证MAE与训练日志比较；主H MAE采用SWA厄米后处理有效监督复数元素口径，先逐结构再平均。两者不混用。复现容差rtol=0.001、atol=1e-9 eV，评估前冻结。\n\n'
+ if gate:
+  text+='|端点|原日志native MAE/eV|复现native MAE/eV|相对差|后处理H MAE/eV|通过|\n|---|---:|---:|---:|---:|---|\n'
+  for r in gate['checks']:text+=f'|{r["model"]}|{r["recorded_native_MAE"]:.10g}|{r["native_MAE"]:.10g}|{r["relative_difference"]:.6g}|{r["postprocessed_H_MAE"]:.10g}|{r["passed"]}|\n'
+  if not gate['passed']:text+='\n端点门槛未全部通过；未提交任何中间点或物理评估，以下端点结果仅为诊断，不计算能垒。\n'
+ text+='\n|路径|α|H MAE/μeV|平均训练带能量/eV|带能量J13/DFT|冻结J13/DFT|冻结J1/DFT|冻结J2/DFT|冻结J3/DFT|\n|---|---:|---:|---:|---:|---:|---:|---:|---:|\n'
+ def fmt(x):return '待测' if x is None else f'{x:.9g}'
+ for r in rows:text+='|'+'|'.join([r['path'],f'{r["alpha"]:.1f}',fmt(r['H_MAE_eV']*1e6 if r['H_MAE_eV'] is not None else None)]+[fmt(r[k]) for k in ['mean_training_band_energy_eV','band_J13_DFT','frozen_J13_DFT','frozen_J1_DFT','frozen_J2_DFT','frozen_J3_DFT']])+'|\n'
+ text+='\n带能量按SWA原流程，对300训练结构计算4×4 k网格的第108:288条带占据本征值和的k均值，再报告结构均值，并拟合原band_J13/DFT。冻结J为原四参考结构模型J均值除以DFT J均值，保留SWA冻结场收敛检查，J13=J1+J3；主物理曲线为冻结J13，J1/J2/J3及带能量J13单独列出，不参与能垒判定。未完成的结构不参与四结构比值。\n\n'
+ dist=load(C/'weight-distance.json');text+='|路径/顶层模块|‖θ_A‖|‖θ_B‖|相对距离|余弦相似度|\n|---|---:|---:|---:|---:|\n'
+ for path,v in dist.items():
+  for label,st in [('整体',v['overall']),*v['top_level_modules'].items()]:text+=f'|{path}/{label}|{st["norm_A"]:.10g}|{st["norm_B"]:.10g}|{st["relative_distance"]:.10g}|{st["cosine_similarity"]:.10g}|\n'
+ text+='\n两树只有一个顶层模块nn_main_net，故顶层分组与整体相同。距离和余弦本身不替代MAE能垒。\n\n'
+ import os
+ os.environ['MPLCONFIGDIR']=str(C/'mpl');import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
+ for file,keys,ylabel in [('mae-alpha.png',['H_MAE_eV'],'Validation H MAE (micro-eV)'),('j-dft-alpha.png',['frozen_J13_DFT','frozen_J1_DFT','frozen_J2_DFT','frozen_J3_DFT'],'Frozen J / DFT')]:
+  fig,ax=plt.subplots(figsize=(8,5));anydata=False
+  for path in ['A','B']:
+   rs=[r for r in rows if r['path']==path]
+   for key in keys:
+    vals=[r[key]*1e6 if key=='H_MAE_eV' and r[key] is not None else r[key] for r in rs];valid=[i for i,v in enumerate(vals) if v is not None]
+    if valid:
+     # Missing samples create gaps; isolated endpoint observations are never connected across unmeasured alpha.
+     ax.plot([r['alpha'] for r in rs],[np.nan if v is None else v for v in vals],marker='o',label=f'{path}: {key}');anydata=True
+  if anydata:
+   ax.set(xlabel='alpha',ylabel=ylabel);ax.grid(alpha=.3);ax.legend(fontsize=8);fig.tight_layout();fig.savefig(E/file,dpi=180);text+=f'![{ylabel}]({file})\n\n'
+  plt.close(fig)
+ text+='与SWA的关系：已有static-progress.json中epoch1246后处理MAE=28.06415436 μeV，last3平均=29.05141843 μeV、last5平均=44.30501977 μeV，完整冻结J结论尚未收口。'
+ if verdicts['A']['B'] is not None:
+  text+=('本次同轨迹两端线性连通，说明两点连线保持低误差；这不保证多checkpoint平均精度优于末点，SWA平均相对末点退化与线性连通并不矛盾。' if verdicts['A']['B']<.1 else '本次同轨迹连线出现能垒，与SWA平均可能损害误差的静态观察相容；两点连线和多个checkpoint的平均不是同一组权重，不能相互替代。')
+ else:text+='本次尚无完整同轨迹曲线，不能判断与SWA的关系。'
+ text+='\n\n所有Slurm提交记录保存为control/submission-*.json。初次检查导入失败记录30927及成功30929均保留；此前停止版报告和预声明已归档，当前以协议修正2为准。\n'
+ (E/'report.md').write_text(text);handoff('；'.join(f'路径{k}{v["verdict"]}'+(f' B={v["B"]:.6g}' if v['B'] is not None else '') for k,v in verdicts.items()))
+ if complete:save(C/'status.json',dict(status='complete',paths=verdicts))
+ print('REPORT',verdicts,'COMPLETE',complete,flush=True)
