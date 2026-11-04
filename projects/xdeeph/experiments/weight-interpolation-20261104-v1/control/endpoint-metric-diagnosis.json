@@ -1,0 +1,163 @@
+{
+  "original_exact": true,
+  "log_reproduction": [
+    {
+      "endpoint": "A-712",
+      "native_trainer_loss": 6.426009778806474e-05,
+      "recorded_Val_Loss": 6.426012e-05,
+      "relative_difference": -3.456566104453884e-07,
+      "reproduced": true,
+      "precision": "fp32",
+      "clipping": false,
+      "structures": 100,
+      "batch_size": 1,
+      "batch_nodes": [
+        29
+      ],
+      "batch_edges": [
+        1082
+      ],
+      "label_dtypes": [
+        "complex64"
+      ]
+    },
+    {
+      "endpoint": "A-1246",
+      "native_trainer_loss": 2.9166963886382292e-05,
+      "recorded_Val_Loss": 2.91645e-05,
+      "relative_difference": 8.448238036984357e-05,
+      "reproduced": true,
+      "precision": "fp32",
+      "clipping": false,
+      "structures": 100,
+      "batch_size": 1,
+      "batch_nodes": [
+        29
+      ],
+      "batch_edges": [
+        1082
+      ],
+      "label_dtypes": [
+        "complex64"
+      ]
+    },
+    {
+      "endpoint": "B-0",
+      "native_trainer_loss": 3.1049154331412864e-05,
+      "recorded_Val_Loss": 3.10478e-05,
+      "relative_difference": 4.362084955666923e-05,
+      "reproduced": true,
+      "precision": "fp32",
+      "clipping": false,
+      "structures": 100,
+      "batch_size": 1,
+      "batch_nodes": [
+        29
+      ],
+      "batch_edges": [
+        1082
+      ],
+      "label_dtypes": [
+        "complex64"
+      ]
+    },
+    {
+      "endpoint": "B-1",
+      "native_trainer_loss": 3.171829397615511e-05,
+      "recorded_Val_Loss": 3.171846e-05,
+      "relative_difference": -5.2342971536001315e-06,
+      "reproduced": true,
+      "precision": "fp32",
+      "clipping": false,
+      "structures": 100,
+      "batch_size": 1,
+      "batch_nodes": [
+        29
+      ],
+      "batch_edges": [
+        1082
+      ],
+      "label_dtypes": [
+        "complex64"
+      ]
+    }
+  ],
+  "native_probe_results": [
+    {
+      "name": "diag-native-0-6",
+      "returncode": 0
+    },
+    {
+      "name": "diag-native-0-7",
+      "returncode": 0
+    },
+    {
+      "name": "diag-native-1-6",
+      "returncode": 0
+    },
+    {
+      "name": "diag-native-1-7",
+      "returncode": 0
+    },
+    {
+      "name": "diag-native-2-6",
+      "returncode": 0
+    },
+    {
+      "name": "diag-native-2-7",
+      "returncode": 0
+    },
+    {
+      "name": "diag-native-3-6",
+      "returncode": 0
+    },
+    {
+      "name": "diag-native-3-7",
+      "returncode": 0
+    }
+  ],
+  "aggregation_probe": {
+    "eval_result": "1.5",
+    "tracker_attributes": {
+      "train": "<deepx.XLF8BU6HP4o3KkEa0.X5drYa541qMgPkXkY.Xnk4p0P2wTCHcLXcb.LossTracker object at 0x1498799247a0>",
+      "val": "<deepx.XLF8BU6HP4o3KkEa0.X5drYa541qMgPkXkY.Xnk4p0P2wTCHcLXcb.LossTracker object at 0x149879924140>",
+      "test": "<deepx.XLF8BU6HP4o3KkEa0.X5drYa541qMgPkXkY.Xnk4p0P2wTCHcLXcb.LossTracker object at 0x149879924740>",
+      "_consider_val_loss_as_pivotal": "True"
+    },
+    "val_tracker_attributes": {
+      "_curr_loss": "12345678900.0",
+      "loss": "0.0",
+      "loss_number": "0"
+    },
+    "val_tracker_methods": {
+      "get": "(self)",
+      "reset": "(self)",
+      "update": "(self, curr_loss)"
+    },
+    "tracker_methods": {},
+    "epoch_result": "{'_curr_loss': Array(10., dtype=float64), 'loss': Array(5.75, dtype=float64), 'loss_number': 2}",
+    "mean": 5.75,
+    "definition_eval_calls": [
+      {
+        "args": [
+          "LossConfig(loss_type='mae', spinful=True, common_orbital_types=(), standardize_gauge=False, block_info=None, sharding_info=None)"
+        ],
+        "kwargs": {
+          "symmetrize": "False"
+        }
+      },
+      {
+        "args": [
+          "LossConfig(loss_type='mae', spinful=True, common_orbital_types=(), standardize_gauge=False, block_info=None, sharding_info=None)"
+        ],
+        "kwargs": {
+          "symmetrize": "True"
+        }
+      }
+    ],
+    "assigned_eval_functions": {
+      "_get_loss": false,
+      "_get_test_loss": true
+    }
+  }
+}

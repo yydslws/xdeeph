@@ -48,7 +48,7 @@ def write(E,handoff):
  revision=load(C/'predeclared-sha256.json').get('revision',2)
  text+='预声明SHA256：`'+load(C/'predeclared-sha256.json')['sha256']+'`。主H MAE采用SWA厄米后处理有效监督复数元素口径，先逐结构再平均。\n\n'
  if revision>=3:
-  text+='协议修正3发生在任何中间点评估之前：以同一评估脚本直接读取四个原始checkpoint得到的逐结构结果作为端点参照，容差为逐值完全一致；400结构的正式H MAE、physical MAE及原始前向观察值均精确相等。日志Val-Loss仅作参考，不再是放行条件。完整诊断见[endpoint-metric-diagnosis.md](control/endpoint-metric-diagnosis.md)，逐值证据见control/endpoint-original-exact-check.json。\n\n'
+  text+='协议修正3发生在任何中间点评估之前：以同一评估脚本直接读取四个原始checkpoint得到的逐结构结果作为端点参照，容差为逐值完全一致；400结构的正式H MAE、physical MAE及原始前向观察值均精确相等；400个预测HDF5文件SHA256也全部一致（control/endpoint-original-hdf5-hash-check.json）。日志Val-Loss仅作参考，不再是放行条件。完整诊断见[endpoint-metric-diagnosis.md](control/endpoint-metric-diagnosis.md)，逐值证据见control/endpoint-original-exact-check.json。\n\n'
   diagnostic=load(C/'endpoint-metric-diagnosis.json')
   text+='训练原生验证函数不做厄米化，按每batch有效监督复数矩阵元平均，再对batch等权平均；原训练为fp32及原始磁矩，正式评估为fp64及训练范围截断磁矩，验证子集均为相同100结构。本次bs1且每结构有效元素数相同，batch平均与跨batch有效元素合并平均在这份数据上等价。以下原生重算是否达到日志相对差<0.01%逐端点报告，未通过部分仍标为未解释差异。\n\n'
   text+='|端点|日志Val-Loss/eV|原生fp32重算/eV|重算相对差|正式H MAE/eV|正式H MAE−日志/eV|日志差异解释状态|\n|---|---:|---:|---:|---:|---:|---|\n'

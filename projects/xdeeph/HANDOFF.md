@@ -12,7 +12,7 @@ J 三定义结论汇总（含95%区间、四参考结构离散度及总能量缺
 
 ### 2026-10-27 训练策略第一轮实验索引
 
-- `weight-interpolation-20261104-v1`：路径A端点复现未通过，停止；路径B端点复现未通过，停止。来源：`experiments/weight-interpolation-20261104-v1/report.md`。
+- `weight-interpolation-20261104-v1`：路径A待完整验证集评估；路径B待完整验证集评估。来源：`experiments/weight-interpolation-20261104-v1/report.md`。
 
 - `onsite-shift-train-vs-val-20261027-v1`：NiBr2-G96-long 拟合或表达能力问题；NiBr2-G96-long-seed43 拟合或表达能力问题；NiBr2-G96-long-seed44 拟合或表达能力问题；NiBr2-G160-long 拟合或表达能力问题；NiBr2-B16-long 拟合或表达能力问题；NiBr2-B20-long 拟合或表达能力问题；CrI3-G160-long-seed42 混合。来源：`experiments/onsite-shift-train-vs-val-20261027-v1/report.md`。
 - `swa-checkpoint-average-20261027-v1`：构建通过：3个params平均方案及共同单点epoch1246已提交评估30543–30557，汇总30559；states仅优化器状态，无归一化统计量，尚无有效性判读。来源：`experiments/swa-checkpoint-average-20261027-v1/report.md`。
