@@ -57,6 +57,10 @@ def gate():
  passed=all(x['passed'] for x in checks);save(C/'endpoint-gate.json',dict(passed=passed,checks=checks,rtol=.001,atol=1e-9));print('ENDPOINT_GATE',passed,checks,flush=True)
  if not passed:
   save(C/'status.json',dict(status='stopped_endpoint_reproduction_failed',checks=checks));report();return
+ continue_evaluation()
+
+def continue_evaluation():
+ frozen();assert load(C/'endpoint-gate.json')['passed'];ms=load(C/'models.json')
  jobs=[];infer_jobs=[]
  for i,m in enumerate(ms):
   array='0-5' if m['alpha'] in [0.,1.] else '0-7'

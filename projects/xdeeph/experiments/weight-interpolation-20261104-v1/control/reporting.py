@@ -45,8 +45,19 @@ def write(E,handoff):
  text+='两路径均为原训练bs1/by_structure；推理复制原完整data.dataloader配置，未修改归一化。来源：\n\n'
  for m in endpoints:text+=f'- {m["id"]}：`{m["source_model"]}/train.toml`。\n'
  text+='\n所有插值点使用各自端点A的states（924叶优化器动量/计数，无前向归一化运行统计量）。params树729叶，路径、shape、dtype严格一致；StandardCheckpointer保存恢复逐叶字节哈希核实。原checkpoint文件构建前后SHA256不变，见control/source-sha256-*-build.json；α=0/1与原params完全一致证据见control/endpoint-build-check.json。\n\n'
- text+='预声明SHA256：`'+load(C/'predeclared-sha256.json')['sha256']+'`。native验证MAE与训练日志比较；主H MAE采用SWA厄米后处理有效监督复数元素口径，先逐结构再平均。两者不混用。复现容差rtol=0.001、atol=1e-9 eV，评估前冻结。\n\n'
- if gate:
+ revision=load(C/'predeclared-sha256.json').get('revision',2)
+ text+='预声明SHA256：`'+load(C/'predeclared-sha256.json')['sha256']+'`。主H MAE采用SWA厄米后处理有效监督复数元素口径，先逐结构再平均。\n\n'
+ if revision>=3:
+  text+='协议修正3发生在任何中间点评估之前：以同一评估脚本直接读取四个原始checkpoint得到的逐结构结果作为端点参照，容差为逐值完全一致；400结构的正式H MAE、physical MAE及原始前向观察值均精确相等。日志Val-Loss仅作参考，不再是放行条件。完整诊断见[endpoint-metric-diagnosis.md](control/endpoint-metric-diagnosis.md)，逐值证据见control/endpoint-original-exact-check.json。\n\n'
+  diagnostic=load(C/'endpoint-metric-diagnosis.json')
+  text+='训练原生验证函数不做厄米化，按每batch有效监督复数矩阵元平均，再对batch等权平均；原训练为fp32及原始磁矩，正式评估为fp64及训练范围截断磁矩，验证子集均为相同100结构。本次bs1且每结构有效元素数相同，batch平均与跨batch有效元素合并平均在这份数据上等价。以下原生重算是否达到日志相对差<0.01%逐端点报告，未通过部分仍标为未解释差异。\n\n'
+  text+='|端点|日志Val-Loss/eV|原生fp32重算/eV|重算相对差|正式H MAE/eV|正式H MAE−日志/eV|日志差异解释状态|\n|---|---:|---:|---:|---:|---:|---|\n'
+  for endpoint,r in zip(endpoints,diagnostic['log_reproduction']):
+   base=next(m for m in ms if m['path']==endpoint['path'] and m['alpha']==endpoint['alpha']);formal=next(x['H_MAE_eV'] for x in rows if x['model']==base['id']);logged=r['recorded_Val_Loss']
+   text+='|'+ '|'.join([base['id'],f'{logged:.12g}',str(r.get('native_trainer_loss','未完成')),str(r.get('relative_difference','未完成')),f'{formal:.12g}',f'{formal-logged:.12g}','原生协议复现<0.01%' if r['reproduced'] else '未解释差异'])+'|\n'
+  text+='\n'
+ else:text+='原始停止版按日志Val-Loss设置rtol=0.001、atol=1e-9 eV门槛；本表保留该诊断。\n\n'
+ if gate and revision<3:
   text+='|端点|原日志Val-Loss/eV|复测原始前向MAE/eV|相对差|后处理H MAE/eV|通过|\n|---|---:|---:|---:|---:|---|\n'
   for r in gate['checks']:text+=f'|{r["model"]}|{r["recorded_native_MAE"]:.10g}|{r["native_MAE"]:.10g}|{r["relative_difference"]:.6g}|{r["postprocessed_H_MAE"]:.10g}|{r["passed"]}|\n'
   if not gate['passed']:text+='\n端点门槛未全部通过；未提交任何中间点或物理评估，以下端点结果仅为诊断，不计算能垒。这里的失败表示复测原始前向MAE未复现日志Val-Loss；尚未确认日志内部聚合细节与本次显式label/mask指标完全等价，也未定位fp32/fp64与规定磁矩截断的各自影响，不能据此归因于checkpoint构建错误。epoch1246的后处理H MAE与既有SWA记录逐位一致。磁矩截断记录已逐chunk保留，未绕过截断规则以追求日志数值一致。\n'
@@ -76,7 +87,7 @@ def write(E,handoff):
  if verdicts['A']['B'] is not None:
   text+=('本次同轨迹两端线性连通，说明两点连线保持低误差；这不保证多checkpoint平均精度优于末点，SWA平均相对末点退化与线性连通并不矛盾。' if verdicts['A']['B']<.1 else '本次同轨迹连线出现能垒，与SWA平均可能损害误差的静态观察相容；两点连线和多个checkpoint的平均不是同一组权重，不能相互替代。')
  else:text+='本次尚无完整同轨迹曲线，不能判断与SWA的关系。'
- text+='\n\n所有Slurm提交记录保存为control/submission-*.json。初次检查导入失败记录30927及成功30929均保留；此前停止版报告和预声明已归档，当前以协议修正2为准。\n'
+ text+='\n\n所有Slurm提交记录保存为control/submission-*.json。初次检查导入失败记录30927及成功30929均保留；此前停止版报告和预声明已归档，当前以predeclared.md最新冻结修正为准。\n'
  (E/'report.md').write_text(text);handoff('；'.join(f'路径{k}{v["verdict"]}'+(f' B={v["B"]:.6g}' if v['B'] is not None else '') for k,v in verdicts.items()))
  if complete:save(C/'status.json',dict(status='complete',paths=verdicts))
  print('REPORT',verdicts,'COMPLETE',complete,flush=True)

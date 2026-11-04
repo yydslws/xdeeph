@@ -1,9 +1,9 @@
 {
   "eval_result": "1.5",
   "tracker_attributes": {
-    "train": "<deepx.XLF8BU6HP4o3KkEa0.X5drYa541qMgPkXkY.Xnk4p0P2wTCHcLXcb.LossTracker object at 0x14a40ef23d70>",
-    "val": "<deepx.XLF8BU6HP4o3KkEa0.X5drYa541qMgPkXkY.Xnk4p0P2wTCHcLXcb.LossTracker object at 0x14a40ef234a0>",
-    "test": "<deepx.XLF8BU6HP4o3KkEa0.X5drYa541qMgPkXkY.Xnk4p0P2wTCHcLXcb.LossTracker object at 0x14a40ef23c80>",
+    "train": "<deepx.XLF8BU6HP4o3KkEa0.X5drYa541qMgPkXkY.Xnk4p0P2wTCHcLXcb.LossTracker object at 0x1498799247a0>",
+    "val": "<deepx.XLF8BU6HP4o3KkEa0.X5drYa541qMgPkXkY.Xnk4p0P2wTCHcLXcb.LossTracker object at 0x149879924140>",
+    "test": "<deepx.XLF8BU6HP4o3KkEa0.X5drYa541qMgPkXkY.Xnk4p0P2wTCHcLXcb.LossTracker object at 0x149879924740>",
     "_consider_val_loss_as_pivotal": "True"
   },
   "val_tracker_attributes": {
@@ -17,5 +17,28 @@
     "update": "(self, curr_loss)"
   },
   "tracker_methods": {},
-  "epoch_error": "Traceback (most recent call last):\n  File \"/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/control/probe_aggregation.py\", line 19, in <module>\n    try:m.Trainer._epoch_validate(obj);out['epoch_result']=str(vars(tracker.val));out['mean']=float(tracker.val.get())\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen _deepx.XGFR5YNh7Y99TJb9M.Xf0uREfIMVmItoNmu.XreQDkqzeA2k8s1Zr>\", line 222, in _epoch_validate\nAttributeError: 'Trainer' object has no attribute 'epoch_time_spend'\n"
+  "epoch_result": "{'_curr_loss': Array(10., dtype=float64), 'loss': Array(5.75, dtype=float64), 'loss_number': 2}",
+  "mean": 5.75,
+  "definition_eval_calls": [
+    {
+      "args": [
+        "LossConfig(loss_type='mae', spinful=True, common_orbital_types=(), standardize_gauge=False, block_info=None, sharding_info=None)"
+      ],
+      "kwargs": {
+        "symmetrize": "False"
+      }
+    },
+    {
+      "args": [
+        "LossConfig(loss_type='mae', spinful=True, common_orbital_types=(), standardize_gauge=False, block_info=None, sharding_info=None)"
+      ],
+      "kwargs": {
+        "symmetrize": "True"
+      }
+    }
+  ],
+  "assigned_eval_functions": {
+    "_get_loss": false,
+    "_get_test_loss": true
+  }
 }

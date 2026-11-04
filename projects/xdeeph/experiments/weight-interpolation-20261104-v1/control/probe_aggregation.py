@@ -15,7 +15,17 @@ tracker=m.TrainLossTracker();out['tracker_attributes']={k:str(v) for k,v in vars
 obj=object.__new__(m.Trainer);obj.show_bar=False;obj.epoch=0;obj.val_size=2;data2=dict(data,prediction=jnp.array([[10+0j,0],[0,0]]),mask=jnp.array([[True,False],[False,False]]));obj.val_loader=[dict(data=data,jit_size=(2,2)),dict(data=data2,jit_size=(2,2))];obj.loss_tracker=tracker
 class Logger:
  def __getattr__(self,k):return lambda *a,**kw:None
-obj.model=Dummy();obj._val_loss_fn_map={(2,2):f};obj.logger=Logger();obj._logging_step_loss=lambda *a,**k:None;obj._logging_step_data_size=lambda *a,**k:None
+obj.epoch_time_spend=0.;obj.model=Dummy();obj._val_loss_fn_map={(2,2):f};obj.logger=Logger();obj._logging_step_loss=lambda *a,**k:None;obj._logging_step_data_size=lambda *a,**k:None
 try:m.Trainer._epoch_validate(obj);out['epoch_result']=str(vars(tracker.val));out['mean']=float(tracker.val.get())
 except Exception:out['epoch_error']=traceback.format_exc()
 Path(__file__).with_name('aggregation-api-probe.json').write_text(json.dumps(out,indent=2)+'\n');print(out)
+
+try:
+ obj.loss_config=m.LossConfig(loss_type='mae',spinful=True,standardize_gauge=False)
+ calls=[];returned={};old=m._build_eval_loss
+ def record(*args,**kwargs):
+  calls.append(dict(args=[repr(x) for x in args],kwargs={k:repr(v) for k,v in kwargs.items()}));result=old(*args,**kwargs);returned[id(result)]=kwargs.get('symmetrize',False);return result
+ m._build_eval_loss=record
+ m.Trainer._def_loss_fn(obj);out['definition_eval_calls']=calls;out['assigned_eval_functions']={k:returned[id(v)] for k,v in vars(obj).items() if id(v) in returned}
+except Exception:out['definition_error']=traceback.format_exc()
+Path(__file__).with_name('aggregation-api-probe.json').write_text(json.dumps(out,indent=2)+'\n');print('FINAL',out)
