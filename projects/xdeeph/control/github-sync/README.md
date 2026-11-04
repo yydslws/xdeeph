@@ -77,7 +77,7 @@ No token or password should be pasted into documentation or chat.
 If the ordinary GitHub address is unreachable, uploads try the configured
 GitHub fallback addresses through a temporary localhost CONNECT tunnel.
 Git continues to verify github.com's TLS certificate; system DNS and global
-proxy settings stay unchanged. The service allows thirty minutes for a cycle.
+proxy settings stay unchanged. The service allows sixty minutes for a cycle.
 Each cycle records its current phase and total elapsed time. Status changes to
 `running` when an upload cycle starts; service termination records an error
 while retaining the last successful upload time.
@@ -87,5 +87,8 @@ never automatically deleted. To recover an orphaned lock, stop this sync timer
 and service, hold `sync.lock`, confirm no Git operation is using the mirror,
 and archive the lock with a recovery record before restarting synchronization.
 Interrupted subprocesses are killed and reaped before `sync.lock` is released.
-Local Git add/commit operations allow ten minutes for the large mirror on shared
-storage; other commands retain the two-minute timeout.
+Git add/commit/push operations allow ten minutes for the large mirror and local
+pack creation on shared storage; other commands retain the two-minute timeout.
+Git retains its thirty-second network low-speed limit.
+The fallback tunnel allows ten minutes without traffic so local pack creation
+does not close an otherwise working GitHub connection.

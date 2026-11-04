@@ -120,6 +120,10 @@ class SyncTests(unittest.TestCase):
             self.task.git('commit', '-m', 'fixture')
             self.assertEqual(run.call_args.kwargs['timeout'], 600)
             self.task.git('push')
+            self.assertEqual(run.call_args.kwargs['timeout'], 600)
+            self.task.git('-c', 'http.proxy=http://localhost:1234', 'push')
+            self.assertEqual(run.call_args.kwargs['timeout'], 600)
+            self.task.git('rev-parse', 'HEAD')
             self.assertEqual(run.call_args.kwargs['timeout'], 120)
 
     def test_known_dependency_trees_are_excluded_without_hiding_results(self):

@@ -318,7 +318,8 @@ class Sync:
 
     def git(self, *args, accepted=(0,)):
         save_json(self.base / 'current-operation.json', {'time': stamp(), 'operation': 'git ' + args[0]})
-        timeout = 600 if args[0] in {'add', 'commit'} else 120
+        # Push includes local pack-objects reads on shared storage, even through -c proxy.
+        timeout = 600 if args[0] in {'add', 'commit', 'push'} or 'push' in args else 120
         return run(['git', '-C', self.repo, *args], accepted=accepted, timeout=timeout).stdout.strip()
 
     def init(self):

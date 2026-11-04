@@ -41,7 +41,8 @@ def github_proxy(address):
                 with socket.create_connection((address, 443), timeout=10) as upstream:
                     self.request.sendall(b'HTTP/1.1 200 Connection established\r\n\r\n')
                     while True:
-                        ready, _, _ = select.select([self.request, upstream], [], [], 120)
+                        # Git may spend minutes packing on shared storage before sending.
+                        ready, _, _ = select.select([self.request, upstream], [], [], 600)
                         if not ready:
                             return
                         for source in ready:
