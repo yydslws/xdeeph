@@ -38,7 +38,7 @@ def report():
   for name in ['P','sum','NP']:
    row=v[name];d=row['distance']['overall'];m=row['metrics'];lines.append(f"|{name}|{d['relative_norm']:.12g}|{d['cosine']:.12g}|{m['validation_H_MAE_eV']*1e6:.12g}|{m['Ni_d_shift_eV']:.12g}|{m['Br_p_shift_eV']:.12g}|")
   lines+=['',f"相加/NP直接微调 MAE 比值：{v['MAE_ratio']:.12g}。"]
- lines+=['','整体及逐顶层模块范数与余弦见 control/distances/；优化器计数见 control/optimizer-checks/；标签逐结构校验见 control/label-check-*.json；逐结构指标与 clipped-moments.json 见 metrics/；Slurm 提交记录见 control/submission-*.json。','', '## 技术备注','', '项目自有对象元数据采用 allow_pickle=True；人工标签以complex128保存指定平移的fp64加法值，重新读盘逐值核实，训练保持fp32。兼容配置仅在本实验副本补vr_focus_size=256并设置人工标签路径，原始文件只读。']
+ lines+=['','整体及逐顶层模块范数与余弦见 control/distances/；优化器计数见 control/optimizer-checks/；标签逐结构校验见 control/label-check-*.json；逐结构指标与 clipped-moments.json 见 metrics/；Slurm 提交记录见 control/submission-*.json。','', '## 技术备注','', '项目自有对象元数据采用 allow_pickle=True；人工标签以complex128保存指定平移的fp64加法值，重新读盘逐值核实，训练保持fp32。兼容配置仅在本实验副本补vr_focus_size=256并设置人工标签路径，原始文件只读；从上一实验只读复制已有编译缓存到本实验目录，未改写共享或旧缓存。']
  if state.get('technical_note'):lines+=['',state['technical_note']]
  if state.get('closed'):lines+=['','实验已结束，36个原始保护文件前后SHA256全部不变，见 control/source-protection-final.json。']
  (E/'report.md').write_text('\n'.join(lines)+'\n')
@@ -122,7 +122,14 @@ def stage2():
  from prepare_labels import prepare
  from training import launch
  assert load(C/'experiment-state.json')['gate1']=='正面'
- # This stage's two graph copies are estimated together, before either is written.
+ # Both copies and projected experiment total are checked before writing either graph.
+ current=sum(p.stat().st_size for p in E.rglob('*') if p.is_file())
+ copy_estimate=int(load(C/'label-check-N.json')['actual_bytes']*1.02)
+ projected=current+2*copy_estimate+2*1024**3
+ save(C/'stage2-space-estimate.json',dict(current_bytes=current,two_graph_copy_estimate_bytes=2*copy_estimate,remaining_training_model_allowance_bytes=2*1024**3,projected_total_bytes=projected,limit_bytes=20*1024**3))
+ if projected>20*1024**3:
+  state=load(C/'experiment-state.json');state['technical_note']='第二关预计总空间超过20 GiB，已在复制前停止，等待用户确认空间授权；见 control/stage2-space-estimate.json。';write_state(state)
+  save(C/'status.json',dict(status='needs_user_space_confirmation',projected_total_bytes=projected));protect();return
  prepare('P');prepare('NP');state=load(C/'experiment-state.json');state['gate2']='执行中';write_state(state);launch('P',state['selected']['N']['lr_index'])
 
 def addition(state):
