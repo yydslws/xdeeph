@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/share/lws/projects/xdeeph/experiments/synthetic-shift-task-vector-20261104-v1/control/retry_metadata_once.py", line 13, in <module>
+    meta={k:arr(k).tolist() for k in [n[:-4] for n in z.namelist() if n.endswith('.npy') and ('orbital' in n.lower())]}
+            ^^^^^^
+  File "/share/lws/projects/xdeeph/experiments/synthetic-shift-task-vector-20261104-v1/control/retry_metadata_once.py", line 12, in arr
+    def arr(k): return np.load(io.BytesIO(z.read(k+'.npy')),allow_pickle=False)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/share/lws/environments/deeph/lib/python3.12/site-packages/numpy/lib/_npyio_impl.py", line 483, in load
+    return format.read_array(fid, allow_pickle=allow_pickle,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/share/lws/environments/deeph/lib/python3.12/site-packages/numpy/lib/_format_impl.py", line 833, in read_array
+    raise ValueError("Object arrays cannot be loaded when "
+ValueError: Object arrays cannot be loaded when allow_pickle=False
