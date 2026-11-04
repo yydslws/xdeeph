@@ -1,25 +1,14 @@
-第 1 关：未执行（前置技术检查停止）；第 2 关：未执行。
+第 1 关：执行中；第 2 关：未执行。
 
-2026-11-05 已按用户修正，将“定义修正 1”及两关完整判据写入 `control/predeclared.md`，未记录预声明 SHA256。Br p 定义冲突已解决：采用两套 p 径向函数、两个自旋的完整 12×12 块，P 的 12 个对角元各加 0.010 eV，平移取迹 / 12；Ni d 定义不变。
+科学判据：control/predeclared.md。人造在位平移不等于真实 DFT+U，本实验只检验方法机制。
 
-按授权，对上次失败的只读轨道元数据读取原样重试一次，仍失败：
+基准：NiBr2 double-long epoch1246；原调度峰值 lr_peak=0.00025；拟合门槛为2×28.0641544=56.1283088 μeV；半径门槛严格小于4.04%。推理沿用冻结fp64、bs1/by_structure、原完整dataloader、moment_clip、厄米后处理有效监督复数矩阵元逐结构MAE。
 
-```text
-ValueError: Object arrays cannot be loaded when allow_pickle=False
-```
+|标签|学习率档位|学习率|保存点epoch|标签验证H MAE / μeV|拟合|相对范数|权重余弦|
+|---|---|---:|---:|---:|---|---:|---:|
 
-重试保持同一原图、同一 ZIP 成员选择及 `np.load(..., allow_pickle=False)`，未改读取参数、未诊断、未再次重试。原始失败记录脚本保留于 `control/record_preflight.py`；本次唯一重试的脚本、结果及堆栈分别见 `control/retry_metadata_once.py`、`control/metadata-retry-once.json`、`control/metadata-retry-once-traceback.txt`。
+整体及逐顶层模块范数与余弦见 control/distances/；优化器计数见 control/optimizer-checks/；标签逐结构校验见 control/label-check-*.json；逐结构指标与 clipped-moments.json 见 metrics/；Slurm 提交记录见 control/submission-*.json。
 
-依照用户修正第 3 条“仍失败则停止并报告，不诊断”，在图复制及第 1 关开始前停止。未复制图、未修改标签、未构建或训练模型、未推理、未提交 Slurm。没有关卡评估结果，不作正面或负面科学判定；无 submission-*.json。
+## 技术备注
 
-|第 1 关交付项|结果|
-|---|---|
-|学习率档位、拟合 epoch、τ_N 范数与余弦|未执行|
-|各 λ 的 Ni d 平移、理想值、相对偏差、验证 H MAE|未执行|
-|λ vs Ni d 平移附图|无评估数值，未生成|
-
-原 train.toml 的调度峰值 lr_peak=0.00025，对应三档学习率为 2.5e-6、7.5e-6、2.5e-5，均未执行。已完成的空间估算见 `control/preflight.json`：一份原图 5,066,867,536 bytes，低于 20 GiB；没有发生复制。
-
-原始 checkpoint params/states、配置、split、训练日志、原图以及所用报告/解码依据共 36 个保护文件，起始至本次停止后的 SHA256 全部一致。见 `control/source-sha256-before.json`、`control/source-sha256-after-retry.json`、`control/source-protection-check-after-retry.json`。旧停止记录与 hash 文件保留，没有改写。
-
-未运行 DFT，未评估冻结 J，未修改 methods/ 或已有实验目录。人造在位平移不等于真实 DFT+U，本实验只检验方法机制；本次尚无机制检验结果。
+项目自有对象元数据采用 allow_pickle=True；人工标签以complex128保存指定平移的fp64加法值，重新读盘逐值核实，训练保持fp32。兼容配置仅在本实验副本补vr_focus_size=256并设置人工标签路径，原始文件只读。
