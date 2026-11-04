@@ -12,6 +12,8 @@ J 三定义结论汇总（含95%区间、四参考结构离散度及总能量缺
 
 ### 2026-10-27 训练策略第一轮实验索引
 
+- `synthetic-shift-task-vector-20261104-v1`：前置核实停止，两关未执行；现有完整 Br p 含自旋为12×12，与任务指定6×6冲突，未复制或训练。来源：`experiments/synthetic-shift-task-vector-20261104-v1/report.md`。
+
 - `weight-interpolation-radius-20261104-v1`：采样线性半径r*=0.0404217843；后续任务向量相对范数须小于r*才可能支持权重加减。来源：`experiments/weight-interpolation-radius-20261104-v1/report.md`。
 
 - `weight-interpolation-20261104-v1`：路径A存在明显能垒 B=29.0598；路径B存在明显能垒 B=5916.76。来源：`experiments/weight-interpolation-20261104-v1/report.md`。
