@@ -47,9 +47,9 @@ def write(E,handoff):
  text+='\n所有插值点使用各自端点A的states（924叶优化器动量/计数，无前向归一化运行统计量）。params树729叶，路径、shape、dtype严格一致；StandardCheckpointer保存恢复逐叶字节哈希核实。原checkpoint文件构建前后SHA256不变，见control/source-sha256-*-build.json；α=0/1与原params完全一致证据见control/endpoint-build-check.json。\n\n'
  text+='预声明SHA256：`'+load(C/'predeclared-sha256.json')['sha256']+'`。native验证MAE与训练日志比较；主H MAE采用SWA厄米后处理有效监督复数元素口径，先逐结构再平均。两者不混用。复现容差rtol=0.001、atol=1e-9 eV，评估前冻结。\n\n'
  if gate:
-  text+='|端点|原日志native MAE/eV|复现native MAE/eV|相对差|后处理H MAE/eV|通过|\n|---|---:|---:|---:|---:|---|\n'
+  text+='|端点|原日志Val-Loss/eV|复测原始前向MAE/eV|相对差|后处理H MAE/eV|通过|\n|---|---:|---:|---:|---:|---|\n'
   for r in gate['checks']:text+=f'|{r["model"]}|{r["recorded_native_MAE"]:.10g}|{r["native_MAE"]:.10g}|{r["relative_difference"]:.6g}|{r["postprocessed_H_MAE"]:.10g}|{r["passed"]}|\n'
-  if not gate['passed']:text+='\n端点门槛未全部通过；未提交任何中间点或物理评估，以下端点结果仅为诊断，不计算能垒。\n'
+  if not gate['passed']:text+='\n端点门槛未全部通过；未提交任何中间点或物理评估，以下端点结果仅为诊断，不计算能垒。这里的失败表示复测原始前向MAE未复现日志Val-Loss；尚未确认日志内部聚合细节与本次显式label/mask指标完全等价，也未定位fp32/fp64与规定磁矩截断的各自影响，不能据此归因于checkpoint构建错误。epoch1246的后处理H MAE与既有SWA记录逐位一致。磁矩截断记录已逐chunk保留，未绕过截断规则以追求日志数值一致。\n'
  text+='\n|路径|α|H MAE/μeV|平均训练带能量/eV|带能量J13/DFT|冻结J13/DFT|冻结J1/DFT|冻结J2/DFT|冻结J3/DFT|\n|---|---:|---:|---:|---:|---:|---:|---:|---:|\n'
  def fmt(x):return '待测' if x is None else f'{x:.9g}'
  for r in rows:text+='|'+'|'.join([r['path'],f'{r["alpha"]:.1f}',fmt(r['H_MAE_eV']*1e6 if r['H_MAE_eV'] is not None else None)]+[fmt(r[k]) for k in ['mean_training_band_energy_eV','band_J13_DFT','frozen_J13_DFT','frozen_J1_DFT','frozen_J2_DFT','frozen_J3_DFT']])+'|\n'

@@ -10,7 +10,7 @@ from submission import submit
 
 def frozen():assert hashlib.sha256((C/'predeclared.md').read_bytes()).hexdigest()==load(C/'predeclared-sha256.json')['sha256']
 def config(m,model):
- c=shared.cfg(m,model);c['data']['dataloader']=dict(m['dataloader']);return c
+ c=shared.cfg(m,model);c['model']['load_model_type']=m['kind'];c['data']['dataloader']=dict(m['dataloader']);return c
 
 def infer_task(E,m,ids,root,callback,audit=False):
  assert os.environ.get('SLURM_JOB_ID');frozen();setup(E)
@@ -18,7 +18,12 @@ def infer_task(E,m,ids,root,callback,audit=False):
  root.mkdir(parents=True,exist_ok=True)
  with KeepTask(m['id']+'-'+root.name,root/'run',peak_bytes=(512*2**20 if len(ids)==1 else 4*2**30),model_id=m['id']) as t:
   graph=t.scratch/'graphs'/'round1.infer-HSwithM.memory.npz';graph.parent.mkdir();clipped_subset(m,ids,graph,root)
-  runtime=t.model(m['source_model'],m['epoch'],m['kind']);native=m['alpha'] in [0.,1.] and root.parent.name=='inference' and not (C/'endpoint-gate.json').exists()
+  if m.get('direct_checkpoint'):
+   runtime=Path(m['source_model']);files=[runtime/'train.toml',runtime/'variables.json']
+   for typ in ['params','states']:files.extend(f for f in (runtime/typ/f"{m['kind']}.pytree"/f"epoch_{m['epoch']}").rglob('*') if f.is_file())
+   t.hashes.update({str(f):p.slim.sha(f) for f in files});t.receipt['model']=dict(source=str(runtime),epoch=m['epoch'],mode=m['kind'],runtime=str(runtime),assembly='direct read of original checkpoint, no parameter copy or reconstruction')
+  else:runtime=t.model(m['source_model'],m['epoch'],m['kind'])
+  native=m.get('capture_native',False) or (m['alpha'] in [0.,1.] and root.parent.name=='inference' and not (C/'endpoint-gate.json').exists())
   if native:
    save(t.scratch/'native-options.json',dict(ids=ids));runner=lambda cp:['/share/lws/environments/deeph-xlafix/bin/python','-B',str(C/'native_infer.py'),'infer','--config',str(cp),'--receipt',str(t.scratch/'runtime.json')]
   else:runner=None
