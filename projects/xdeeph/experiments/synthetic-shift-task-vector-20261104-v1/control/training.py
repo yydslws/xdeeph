@@ -26,7 +26,7 @@ def configure(task,idx):
  return root
 
 def launch(task,idx):
- root=configure(task,idx);j=submit(f'syn-train-{task}-{idx}','training.py',['run',task,idx],gpu=True,hours=12)
+ root=configure(task,idx);j=submit(f'syn-train-{task}-{idx}','training.py',['run',task,idx],gpu=True,hours=12,cpus=16)
  save(root/'job.json',dict(job_id=j))
  a=submit(f'syn-live-assess-{task}-{idx}','workflow.py',['assess_live',task,idx],hours=24,mem='24G',cpus=4)
  save(root/'live-assessment-job.json',dict(job_id=a))
