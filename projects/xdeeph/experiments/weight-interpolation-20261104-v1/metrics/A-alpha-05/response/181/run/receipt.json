@@ -1,6 +1,6 @@
 {
   "task_id": "A-alpha-05-181",
-  "status": "running",
+  "status": "done",
   "scratch": "/tmp/storage-slim-30995-pomuydzh",
   "filesystem": {
     "target": "/",
@@ -20,12 +20,183 @@
   },
   "cache_dir": "/share/lws/projects/xdeeph/control/storage-slim-20261011/shared-jax-cache",
   "cache_limit_bytes": 8589934592,
-  "raw": [],
+  "raw": [
+    {
+      "path": "/tmp/storage-slim-30995-pomuydzh/outputs/2026-11-04_11-57-08/dft/181/hamiltonian_pred.h5",
+      "state_id": "181",
+      "name": "hamiltonian_pred.h5",
+      "bytes": 20850874,
+      "sha256": "18f0843b3d0bc1655d484d3b35443be2e5e10ed16481799bb6640453ca98f742"
+    }
+  ],
   "compact": [],
   "storage_policy": {
     "mode": "stats-only",
     "models": [],
     "structures": []
   },
-  "model_id": "A-alpha-05"
+  "model_id": "A-alpha-05",
+  "model": {
+    "source": "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model",
+    "epoch": 712,
+    "mode": "best",
+    "runtime": "/tmp/storage-slim-30995-pomuydzh/runtime-model",
+    "assembly": "copy selected epoch on scratch; source never writable by infer"
+  },
+  "configuration": {
+    "system": {
+      "note": "v3 magnetic smoothness NiBr2 capacity-scan-gaussian-n96 N3",
+      "device": "cpu",
+      "float_type": "fp64",
+      "random_seed": 42,
+      "log_level": "info",
+      "jax_memory_preallocate_percent": 75
+    },
+    "data": {
+      "inputs_dir": "/tmp/storage-slim-30995-pomuydzh/inputs",
+      "outputs_dir": "/tmp/storage-slim-30995-pomuydzh/outputs",
+      "dft": {
+        "data_dir_depth": 0,
+        "validation_check": false
+      },
+      "graph": {
+        "dataset_name": "round1",
+        "graph_type": "HSwithM",
+        "storage_type": "memory",
+        "disk_shards_num": 1,
+        "disk_shards_indices": [],
+        "disk_mem_buffer_size": 2048,
+        "parallel_num": -1,
+        "only_save_graph": false
+      },
+      "dataloader": {
+        "sampler_type": "by_structure",
+        "batch_size": 1,
+        "multi_way_jit_num": 1,
+        "edge_budget": 8192,
+        "budget_structure_num": 1024,
+        "async_loading": true,
+        "num_workers": 4,
+        "buffer_size": 16,
+        "grid_edge_budget": 4096,
+        "triad_budget": 4096,
+        "third_center_rcut": 6.0,
+        "augment_inversion": false,
+        "augment_time_reversal": false
+      }
+    },
+    "model": {
+      "model_dir": "/tmp/storage-slim-30995-pomuydzh/runtime-model",
+      "load_model_type": "best",
+      "load_model_epoch": 712,
+      "diffusion_iterations": 2
+    },
+    "process": {
+      "infer": {
+        "strategy": "standard",
+        "output_into": "to_output",
+        "standardize_gauge": false,
+        "target_symmetrize": true,
+        "vr_grid_energy_cutoff": -1.0
+      }
+    }
+  },
+  "graph": {
+    "path": "/tmp/storage-slim-30995-pomuydzh/graphs/round1.infer-HSwithM.memory.npz",
+    "sha256": "b975dc8b038265aa0c3458cf83ea31a8aad91225dd80c9e24bcfeb531dee01aa",
+    "size": 16828206
+  },
+  "effective_cache_dir": "/tmp/storage-slim-30995-pomuydzh/jax-cache",
+  "runtime": {
+    "started": "2026-11-04T03:57:08.633572+00:00",
+    "config": "/tmp/storage-slim-30995-pomuydzh/config.toml",
+    "config_sha256": "efcb4cd74ede450a142be0df2794c02dc434a5c49f74ebce806b46011441e588",
+    "node": "qdd10nb24a02g1",
+    "job_id": "30995",
+    "environment": {
+      "XLA_FLAGS": "unset",
+      "JAX_ENABLE_X64": "1",
+      "JAX_PLATFORMS": "cpu",
+      "JAX_PLATFORM_NAME": "unset",
+      "CUDA_VISIBLE_DEVICES": "",
+      "JAX_COMPILATION_CACHE_DIR": "/tmp/storage-slim-30995-pomuydzh/jax-cache",
+      "JAX_PERSISTENT_CACHE_ENABLE_XLA_CACHES": "unset",
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "1",
+      "SLURM_JOB_ID": "30995",
+      "SLURM_JOB_NODELIST": "qdd10nb24a02g1",
+      "PYTHONPATH": "/share/lws/projects/xdeeph/control/energy-validation-20261009-v1/runtime-deps:/share/lws/projects/xdeeph/code"
+    },
+    "python": "/share/lws/environments/deeph-xlafix/bin/python",
+    "inference_source": "/share/lws/projects/xdeeph/code/evaluation/smoothness/noise_source.py",
+    "inference_source_sha256": "591a2d78dbf302a8ab95946e990be07eaf88f5ec8994ab668e3cc94c2564ad70",
+    "finished": "2026-11-04T03:59:41.822503+00:00",
+    "jax_version": "0.11.0",
+    "jax_enable_x64": true,
+    "jax_cache_dir": "/tmp/storage-slim-30995-pomuydzh/inputs/.jax_jit_cache",
+    "devices": [
+      "cpu:0"
+    ],
+    "controller_python": "3.12.12",
+    "controller_numpy": "2.5.3",
+    "uname": "Linux-5.15.0-94-generic-x86_64-with-glibc2.35",
+    "cache_max_size_requested": 8589934592
+  },
+  "inference_log": "[do] Loading configuration from /tmp/storage-slim-30995-pomuydzh/config.toml\n[info] Log at \n/tmp/storage-slim-30995-pomuydzh/outputs/2026-11-04_11-57-08/deepx.log\n[do] Establishing network control ...\n[do] Inference started! Consult the log file for further details.\n\n  +-[sub-do] Infer | :   0%|          | 0/1 [00:00<?, ?step/s]\n  +-[sub-do] Infer | : 100%|██████████| 1/1 [00:27<00:00, 27.89s/step]\n  +-[sub-do] Infer | : 100%|██████████| 1/1 [00:27<00:00, 27.89s/step]\n[done] Inference completed! Farewell~\n",
+  "manifest": {
+    "records": [
+      {
+        "state_id": "181",
+        "source_id": "181",
+        "kind": "round1"
+      }
+    ]
+  },
+  "source_hashes": {
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/train.toml": "fd8067af07f33456e0f7dc5e90fb83cfb6ad31655be49a5b6b88659720d968fb",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/variables.json": "2cdd155f0e9f1df991f180be7dd69f7357f09438d9b3b3a9f11f3d2c0eb549df",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/_CHECKPOINT_METADATA": "c025d312596734777f46970954ac2dd30dcaa855d60aada2f488a623f780e5c3",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/default/_CHECKPOINT_METADATA": "21661844834f40578b5f9f90f6c82a3d8fb10dc9a5748ed90ff1a28c29fd4428",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/default/_METADATA": "86aaf2913c21cd827dae36c17ee2a7ee0ebcea8c1560d260b4b8a57d4d4ebb53",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/default/manifest.ocdbt": "41ef19ae144decc6cca010e9f76b640a5c973d99063e2a9b8ed759c72347e1bd",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/default/d/9836cefa600fa3df75cde9b7ac47ecdf": "9eb90606a0482ab717ed870dce0f69a1f9aa17dc14a525372401bebcfc42c044",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/default/ocdbt.process_0/manifest.ocdbt": "def91d686b79c13dbd4a3c94a43729fc7db13ab07439508022bb7ed972d8e1fb",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/default/ocdbt.process_0/d/087ce01b9c7968828b60c3ea1992db28": "e5f1421cc667a72d417ba934fca8ad10d0f977f1d8fdb21aee8675af99f75f6f",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/default/ocdbt.process_0/d/823ecb0d47e8037ea5fef939a757b154": "cb7b8429d27c26afe26030e0edf9b2fd9873bc741e0fba764a5c5d80cb77d80b",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/default/ocdbt.process_0/d/bd8f4643c007e98c09a2ec21a828e076": "67c2f1202d7fc5ba9453c629cd8bb26fdbf816ad24f2e23b5716dfb480519810",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/params/best.pytree/epoch_712/default/ocdbt.process_0/d/f859f38994e63eae3531106acafb3d00": "6169a0ac75a55a85133c1de931e64ac11f68c7c39c3712ffc442ca92cb52b4ba",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/_CHECKPOINT_METADATA": "72775b7b06a091a886038a3180eca5cd410935806acc26f720d313688c099c1a",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/_CHECKPOINT_METADATA": "950996cbf083fd9319c99940fdc8a775697de58e4534f22c5252ff3c81480786",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/_METADATA": "5c3954e15e3fc057c89a56531726a32237919a4476e037444fed66732a8cb431",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/_sharding": "8f1da66b5b33a248bcf1a7882be51cecb32d735368ebf3697c42bf639dd5a1a4",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/manifest.ocdbt": "530abfbd5a6e6ec3a95bc95e95d1ab1b611f8e22a16d3ffdaac5aa0ed0aa77d4",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/array_metadatas/process_0": "411740d6d76bac0122143f12bf0ba995b005f0925a9c9b3f037c26553854e397",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/d/aa9ed7e8fcdc97b0d3d2d056350cea3a": "f4ecf2e801a357b39f2fceb9afe7adddfee74e12cb53ee8c80a70636659b724c",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/ocdbt.process_0/manifest.ocdbt": "a45fc1835e14178d0e363a286e561eed9a5355a9840b570b1c707859825b0853",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/ocdbt.process_0/d/04eb40161c802ff87f046861abea2d23": "02cbb5463f410b5a03b8ec80a5be7e792cf86ab3a8f10868cd270cbd2fd400ba",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/ocdbt.process_0/d/27f71fd940ed2797f509a3db419ac228": "b6606e0a986c3bf5fc1aa5598691b441fd04b9a2058533a3f7b3c1b42e954f96",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/ocdbt.process_0/d/33656ee98c0deb464dc8e4c2717a2d87": "9050581885ab8260fd913377fee32d2853b79cb904daa8b175bb4b69829974c3",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/ocdbt.process_0/d/a54e65f67f361a83e5a7603bf4a7e3d9": "4c9ae14a8f337fdd24d50d389ddc3d4fc6dfb9459267d3ec394f9f3c2c28cdb1",
+    "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/models/A-alpha-05/model/states/best.pytree/epoch_712/default/ocdbt.process_0/d/fc6413977090e56fb59464fbd7ce5bb1": "c2b134b1d8f7eeeebb1c6ec85c46c8627dcca9187363672a4641ab00ecea03a0",
+    "/tmp/storage-slim-30995-pomuydzh/graphs/round1.infer-HSwithM.memory.npz": "b975dc8b038265aa0c3458cf83ea31a8aad91225dd80c9e24bcfeb531dee01aa"
+  },
+  "statistics": [
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/metrics/A-alpha-05/response/181/run/statistics.json",
+      "bytes": 169,
+      "sha256": "a67be9e594cfbbf88bdbe8e411754d23661839a69b660aa86d6a37df2f76229f"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/metrics/A-alpha-05/response/181/run/runtime-record/runtime.json",
+      "bytes": 1284,
+      "sha256": "224af661ed56da4a12271225b291f5f9f4eb073637ece75d7143df7c64bb4109"
+    },
+    {
+      "path": "/share/lws/projects/xdeeph/experiments/weight-interpolation-20261104-v1/metrics/A-alpha-05/response/181/run/runtime-record/runtime-model/variables.json",
+      "bytes": 5335,
+      "sha256": "2cdd155f0e9f1df991f180be7dd69f7357f09438d9b3b3a9f11f3d2c0eb549df"
+    }
+  ],
+  "source_unchanged": true,
+  "scratch_deleted": true
 }
