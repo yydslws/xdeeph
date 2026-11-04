@@ -12,7 +12,7 @@ J 三定义结论汇总（含95%区间、四参考结构离散度及总能量缺
 
 ### 2026-10-27 训练策略第一轮实验索引
 
-- `synthetic-shift-task-vector-20261104-v1`：第1关执行中，第2关未执行。来源：`experiments/synthetic-shift-task-vector-20261104-v1/report.md`。
+- `synthetic-shift-task-vector-20261104-v1`：第1关负面，第2关未执行。来源：`experiments/synthetic-shift-task-vector-20261104-v1/report.md`。
 
 - `weight-interpolation-radius-20261104-v1`：采样线性半径r*=0.0404217843；后续任务向量相对范数须小于r*才可能支持权重加减。来源：`experiments/weight-interpolation-radius-20261104-v1/report.md`。
 

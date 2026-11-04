@@ -1,5 +1,5 @@
 {
-  "gate1": "执行中",
+  "gate1": "负面",
   "gate2": "未执行",
   "assessments": [
     {
@@ -66,5 +66,78 @@
   "technical_note": "首个训练作业超过一小时未输出epoch且GPU持续空闲，保留全部产物后以相同科学配置重启，CPU从4增至16逻辑核，使用父进程采样器观察调用栈；未改标签、学习率、dataloader或任何科学判据。",
   "assessed_runs": [
     "N:0"
-  ]
+  ],
+  "scaling": [
+    {
+      "id": "lambda-000",
+      "structures": 100,
+      "validation_H_MAE_eV": 2.8064154358110557e-05,
+      "Ni_d_onsite_mean_eV": -9.68634743803645,
+      "Br_p_onsite_mean_eV": -6.524071036239861,
+      "label_N": 0.0,
+      "label_P": 0.0,
+      "Ni_d_shift_eV": 0.0,
+      "Br_p_shift_eV": 0.0,
+      "lambda": 0.0,
+      "ideal_eV": 0.0,
+      "relative_error": null
+    },
+    {
+      "id": "lambda-250",
+      "structures": 100,
+      "validation_H_MAE_eV": 2.8068802330904348e-05,
+      "Ni_d_onsite_mean_eV": -9.680811060405802,
+      "Br_p_onsite_mean_eV": -6.524155434544314,
+      "label_N": 0.005,
+      "label_P": 0.0,
+      "Ni_d_shift_eV": 0.005536377630646654,
+      "Br_p_shift_eV": -8.439830445409562e-05,
+      "lambda": 0.25,
+      "ideal_eV": 0.005,
+      "relative_error": 0.1072755261293308
+    },
+    {
+      "id": "lambda-500",
+      "structures": 100,
+      "validation_H_MAE_eV": 2.8081485835362525e-05,
+      "Ni_d_onsite_mean_eV": -9.675588344302351,
+      "Br_p_onsite_mean_eV": -6.52423843797023,
+      "label_N": 0.01,
+      "label_P": 0.0,
+      "Ni_d_shift_eV": 0.01075909373409706,
+      "Br_p_shift_eV": -0.00016740173037015261,
+      "lambda": 0.5,
+      "ideal_eV": 0.01,
+      "relative_error": 0.07590937340970598
+    },
+    {
+      "id": "lambda-750",
+      "structures": 100,
+      "validation_H_MAE_eV": 2.8040760286058017e-05,
+      "Ni_d_onsite_mean_eV": -9.670671125457469,
+      "Br_p_onsite_mean_eV": -6.524319771393192,
+      "label_N": 0.015,
+      "label_P": 0.0,
+      "Ni_d_shift_eV": 0.015676312578979112,
+      "Br_p_shift_eV": -0.0002487351533317013,
+      "lambda": 0.75,
+      "ideal_eV": 0.015,
+      "relative_error": 0.045087505265274205
+    },
+    {
+      "id": "lambda-1000",
+      "structures": 100,
+      "validation_H_MAE_eV": 2.8002951154674957e-05,
+      "Ni_d_onsite_mean_eV": -9.666053775745624,
+      "Br_p_onsite_mean_eV": -6.524398923511777,
+      "label_N": 0.02,
+      "label_P": 0.0,
+      "Ni_d_shift_eV": 0.020293662290825954,
+      "Br_p_shift_eV": -0.0003278872719171656,
+      "lambda": 1.0,
+      "ideal_eV": 0.02,
+      "relative_error": 0.014683114541297684
+    }
+  ],
+  "closed": true
 }
