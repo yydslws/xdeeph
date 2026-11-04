@@ -4,7 +4,8 @@ import sys,re,tomllib
 def model_record(task,idx,epoch,live=False):
  root=E/'training'/task/f'lr{idx}'
  if not live:assert load(root/'exit.json')['returncode']==0
- outputs=[p for p in (root/'outputs').iterdir() if (p/'model/train.toml').exists()];assert len(outputs)==1
+ output_parent=root/load(root/'plan.json').get('output_subdir','outputs')
+ outputs=[p for p in output_parent.iterdir() if (p/'model/train.toml').exists()];assert len(outputs)==1
  out=outputs[0];effective=tomllib.loads((out/'model/train.toml').read_text());orig=tomllib.loads((SRC/'model/train.toml').read_text());text=(out/'deepx.log').read_text()
  assert 'loading the `latest` model' in text and 'applying new optimizer' in text
  epochs=re.findall(r'\[train\] Epoch (\d+) .*?Val-Loss ([\deE.+-]+).*?Scale ([\deE.+-]+)',text);assert (epoch<=len(epochs)<=50 if live else len(epochs)==50) and [int(v[0]) for v in epochs]==list(range(1,len(epochs)+1))
@@ -67,7 +68,7 @@ def assess(task,idx,live=False):
    import time
    root=E/'training'/task/f'lr{idx}'
    while True:
-    outputs=list((root/'outputs').glob('*/deepx.log'))
+    outputs=list((root/load(root/'plan.json').get('output_subdir','outputs')).glob('*/deepx.log'))
     ready=False
     if len(outputs)==1:
      text=outputs[0].read_text();ready=bool(re.search(r'\[train\] Epoch '+str(epoch)+r' .*?Val-Loss',text)) and (outputs[0].parent/'model/states/latest.pytree'/f'epoch_{epoch}/default').exists()
