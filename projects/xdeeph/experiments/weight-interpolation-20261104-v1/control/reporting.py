@@ -5,6 +5,7 @@ import numpy as np
 
 def write(E,handoff):
  C=E/'control';R=E.parents[1];load=lambda p:json.loads(p.read_text());save=lambda p,v:p.write_text(json.dumps(v,indent=2,ensure_ascii=False)+'\n')
+ outcomes=load(C/'response-outcomes.json') if (C/'response-outcomes.json').exists() else []
  ms=load(C/'models.json');gate=load(C/'endpoint-gate.json') if (C/'endpoint-gate.json').exists() else None;endpoints=load(C/'endpoints.json');rows=[]
  T=R/'experiments/tangential-response-matrix-20261018-v1';refs=[s['id'] for s in load(T/'control/selection.json')['NiBr2']['selected']]
  for m in ms:
@@ -26,6 +27,8 @@ def write(E,handoff):
     a,b=load(f),load(d)
     if a.get('converged') and b.get('converged'):results.append((a,b))
   row['frozen_structures']=len(results)
+  outcomes_m=[x for x in outcomes if x['model']==m['id']]
+  row['frozen_status']='converged' if len(results)==4 else 'inapplicable_no_global_insulating_gap' if len(outcomes_m)==4 and all(x['status']=='inapplicable_no_global_insulating_gap' for x in outcomes_m) else 'incomplete'
   if len(results)==4:
    for key in ['J13_meV']:
     row['frozen_J13_DFT']=float(np.mean([a[key] for a,b in results])/np.mean([b[key] for a,b in results]))
@@ -63,7 +66,10 @@ def write(E,handoff):
   if not gate['passed']:text+='\n端点门槛未全部通过；未提交任何中间点或物理评估，以下端点结果仅为诊断，不计算能垒。这里的失败表示复测原始前向MAE未复现日志Val-Loss；尚未确认日志内部聚合细节与本次显式label/mask指标完全等价，也未定位fp32/fp64与规定磁矩截断的各自影响，不能据此归因于checkpoint构建错误。epoch1246的后处理H MAE与既有SWA记录逐位一致。磁矩截断记录已逐chunk保留，未绕过截断规则以追求日志数值一致。\n'
  text+='\n|路径|α|H MAE/μeV|平均训练带能量/eV|带能量J13/DFT|冻结J13/DFT|冻结J1/DFT|冻结J2/DFT|冻结J3/DFT|\n|---|---:|---:|---:|---:|---:|---:|---:|---:|\n'
  def fmt(x):return '待测' if x is None else f'{x:.9g}'
- for r in rows:text+='|'+'|'.join([r['path'],f'{r["alpha"]:.1f}',fmt(r['H_MAE_eV']*1e6 if r['H_MAE_eV'] is not None else None)]+[fmt(r[k]) for k in ['mean_training_band_energy_eV','band_J13_DFT','frozen_J13_DFT','frozen_J1_DFT','frozen_J2_DFT','frozen_J3_DFT']])+'|\n'
+ for r in rows:text+='|'+'|'.join([r['path'],f'{r["alpha"]:.1f}',fmt(r['H_MAE_eV']*1e6 if r['H_MAE_eV'] is not None else None)]+[('不适用：无绝缘带隙' if k.startswith('frozen_') and r['frozen_status']=='inapplicable_no_global_insulating_gap' else fmt(r[k])) for k in ['mean_training_band_energy_eV','band_J13_DFT','frozen_J13_DFT','frozen_J1_DFT','frozen_J2_DFT','frozen_J3_DFT']])+'|\n'
+ if outcomes:
+  bad=[x for x in outcomes if x['status']=='inapplicable_no_global_insulating_gap']
+  if bad:text+='\n冻结J结果审计：88项结构评估中52项收敛；路径B的α=0.1–0.9共36项均在求解器初始化时因无全局绝缘带隙而退出，gap范围'+f"{min(x['gap_eV'] for x in bad):.6g}至{max(x['gap_eV'] for x in bad):.6g} eV"+'。这些比值在本次绝缘体系积分协议下不适用，并非仍在排队或可填零；逐项结构、作业号、错误日志见control/response-outcomes.json。金属积分需要另立协议，本实验没有切换协议或重跑。此限制不影响完整MAE曲线的预声明能垒判定。\n'
  text+='\n带能量按SWA原流程，对300训练结构计算4×4 k网格的第108:288条带占据本征值和的k均值，再报告结构均值，并拟合原band_J13/DFT。冻结J为原四参考结构模型J均值除以DFT J均值，保留SWA冻结场收敛检查，J13=J1+J3；主物理曲线为冻结J13，J1/J2/J3及带能量J13单独列出，不参与能垒判定。未完成的结构不参与四结构比值。\n\n'
  dist=load(C/'weight-distance.json');text+='|路径/顶层模块|‖θ_A‖|‖θ_B‖|相对距离|余弦相似度|\n|---|---:|---:|---:|---:|\n'
  for path,v in dist.items():
@@ -81,7 +87,9 @@ def write(E,handoff):
      # Missing samples create gaps; isolated endpoint observations are never connected across unmeasured alpha.
      ax.plot([r['alpha'] for r in rs],[np.nan if v is None else v for v in vals],marker='o',label=f'{path}: {key}');anydata=True
   if anydata:
-   ax.set(xlabel='alpha',ylabel=ylabel);ax.grid(alpha=.3);ax.legend(fontsize=8);fig.tight_layout();fig.savefig(E/file,dpi=180);text+=f'![{ylabel}]({file})\n\n'
+   ax.set(xlabel='alpha',ylabel=ylabel)
+   if file=='mae-alpha.png':ax.set_yscale('log')
+   ax.grid(alpha=.3);ax.legend(fontsize=8);fig.tight_layout();fig.savefig(E/file,dpi=180);text+=f'![{ylabel}]({file})\n\n'
   plt.close(fig)
  text+='与SWA的关系：已有static-progress.json中epoch1246后处理MAE=28.06415436 μeV，last3平均=29.05141843 μeV、last5平均=44.30501977 μeV，完整冻结J结论尚未收口。'
  if verdicts['A']['B'] is not None:
@@ -90,4 +98,5 @@ def write(E,handoff):
  text+='\n\n所有Slurm提交记录保存为control/submission-*.json。初次检查导入失败记录30927及成功30929均保留；此前停止版报告和预声明已归档，当前以predeclared.md最新冻结修正为准。\n'
  (E/'report.md').write_text(text);handoff('；'.join(f'路径{k}{v["verdict"]}'+(f' B={v["B"]:.6g}' if v['B'] is not None else '') for k,v in verdicts.items()))
  if complete:save(C/'status.json',dict(status='complete',paths=verdicts))
+ elif outcomes and all(r['H_MAE_eV'] is not None and r['mean_training_band_energy_eV'] is not None and r['frozen_status']!='incomplete' for r in rows):save(C/'status.json',dict(status='finished_with_inapplicable_frozen_J',paths=verdicts,mae_energy_complete=True,frozen_J_converged=sum(x['status']=='converged' for x in outcomes),frozen_J_inapplicable=sum(x['status']=='inapplicable_no_global_insulating_gap' for x in outcomes),all_requested_metrics_available=False,reason='36 path-B intermediate structures have no global insulating gap under the frozen insulating solver protocol',outcome_evidence=str(C/'response-outcomes.json')))
  print('REPORT',verdicts,'COMPLETE',complete,flush=True)

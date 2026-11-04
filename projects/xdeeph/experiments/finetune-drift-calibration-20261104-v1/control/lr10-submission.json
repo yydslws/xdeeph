@@ -1,0 +1,21 @@
+{
+  "multiplier": 10,
+  "job_id": "31601",
+  "cmd": [
+    "sbatch",
+    "--parsable",
+    "--job-name=ft-drift-lr10",
+    "--partition=gpu",
+    "--gres=gpu:1",
+    "--nodes=1",
+    "--ntasks=1",
+    "--cpus-per-task=4",
+    "--mem=64G",
+    "--time=04:00:00",
+    "--exclude=qdd10nb24a01g1",
+    "--chdir=/share/lws/projects/xdeeph/experiments/finetune-drift-calibration-20261104-v1/training/lr10",
+    "--output=/share/lws/projects/xdeeph/experiments/finetune-drift-calibration-20261104-v1/logs/lr10-%j.out",
+    "--error=/share/lws/projects/xdeeph/experiments/finetune-drift-calibration-20261104-v1/logs/lr10-%j.err",
+    "/share/lws/projects/xdeeph/experiments/finetune-drift-calibration-20261104-v1/control/lr10.sbatch"
+  ]
+}

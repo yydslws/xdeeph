@@ -76,18 +76,37 @@ def save_json(path, value):
     atomic(path, (json.dumps(value, indent=2, ensure_ascii=True, sort_keys=True) + '\n').encode())
 
 
-def run(args, cwd=None, accepted=(0,)):
+def stop_process(process):
+    # Give Git a chance to remove its own lock before forcing termination.
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        process.communicate(timeout=5)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.communicate()
+
+
+def run(args, cwd=None, accepted=(0,), timeout=120):
     label = Path(str(args[0])).name
     if len(args) > 1:
         label += ' ' + str(args[3] if args[1] == '-C' else args[1])
     process = subprocess.Popen([str(x) for x in args], cwd=cwd, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:
-        stdout, stderr = process.communicate(timeout=120)
+        stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as error:
-        os.killpg(process.pid, signal.SIGKILL)
-        process.communicate()
+        stop_process(process)
         raise RuntimeError(f'{label} timed out') from error
+    except BaseException:
+        # SIGTERM raises in main(); reap detached children before releasing sync.lock.
+        stop_process(process)
+        raise
     result = subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
     if result.returncode not in accepted:
         # Command output can contain credentials; persist only the executable and exit code.
@@ -299,7 +318,8 @@ class Sync:
 
     def git(self, *args, accepted=(0,)):
         save_json(self.base / 'current-operation.json', {'time': stamp(), 'operation': 'git ' + args[0]})
-        return run(['git', '-C', self.repo, *args], accepted=accepted).stdout.strip()
+        timeout = 600 if args[0] in {'add', 'commit'} else 120
+        return run(['git', '-C', self.repo, *args], accepted=accepted, timeout=timeout).stdout.strip()
 
     def init(self):
         self.repo.mkdir(parents=True, exist_ok=True)
@@ -444,6 +464,10 @@ class Sync:
             previous = json.loads(previous_path.read_text()) if previous_path.exists() else {}
             previous.pop('error', None)
             save_json(previous_path, {**previous, 'state': 'running', 'time': stamp()})
+        # Fail before the expensive source scan; never assume an existing lock is stale.
+        if (self.repo / '.git/index.lock').exists():
+            raise RuntimeError('Mirror .git/index.lock exists; upload paused. Stop synchronization '
+                               'and verify no Git process is using the mirror before archiving the lock.')
         self.phase('refresh job status')
         try:
             refresh_job_status(self.workspace)

@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 BASE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('workspace_sync', BASE / 'sync.py')
@@ -83,6 +83,58 @@ class SyncTests(unittest.TestCase):
             self.task.init()
         self.assertEqual([call.args for call in calls.call_args_list],
                          [('config', '--null', '--list')])
+
+    def test_existing_index_lock_stops_before_scan_and_is_preserved(self):
+        self.task.init()
+        lock = self.task.repo / '.git/index.lock'
+        lock.write_bytes(b'preserve existing lock')
+        with patch.object(self.task, 'scan') as scan:
+            with self.assertRaisesRegex(RuntimeError, 'index.lock exists'):
+                self.task.sync(local=True)
+        scan.assert_not_called()
+        self.assertEqual(lock.read_bytes(), b'preserve existing lock')
+
+    def test_interrupted_command_reaps_process_group(self):
+        process = Mock(pid=987654)
+        process.communicate.side_effect = [RuntimeError('service stop'), ('', '')]
+        with patch.object(service.subprocess, 'Popen', return_value=process), \
+                patch.object(service.os, 'killpg') as kill:
+            with self.assertRaisesRegex(RuntimeError, 'service stop'):
+                service.run(['git', 'status'])
+        kill.assert_called_once_with(process.pid, service.signal.SIGTERM)
+        self.assertEqual(process.communicate.call_count, 2)
+
+    def test_unresponsive_child_is_killed_and_reaped(self):
+        process = Mock(pid=987654)
+        process.communicate.side_effect = [service.subprocess.TimeoutExpired('git', 5), ('', '')]
+        with patch.object(service.os, 'killpg') as kill:
+            service.stop_process(process)
+        self.assertEqual([call.args for call in kill.call_args_list],
+                         [(process.pid, service.signal.SIGTERM), (process.pid, service.signal.SIGKILL)])
+        self.assertEqual(process.communicate.call_count, 2)
+
+    def test_large_local_git_operations_get_longer_timeout(self):
+        with patch.object(service, 'run', return_value=Mock(stdout='')) as run:
+            self.task.git('add', '--all')
+            self.assertEqual(run.call_args.kwargs['timeout'], 600)
+            self.task.git('commit', '-m', 'fixture')
+            self.assertEqual(run.call_args.kwargs['timeout'], 600)
+            self.task.git('push')
+            self.assertEqual(run.call_args.kwargs['timeout'], 120)
+
+    def test_known_dependency_trees_are_excluded_without_hiding_results(self):
+        self.settings['recursive_roots'] = ['projects/xdeeph']
+        self.settings['excluded_paths'] = json.loads((BASE / 'settings.json').read_text())['excluded_paths']
+        for name in ['control/xlafix-20261005/dependency.py',
+                     'experiments/dtr-physics-20261011-v1/control/deps/dependency.py',
+                     'experiments/dtr-physics-20261011-v1/report.md']:
+            path = self.source / 'projects/xdeeph' / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('test content\n')
+        payloads, _ = self.task.scan()
+        self.assertNotIn('projects/xdeeph/control/xlafix-20261005/dependency.py', payloads)
+        self.assertNotIn('projects/xdeeph/experiments/dtr-physics-20261011-v1/control/deps/dependency.py', payloads)
+        self.assertIn('projects/xdeeph/experiments/dtr-physics-20261011-v1/report.md', payloads)
 
     def test_recent_inventory_does_not_skip_new_scientific_results(self):
         project = self.source / 'projects/xdeeph'

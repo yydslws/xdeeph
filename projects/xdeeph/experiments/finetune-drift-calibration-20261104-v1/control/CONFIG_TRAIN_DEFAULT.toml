@@ -1,0 +1,171 @@
+# ---------------------------------- SYSTEM ----------------------------------
+[system]
+note = "Enjoy DeepH-pack! ;-)"
+device = "gpu*8:0"
+float_type = "fp32"
+random_seed = 137
+log_level = "info"
+jax_memory_preallocate_percent = 75
+show_train_process_bar = true
+
+# ----------------------------------- DATA ------------------------------------
+[data]
+inputs_dir = "./inputs"
+outputs_dir = "./outputs"
+
+[data.dft]
+data_dir_depth = 0
+validation_check = false
+
+[data.graph]
+dataset_name = "DATASET-DEMO"
+graph_type = "H"
+storage_type = "memory"
+disk_shards_num = 1
+disk_shards_indices = []
+disk_mem_buffer_size = 2048
+common_orbital_types = ""
+parallel_num = -1
+only_save_graph = false
+
+[data.dataloader]
+# sampler
+sampler_type = "by_structure"
+# by_structure
+batch_size = 1
+multi_way_jit_num = 1
+# by_edge / by_edge_with_triad
+edge_budget = 4096
+budget_structure_num = 1024
+# by_grid
+grid_edge_budget = 4096
+# by_edge_with_triad (three-center HS3C/S3C)
+triad_budget = 4096
+third_center_rcut = 6.0
+# general
+augment_inversion = false
+augment_time_reversal = false
+async_loading = true
+num_workers = 4
+buffer_size = 16
+
+[data.split]
+train_size = 1
+validate_size = 0
+test_size = 0
+dataset_split_json = ""
+
+# ----------------------------- MODEL -----------------------------------------
+[model]
+net_type = "sparrow"
+target_type = "H"
+
+[model.advanced]
+basis_rmax = 7.5
+basis_type = "gaussian"
+basis_num = 0
+net_irreps = ""
+latent_irreps = ""
+latent_edge_cutoff = 100.0
+latent_scalar_dim = -1
+num_blocks = 3
+num_heads = 2
+diffusion_iterations = 2
+diffusion_grad_samples = 2
+enable_bs3b_layer = false
+bs3b_orbital_types = ""
+standardize_gauge = false
+
+# ------------------------------ PROCESS --------------------------------------
+[process.train]
+strategy = "standard"
+max_epoch = 10000
+
+ahead_of_time_compile = false
+
+[process.train.drop]
+dropout_rate = 0.1
+
+[process.train.loss]
+type = "mse"
+latent_betas = [0.3, 0.3]
+energy_schedule = [[0, 1.0]]
+force_schedule = [[0, 10.0]]
+stress_schedule = [[0, 0.0]]
+
+[process.train.optimizer]
+type = "adamw"
+init_learning_rate = 2E-3
+clip_norm_factor = -1.0
+# sgd
+sgd_momentum = 0.8
+# adam(w)
+adamw_betas = [0.9, 0.999]
+adamw_weight = 0.001
+adamw_eps = 1E-8
+# muon
+muon_beta = 0.99
+muon_weight = 0.001
+muon_eps = 1E-8
+muon_ns_steps = 5
+muon_adamw_betas = [0.9, 0.999]
+muon_adamw_weight = 0.001
+
+[process.train.scheduler]
+min_learning_rate_scale = 1E-4
+type = "reduce_on_plateau"
+monitor_train_loss_only = false
+# reduce_on_plateau
+rop_factor = 0.5
+rop_patience = 500
+rop_rtol = 0.05
+rop_cooldown = 100
+rop_accum_size = -1
+# warmup_cosine_decay
+wcd_init_scale = 0.1
+wcd_warmup_steps = 10
+wcd_decay_steps = -1
+wcd_end_scale = -1.0
+# warmup_exponential_decay
+wed_init_scale = 0.1
+wed_warmup_steps = 10
+wed_transition_begin = 0
+wed_transition_steps = 10000
+wed_staircase = true
+wed_end_scale = -1.0
+# warmup_stable_decay
+wsd_warmup_steps = 100
+wsd_stable_steps = 1000
+wsd_decay_steps = 500
+wsd_init_scale = 0.1
+wsd_end_scale = 0.01
+wsd_decay_type = "linear"
+
+[process.train.checkpoint]
+best = true
+latest = true
+latest_interval = 100
+latest_num = 10
+
+[process.train.continued]
+enable = false
+new_training_data = false
+new_optimizer = false
+previous_output_dir = ""
+load_model_type = "latest"
+load_model_epoch = -1 # only useful under 'latest' mode, -1 for the latest epoch
+
+[process.train.lmm]
+epoch_steps = 1000
+
+[process.train.moe]
+elements_include = []
+
+[process.train.unsupervised]
+backend = "ai2dft"
+env_path = "./env"
+script_path = "./script"
+dump_intermediate = false
+
+[process.train.g_c2vr]
+env_path = "./env"

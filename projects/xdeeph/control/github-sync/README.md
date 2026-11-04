@@ -81,3 +81,11 @@ proxy settings stay unchanged. The service allows thirty minutes for a cycle.
 Each cycle records its current phase and total elapsed time. Status changes to
 `running` when an upload cycle starts; service termination records an error
 while retaining the last successful upload time.
+
+An existing mirror `.git/index.lock` stops the cycle before scanning and is
+never automatically deleted. To recover an orphaned lock, stop this sync timer
+and service, hold `sync.lock`, confirm no Git operation is using the mirror,
+and archive the lock with a recovery record before restarting synchronization.
+Interrupted subprocesses are killed and reaped before `sync.lock` is released.
+Local Git add/commit operations allow ten minutes for the large mirror on shared
+storage; other commands retain the two-minute timeout.
