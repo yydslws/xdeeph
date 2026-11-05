@@ -14,5 +14,6 @@
 - [synthetic-shift-task-vector](experiments/synthetic-shift-task-vector-20261104-v1/report.md)：第1关负面，第2关未执行。
 - [module-swap-dtr](experiments/module-swap-dtr-20261105-v1/report.md)：用户仅保留技术试跑，完整端点与模块评估已取消，实验中止、无正负结论，不自动续跑。
 - SWA、frozen-vs-full等报告尚无完整判读的记录仍为待确认，不据旧“已提交”认定已完成；本页不作队列实时快照。
+- [module-swap-fourier-pilot](experiments/module-swap-fourier-pilot-20261105-v1/report.md)：已提交傅里叶试点：先重算历史模型，端点达到1.5倍差距后才做四粗组替换，暂无趋势结论。
 - 全部实验及其状态见[experiments/INDEX.md](experiments/INDEX.md)；被取代/中止目录仅新增STATUS.md，原报告及科研数据保留。
 - 原长索引与历史状态全文见[HANDOFF-archive.md](HANDOFF-archive.md)，归档中的“当前/正式”不再作为现行入口。
