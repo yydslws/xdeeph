@@ -20,6 +20,48 @@ auth_spec.loader.exec_module(authorize)
 
 
 class SyncTests(unittest.TestCase):
+    def test_readable_scope_keeps_reports_figures_and_linked_tables(self):
+        self.settings.update(recursive_roots=['projects/xdeeph'])
+        project = self.source / 'projects/xdeeph'
+        files = {
+            'experiments/example/report.md': '[result](metrics/model-a/chunk/table.csv)\n',
+            'experiments/example/control/summary.json': '{"MAE": 0.1}',
+            'experiments/example/control/evaluate.py': 'print(1)\n',
+            'experiments/example/metrics/model-a/chunk/table.csv': 'model,MAE\nx,0.1\n',
+            'experiments/example/metrics/model-a/chunk/other.csv': 'detail\n',
+            'experiments/example/tasks/001/notes.md': 'readable notes\n',
+            'experiments/example/tasks/001/plot.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+            'experiments/example/control/receipt.json': '{"done": true}',
+            'experiments/example/control/source-sha256-before.json': '{"hash": "old"}',
+            'control/check/001/result.json': '{"detail": true}',
+            'code/tasks/receipt.json': '{"fixture": true}',
+            'control/mappings/progress.json': '{"entry": true}',
+        }
+        for name, data in files.items():
+            path = project / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(data)
+        payloads, _ = self.task.scan()
+        excluded = {'experiments/example/metrics/model-a/chunk/other.csv',
+                    'experiments/example/control/receipt.json',
+                    'experiments/example/control/source-sha256-before.json',
+                    'control/check/001/result.json'}
+        for name in files:
+            if name in excluded:
+                self.assertNotIn('projects/xdeeph/' + name, payloads)
+            else:
+                self.assertIn('projects/xdeeph/' + name, payloads)
+        self.assertTrue((project / 'experiments/example/control/receipt.json').exists())
+
+    def test_report_links_cannot_bypass_protected_directories(self):
+        self.settings.update(recursive_roots=['projects/xdeeph'])
+        project = self.source / 'projects/xdeeph'
+        (project / 'params').mkdir(parents=True)
+        (project / 'README.md').write_text('[not a summary](params/progress.json)\n')
+        (project / 'params/progress.json').write_text('{"private": true}')
+        payloads, _ = self.task.scan()
+        self.assertNotIn('projects/xdeeph/params/progress.json', payloads)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir=BASE / 'tmp', prefix='test-')
         self.addCleanup(self.temp.cleanup)

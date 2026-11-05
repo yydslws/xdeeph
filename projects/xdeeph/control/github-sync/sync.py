@@ -4,6 +4,7 @@ import argparse
 import collections
 import datetime
 import fcntl
+import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -161,6 +162,61 @@ class Sync:
                 and not any(stem == name or stem.startswith(name + '-')
                             for name in server_data_names))
 
+    def report_tables(self, candidates):
+        """Keep directly named tables alongside readable reports, at any depth."""
+        if not self.settings.get('readable_scope', {}).get('preserve_report_tables'):
+            return set()
+        tables = set()
+        for path in candidates:
+            if path.suffix.lower() != '.md' or path.is_symlink() or not path.is_file():
+                continue
+            if any(parent.is_symlink() for parent in path.parents if parent != self.workspace):
+                continue
+            try:
+                text = self.read_stable(path)[0].decode('utf-8')
+            except (ValueError, OSError):
+                continue  # Normal scan below still applies the safety checks.
+            # Covers Markdown links, inline-code filenames and plain table paths.
+            for token in re.findall(r'(?<![\w])(?:/)?[\w.\-/]+\.(?:csv|tsv|json)\b', text):
+                target = Path(token) if token.startswith('/') else path.parent / token
+                target = Path(os.path.abspath(target))
+                if (target.is_relative_to(self.workspace) and target.is_file()
+                        and not target.is_symlink()
+                        and not any(p.is_symlink() for p in target.parents if p != self.workspace)):
+                    tables.add(target)
+        return tables.intersection(candidates)
+
+    def scope_exclusion(self, path, report_tables):
+        policy = self.settings.get('readable_scope')
+        if not policy:
+            return None
+        relative = path.relative_to(self.workspace).as_posix()
+        # This is a scope filter, never an override of security/data checks.
+        if path.suffix.lower() == '.md' or self.project_figure(path) or path in report_tables:
+            return None
+        if relative in self.settings['exact_files'] or relative in self.settings['aliases']:
+            return None
+        project = Path(self.project_prefix())
+        rel = path.relative_to(self.workspace)
+        if not rel.is_relative_to(project):
+            return None
+        parts = rel.relative_to(project).parts
+        if any(parts[:len(Path(root).parts)] == Path(root).parts
+               for root in policy.get('preserved_roots', [])):
+            return None
+        if any(fnmatch.fnmatchcase(path.name.lower(), pattern)
+               for pattern in policy.get('bookkeeping_filename_globs', [])):
+            return 'bookkeeping-file'
+        if parts[0] == 'experiments' and len(parts) > 2:
+            depth = len(parts[2:-1])
+            if depth > policy['experiment_max_subdirectory_depth']:
+                return 'experiment-detail-depth'
+        if any(name in policy.get('detail_directory_names', [])
+               or any(name.startswith(prefix) for prefix in policy.get('detail_directory_prefixes', []))
+               for name in parts[:-1]):
+            return 'per-task-detail-directory'
+        return None
+
     def generate_assets(self):
         project = self.workspace / self.project_prefix()
         if not project.is_dir() or project.is_symlink():
@@ -270,13 +326,19 @@ class Sync:
         self.generate_assets()
         self.excluded, self.counts = [], collections.Counter()
         payloads, links = {}, {}
-        for path in self.candidates():
+        candidates = list(dict.fromkeys(self.candidates()))
+        report_tables = self.report_tables(candidates)
+        for path in candidates:
             relative = path.relative_to(self.workspace).as_posix()
-            if not path.exists() and not path.is_symlink():
-                self.note(relative, 'missing')
-                continue
             if self.denied(path.name) and relative not in self.settings['aliases']:
                 self.note(relative, 'excluded-name')
+                continue
+            reason = self.scope_exclusion(path, report_tables)
+            if reason:
+                self.note(relative, reason)
+                continue
+            if not path.exists() and not path.is_symlink():
+                self.note(relative, 'missing')
                 continue
             # Reject symlink ancestors and paths redirected outside the source tree.
             if any(parent.is_symlink() for parent in path.parents if parent != self.workspace):
@@ -367,23 +429,22 @@ class Sync:
         save_json(previous_path, manifest)
         atomic(self.repo / 'README.md', (
             '# xDeepH\n\n'
-            'Basis Size Comparison: Hamiltonian MAE and fixed-|m| magnetic directional smoothness.\n\n'
-            'Gaussian 96/128/160 and Bessel 12/16/20, compared separately by material and training budget.\n\n'
-            'Start with [project README](projects/xdeeph/README.md), '
-            '[AGENTS](projects/xdeeph/AGENTS.md), then '
-            '[HANDOFF](projects/xdeeph/HANDOFF.md).\n'
-            '[Formal method](projects/xdeeph/methods/directional_smoothness/CURRENT.md); '
-            '[current experiment](projects/xdeeph/experiments/basis-size-comparison-20260929/README.md); '
+            'Read [HANDOFF](projects/xdeeph/HANDOFF.md) and '
+            '[experiments/INDEX](projects/xdeeph/experiments/INDEX.md) first for current status and conclusions.\n'
+            '[Project README](projects/xdeeph/README.md); [AGENTS](projects/xdeeph/AGENTS.md).\n'
+            'Formal method: [Fourier smoothness — primary](projects/xdeeph/methods/fourier_smoothness/CURRENT.md); '
+            '[DTR — secondary quality indicator](projects/xdeeph/methods/directional_smoothness/CURRENT.md).\n'
             '[current summaries](projects/xdeeph/results/summaries/README.md).\n'
             '[Model index](projects/xdeeph/control/mappings/models.json); '
             '[server file index](projects/xdeeph/control/server-files/index.json).\n'
             '[Per-run results](projects/xdeeph/results/README.md); '
             '[summary results](projects/xdeeph/results/summaries/README.md); '
-            '[experiment conclusions](projects/xdeeph/experiments/basis-size-comparison-20260929/results.md).\n\n'
+            '[experiment conclusions and lifecycle](projects/xdeeph/experiments/INDEX.md).\n\n'
             'Source: /share/lws. One-way snapshots every five minutes when files change.\n'
             'Workspace-relative paths are retained. Original development Git history is not imported.\n'
             'SYNC_MANIFEST.json records file hashes and link targets; links are not followed.\n'
-            'Small per-run CSV/JSON/TXT/Markdown scientific results and project images/PDF figures are uploaded from their existing paths. '
+            'Readable reports, figures, summary tables and source entry points are uploaded from their existing paths; '
+            'per-structure/task/chunk bookkeeping stays on the server. '
             'Weights, training states, datasets, Hamiltonian containers, large prediction arrays, logs, environments, '
             'caches, temporary files and credentials remain local.\n'
             'This repository is not a complete model or dataset backup.\n'

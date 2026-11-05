@@ -9,19 +9,19 @@ edited by this service. Its only automatic project output is
 
 ## Included Files
 
-README/AGENTS/HANDOFF, methods, experiments, current code/tests, configs,
-public control records and `control/mappings/models.json` are included.
-Small CSV, TSV, JSON, Markdown and TXT files under
-`results/<material>/<evaluation-method>/<run_id>/` are uploaded directly.
-Historical benchmark `models/<run>/` folders can contain scalar result files;
-those are included too. No second result directory is created.
+The `readable_scope` policy in settings.json defines the readable snapshot:
 
-Use `results.csv` with `metrics-detail.csv` to check per-structure Taylor
-residuals, norms, SNR and reliability. Existing response curves and reports
-are included. Summary results remain in `results/summaries/`, including small
-PNG/PDF/SVG figures. Images and PDF figures throughout included project directories
-(code, methods, experiments, control and per-run results) are also uploaded:
-PNG, JPG/JPEG, GIF, WebP, SVG and PDF, up to 5 MiB per file. Experiment interpretation remains in `experiments/.../results.md`.
+- Research Markdown and project images/PDF figures remain included at any depth within the existing safe source roots.
+- Each experiment retains summary CSV/JSON and scripts in its root and one subdirectory level (for example `control/` and `metrics/` themselves).
+- Deeper per-structure/task/chunk files, and bookkeeping JSON such as receipt, space-registration, scratch-peak, completion, statistics, SHA256 before/after, resources, progress, actual-batches and skipped, stay on the server.
+- Tables directly named in Markdown (links, inline code or plain CSV/TSV/JSON paths) are preserved at their original relative paths even at deeper levels, provided they pass the existing safety filters. This exception keeps reports readable.
+- `code/`, `configs/`, `methods/`, `control/mappings/` and the explicitly allowlisted `control/github-sync/` entry points retain their existing content.
+
+The configured depth and filename/directory patterns are reusable rules, not an experiment-by-experiment path list. Existing size, credential, parameter-array, binary, cache/dependency and symlink protections still apply; this policy never overrides them. Missing or unsafe table references are not fabricated or copied from elsewhere.
+
+This is a **one-way source-to-mirror snapshot**. Scope exclusions remove only previously managed copies inside `repository-reviewed/` and then on GitHub. Source project files, checkpoints, splits, logs and raw data are not removed, moved or rewritten by mirror pruning. The mirror's Git history retains prior snapshots. `snapshot-removals.json` records the exact mirror-only removal paths before execution.
+
+The generated top-level README points first to HANDOFF and experiments/INDEX, and identifies 360-point Fourier smoothness as primary and DTR as secondary. Its template is maintained in sync.py; project entry documents remain the scientific source of truth.
 
 ## Server-Only Files
 
@@ -93,6 +93,6 @@ Git retains its thirty-second network low-speed limit.
 The fallback tunnel allows ten minutes without traffic so local pack creation
 does not close an otherwise working GitHub connection.
 
-## 2026-11-05 入口文档维护备注
+## Scope verification (2026-11-05)
 
-镜像顶层 README.md 在 sync.py 的快照构建中由硬编码模板重新生成（prepare 内写入），旧模板仍含 Basis Size Comparison 当前实验和 DTR Formal method 的过时说法。本次任务仅允许修改Markdown，因此已修订现有 repository-reviewed/README.md，并新增工作区 /share/lws/README.md 导航，未改同步脚本或settings、未触发同步。工作区顶层README目前也不在exact_files里；再次同步可能覆盖镜像顶层文案。持久的现行科研入口为[项目README](../../README.md)、[HANDOFF](../../HANDOFF.md)和[实验索引](../../experiments/INDEX.md)。后续若要修正生成行为，须另行授权非Markdown修改。
+`scope-preview.json` records the latest preflight count, path list and top-level distribution; `scope-report-tables.json` lists retained Markdown-referenced tables. `logs/test-sync-readable-scope.log` records test_sync.py verification. After the actual upload, status.json and remote-state.json record the duration and verified remote commit. The target for the readable snapshot is fewer than 15,000 source files.

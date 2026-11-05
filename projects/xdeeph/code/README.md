@@ -1,15 +1,17 @@
-# Current Code
+# xDeepH Code
 
-Start with [HANDOFF](../HANDOFF.md). The official metric is
-[Directional Taylor Residual](../methods/directional_smoothness/CURRENT.md).
+Start with [HANDOFF](../HANDOFF.md) and the [experiment index](../experiments/INDEX.md).
+The current smoothness method is [360-point Fourier decomposition](../methods/fourier_smoothness/CURRENT.md).
+[Directional Taylor Residual](../methods/directional_smoothness/CURRENT.md) is a secondary quality indicator; see the [DTR conclusion](../results/summaries/dtr-conclusion-20261017/conclusion.md).
+The table below retains code entry points for completed basis studies and historical evaluation protocols; it is not a current job plan.
 
 | Work | Files |
 | --- | --- |
 | Training | training/submit_basis_size_training.py, training/submit_basis_size_long_training.py |
 | Prepare evaluation | evaluation/prepare_basis_size_evaluation.py |
-| Formal smoothness evaluation | evaluation/submit_basis_size_smoothness.py, evaluation/smoothness/ |
+| Historical Taylor evaluation | evaluation/submit_basis_size_smoothness.py, evaluation/smoothness/ |
 | Auxiliary directional benchmark | evaluation/submit_basis_size_benchmark.py |
-| Read formal results | evaluation/basis_size_metrics.py |
+| Read historical basis results | evaluation/basis_size_metrics.py |
 | Run inference and report JAX settings | evaluation/basis_size_infer.py |
 | MAE-filtered evaluation with fixed settings | evaluation/v3_gated_evaluation.py, evaluation/evaluate_all.py |
 | Run management and summary tables | run_management/experiment_manager.py |
@@ -18,8 +20,9 @@ Start with [HANDOFF](../HANDOFF.md). The official metric is
 | Shared model/path helpers | common/ |
 | Tests | tests/ |
 
-The MAE filter is inclusive: `MAE <= 1.20 * best comparable MAE`, within
-material, stage and budget. Formal Taylor calculations live in
+The historical v3-gated MAE filter is inclusive: `MAE <= 1.20 * best comparable MAE`,
+within material, stage and budget. It is not a general current gate; the completed
+24-point basis comparison has no MAE filter. Historical Taylor calculations live in
 `evaluation/smoothness/metrics.py`. Helpers in directional_metric_benchmark.py
 and plot_rotation_trajectory.py are auxiliary calculations.
 See [BASIS_SIZE_EXPERIMENT.md](BASIS_SIZE_EXPERIMENT.md) for commands.
