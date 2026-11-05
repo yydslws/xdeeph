@@ -13,6 +13,11 @@ def module(name,path):
 def frozen():assert p.slim.sha(C/'predeclared.md')==load(C/'predeclared-sha256.json')['sha256']
 
 class Task(p.slim.Task):
+ def __init__(self,task_id,destination,**kwargs):
+  destination=Path(destination)
+  if destination.exists():
+   destination.rename(destination.with_name(destination.name+'-failed-'+str(time.time_ns())))
+  super().__init__(task_id,destination,**kwargs)
  def model(self,source,epoch,mode='best',target_mode=None,ensure_vr_focus=False,**kwargs):
   # No scratch checkpoint copies: source checkpoint trees are read-only symlinks.
   source=Path(source);target_mode=target_mode or mode;d=self.scratch/'runtime-model';d.mkdir()
@@ -27,7 +32,7 @@ class Task(p.slim.Task):
   self.receipt['model']=dict(source=str(source),epoch=epoch,mode=mode,runtime=str(d),assembly='read-only checkpoint symlinks; copied configs only')
   return d
  def infer(self,config,graph,**kwargs):
-  if 'wide' in self.id:
+  if self.dest.parent.name=='wide':
    from common.moment_clip import load_training_range,clip_magnetic_moments
    bounds=load_training_range('NiBr2',load(C/'endpoints.json')[0]['split']);changes=[]
    with zipfile.ZipFile(graph) as z:
@@ -52,7 +57,8 @@ O=R/'results/summaries/basis-seeds-followup-20261010-v1';T=[x for x in load(O/'N
 
 def wide(m,ix):
  setup();dest=E/'metrics'/m['id']/'wide'/T[ix]['structure_id']
- if (dest/'completion.json').exists() and load(dest/'receipt.json').get('status')=='done':return
+ if (dest/'completion.json').exists() and load(dest/'receipt.json').get('status')=='done' and (dest/'clipped-moments.json').exists():return
+ save(C/'progress.json',dict(job=os.environ.get('SLURM_JOB_ID'),model=m['id'],metric='DTR',structure_index=ix,structures=20,unix=time.time()));print('WIDE',m['id'],ix,flush=True)
  entry=dict(T[ix],model=m['id']);W.resolve=lambda *args:(entry,Path(m['source_model']),m['epoch'],m['kind'],O)
  old=W.read;W.read=lambda path:[dict(t,model=m['id']) for t in T] if Path(path)==O/'NiBr2/tasks.json' else old(path)
  try:W.run('basis','NiBr2',ix,dest)
@@ -61,6 +67,7 @@ def wide(m,ix):
 def mae(m,chunk):
  setup();ids=load(m['split'])['validate'][chunk*50:(chunk+1)*50];root=E/'metrics'/m['id']/'mae'/str(chunk);dest=root/'run'
  if (dest/'receipt.json').exists() and load(dest/'receipt.json').get('status')=='done':return
+ save(C/'progress.json',dict(job=os.environ.get('SLURM_JOB_ID'),model=m['id'],metric='MAE',chunk=chunk,unix=time.time()));print('MAE',m['id'],chunk,flush=True)
  root.mkdir(parents=True,exist_ok=True)
  with Task('mae-'+m['id'],dest,peak_bytes=4*2**30,model_id=m['id']) as t:
   graph=t.scratch/'graphs'/'round1.infer-HSwithM.memory.npz';graph.parent.mkdir();clipped_subset(m,ids,graph,root)
@@ -118,6 +125,7 @@ def run(phase):
  if phase=='pilot':
   wide(ms[0],0)
  elif phase=='endpoints':
+  handoff('7组与0.80/1.20判据已冻结，9模型逐叶检查通过；已提交实际Slurm作业，正在重算端点，尚无正负结论')
   for m in ms[:2]:
    for i in range(20):wide(m,i)
    for i in range(2):mae(m,i)

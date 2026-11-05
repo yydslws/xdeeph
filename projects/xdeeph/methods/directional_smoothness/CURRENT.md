@@ -1,50 +1,25 @@
-# Current Directional Smoothness Method
+# DTR：次要方向响应质量指标
 
-**Directional Taylor Residual**, protocol_id **se-taylor-v1**, is the official
-directional smoothness baseline. Accuracy uses the original best-checkpoint
-validation MAE. Synthetic perturbations have no reference Hamiltonian MAE.
+更新：2026-11-05。当前光滑性主指标为[360点傅里叶分解](../fourier_smoothness/CURRENT.md)。Directional Taylor Residual（DTR）按[2026-10-17结论收口](../../results/summaries/dtr-conclusion-20261017/conclusion.md)降为次要质量指标，不作为物理精度的替代，也不再是统一光滑性主指标。
 
-## Definition
+## 保留的历史定义：se-taylor-v1
 
-Fix magnetic moment magnitude |m| and rotate direction using the preserved
-material-specific inputs. For each of four validation structures and two tangent
-directions, fit six signed perturbations:
+固定磁矩模长，仅改变方向；四个验证结构、每结构两个切向方向，各用六个有符号扰动拟合固定中心三次响应：
 
-`H(s)-H(0) = A1*s + A2*s^2 + A3*s^3`.
+```text
+H(s) − H(0) = A1 s + A2 s² + A3 s³
+DTR_direction = ||拟合残差||F / (||响应||F + 1e-12)
+DTR = 八个方向 residual 的算术均值
+```
 
-The score is the Frobenius norm of the least-squares residual divided by the
-Frobenius norm of the response plus epsilon=1e-12. Aggregate eight tangent scores
-by arithmetic mean on full-canonical edges. Lower residual is smoother;
-response amplitude is not a lower-is-better objective.
+矩阵范围为 full-canonical 有效元素。原CrI3使用保留计划中的0.1/0.25/0.5弦长倍率及训练磁矩标准差；原NiBr2为±5/10/20°、固定模长。径向响应仅作诊断。旧输入、步长和历史结果保留，不能把变更步长后的结果当原样重测。
 
-- CrI3: saved chord multipliers 0.1/0.25/0.5 scaled by the recorded training
-  moment standard deviation. Preserve each fixed run plan.
-- NiBr2: signed rotations +/-5/10/20 degrees, fixed |m|. Radial steps retain
-  0.1/0.25/0.5 only for diagnostics.
-- Identical-input zero repeats check numerical consistency. SNR < 10 marks
-  unreliable points; it does not redefine or silently reweight the residual.
-- Preserve graph fields, sampled structures, signed states and checkpoint
-  identities. Container hash recovery exceptions require existing certificates
-  proving exact structural and magnetic arrays; never waive identity checks.
+后续wide协议具有不同结构、方向数、窗口及聚合方式，必须按来源注明。例如double-long的checkpoint-metrics.csv是20结构×36方向、720 residual的算术均值；不能与原八点se-taylor-v1或其他wide几何汇总混用，更不能与傅里叶RMS直接比较绝对数值。
 
-## Comparison And Auxiliary Analysis
+## 使用限制与历史入口
 
-The inclusive MAE filter is MAE <= 1.20 * best comparable completed MAE.
-Compare material, stage and scheduler budget separately. Current basis size
-membership comes from the current experiment. Formal accuracy-smoothness trade-off (Pareto front) has two objectives
-only: validation MAE and mean Directional Taylor Residual.
+较小DTR不保证J更准确；DTR对扰动窗口敏感，不凭它单独作物理判定或普遍的基函数排名。验证MAE与J各按原数据划分、物理定义及报告口径另报，假想扰动没有对应的DFT精度标签。
 
-Auxiliary: full directional amplitude, onsite/hopping decomposition, derivative
-consistency, interpolation error, PCA trajectories and Fourier diagnostics.
-Radial/magnitude residual and magnetic response gain are diagnostic only.
-None enters formal trade-off. Legacy multi-objective exploratory rankings
-remain historical auxiliary results.
+[已完成的24点基组比较](../../experiments/basis-size-comparison-20260929/results.md)保留当时MAE/DTR双目标描述；该比较没有MAE gate，不再宣称“MAE≤1.20×最优”是全局通用准入标准。更早v3-gated评估的1.20门槛仅属于其历史实验。傅里叶分析也不再被归为当前主指标的辅助项。
 
-## Implementation And History
-
-Current code: code/evaluation/smoothness/{inputs,infer,metrics,score}.py.
-Basis size evaluation submission: code/evaluation/submit_basis_size_smoothness.py.
-Fixed evaluation setup: code/evaluation/v3_gated_evaluation.py. The mathematical
-definition and fixed evaluation inputs are unchanged by structural migration. archive/
-preserves earlier SE definitions, NiBr2 documents and metric explorations;
-those are not independent current authorities.
+历史DTR实现为 code/evaluation/smoothness/{inputs,infer,metrics,score}.py；保留提交入口用于重现既有协议，代码和archive中的旧定义不构成另一套现行科学依据。当前实验生命周期见[实验索引](../../experiments/INDEX.md)。

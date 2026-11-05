@@ -92,3 +92,7 @@ pack creation on shared storage; other commands retain the two-minute timeout.
 Git retains its thirty-second network low-speed limit.
 The fallback tunnel allows ten minutes without traffic so local pack creation
 does not close an otherwise working GitHub connection.
+
+## 2026-11-05 入口文档维护备注
+
+镜像顶层 README.md 在 sync.py 的快照构建中由硬编码模板重新生成（prepare 内写入），旧模板仍含 Basis Size Comparison 当前实验和 DTR Formal method 的过时说法。本次任务仅允许修改Markdown，因此已修订现有 repository-reviewed/README.md，并新增工作区 /share/lws/README.md 导航，未改同步脚本或settings、未触发同步。工作区顶层README目前也不在exact_files里；再次同步可能覆盖镜像顶层文案。持久的现行科研入口为[项目README](../../README.md)、[HANDOFF](../../HANDOFF.md)和[实验索引](../../experiments/INDEX.md)。后续若要修正生成行为，须另行授权非Markdown修改。
