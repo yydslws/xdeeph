@@ -239,6 +239,10 @@ def gate(stage):
 
 def report(stopped=False):
  ms=load(C/'models.json')[1:];rows=[load(E/'metrics'/m['id']/'summary.json') for m in ms];base=next(r for r in rows if r['model']=='epoch-1246')
+ grouped=[]
+ for m in ms:
+  grouped.extend(dict(model=m['id'],**r) for r in csv.DictReader((E/'metrics'/m['id']/'group-summary.csv').open()))
+ csvout(E/'group-summary.csv',grouped)
  for r in rows:r.update(E3_ratio=r['E3']/base['E3'],MAE_ratio=r['MAE_eV']/base['MAE_eV'])
  csvout(E/'metrics.csv',rows)
  header='端点无明显光滑性差距：按1.5倍规则停止，未做模块替换。' if stopped else '模块换零件试点完成：只报告趋势，不作正面/负面判定。'
@@ -251,7 +255,7 @@ def report(stopped=False):
  else:
   swaps=[r for r in rows if r['group']];best=min(swaps,key=lambda r:r['E3_ratio']);choice=load(C/'endpoint-decision.json')['control_epoch']
   text+=f"对照点为epoch{choice}。换回{best['group']}的E3最低，为1246的{best['E3_ratio']:.4g}倍，验证MAE为{best['MAE_ratio']:.4g}倍。这里只描述该单结构扫描与完整验证集上的趋势，不作原因分析或扩大试点。\n"
- repro=load(C/'reproduction.json');text+=f"\n复现：{repro['model']} E3={repro['recomputed_E3']:.12g}，原值={repro['original_E3']:.12g}；逐角最大能量差={repro['max_energy_difference_eV']:.3g} eV。分组及口径见[执行前记录](control/protocol.md)，hopping逐壳层值见各模型metrics目录的group-summary.csv。\n\n### 技术备注\n\n复用原FFT、广义本征值和验证MAE实现，以只读checkpoint链接、fp64磁矩范围核验及分块本地scratch控制总空间，技术修复记录见control/technical-notes.json（如有）；没有训练或DFT。\n"
+ repro=load(C/'reproduction.json');text+=f"\n复现：{repro['model']} E3={repro['recomputed_E3']:.12g}，原值={repro['original_E3']:.12g}；逐角最大能量差={repro['max_energy_difference_eV']:.3g} eV。分组及口径见[执行前记录](control/protocol.md)，hopping逐壳层值见[group-summary.csv](group-summary.csv)。\n\n### 技术备注\n\n复用原FFT、广义本征值和验证MAE实现，以只读checkpoint链接、fp64磁矩范围核验及分块本地scratch控制总空间，技术修复记录见control/technical-notes.json（如有）；没有训练或DFT。\n"
  import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
  fig,ax=plt.subplots(figsize=(8,5))
  for r in rows:
