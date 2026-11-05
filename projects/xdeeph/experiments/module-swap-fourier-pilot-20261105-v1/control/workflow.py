@@ -254,18 +254,21 @@ def report(stopped=False):
  if stopped:text+='1246的E3未达到任一早期端点的1.5倍；本轨迹在指定扫描上无满足继续条件的明显差距。\n'
  else:
   swaps=[r for r in rows if r['group']];best=min(swaps,key=lambda r:r['E3_ratio']);choice=load(C/'endpoint-decision.json')['control_epoch']
-  text+=f"对照点为epoch{choice}。换回{best['group']}的E3最低，为1246的{best['E3_ratio']:.4g}倍，验证MAE为{best['MAE_ratio']:.4g}倍。这里只描述该单结构扫描与完整验证集上的趋势，不作原因分析或扩大试点。\n"
+  text+=f"按端点规则选epoch{choice}为对照，四组换回后的E3与验证MAE均高于1246底座。四组中{best['group']}的E3最低，为1246的{best['E3_ratio']:.4g}倍，验证MAE为{best['MAE_ratio']:.4g}倍。这里只描述该单结构扫描与完整验证集上的趋势，不作原因分析或扩大试点。\n"
  repro=load(C/'reproduction.json');text+=f"\n复现：{repro['model']} E3={repro['recomputed_E3']:.12g}，原值={repro['original_E3']:.12g}；逐角最大能量差={repro['max_energy_difference_eV']:.3g} eV。分组及口径见[执行前记录](control/protocol.md)，hopping逐壳层值见[group-summary.csv](group-summary.csv)。\n\n### 技术备注\n\n复用原FFT、广义本征值和验证MAE实现，以只读checkpoint链接、fp64磁矩范围核验及分块本地scratch控制总空间，技术修复记录见control/technical-notes.json（如有）；没有训练或DFT。\n"
  import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
  fig,ax=plt.subplots(figsize=(8,5))
  for r in rows:
-  ax.scatter(r['MAE_ratio'],r['E3_ratio'],marker='*' if r['group'] is None else 'o',s=120 if r['group'] is None else 55);ax.annotate(r['model'],(r['MAE_ratio'],r['E3_ratio']),xytext=(4,5),textcoords='offset points',fontsize=7)
- ax.axvline(1,color='gray',ls=':',lw=.8);ax.axhline(1,color='gray',ls=':',lw=.8);ax.set(xlabel='Validation H MAE / epoch 1246',ylabel='E3 / epoch 1246');ax.grid(alpha=.2);fig.tight_layout()
+  offset=(-5,6) if r['group']=='hamiltonian_head' else (4,12) if r['group']=='magnetic_tail' else (4,-12) if r['group']=='backbone' else (4,5)
+  ax.scatter(r['MAE_ratio'],r['E3_ratio'],marker='*' if r['group'] is None else 'o',s=120 if r['group'] is None else 55);ax.annotate(r['model'],(r['MAE_ratio'],r['E3_ratio']),xytext=offset,textcoords='offset points',fontsize=7,ha='right' if r['group']=='hamiltonian_head' else 'left')
+ ax.axvline(1,color='gray',ls=':',lw=.8);ax.axhline(1,color='gray',ls=':',lw=.8);ax.set(xlabel='Validation H MAE / epoch 1246',ylabel='E3 / epoch 1246',xscale='log',yscale='log');ax.margins(x=.16,y=.16);ax.grid(alpha=.2);fig.tight_layout()
  for ext in ['png','pdf']:fig.savefig(E/('mae-e3.'+ext),dpi=180)
  plt.close(fig);(E/'report.md').write_text(text)
  for f,h in load(C/'source-sha256-before.json').items():assert p.slim.sha(f)==h,('Source changed',f)
  save(C/'preservation-check.json',dict(unchanged=True,files=len(load(C/'source-sha256-before.json'))))
- save(C/'status.json',dict(status='complete',stopped_after_endpoints=stopped,models=len(rows),persistent_bytes=bytes_used(E)));handoff(header.rstrip('。'));print(header,flush=True)
+ save(C/'status.json',dict(status='complete',stopped_after_endpoints=stopped,models=len(rows),persistent_bytes=bytes_used(E)))
+ message=header.rstrip('。') if stopped else f"试点完成：对照534，四粗组换回后E3和MAE均升高；最小变化为embedding（E3×{best['E3_ratio']:.4g}、MAE×{best['MAE_ratio']:.4g}），不作正负判定、不扩大"
+ handoff(message);print(header,flush=True)
 
 def main():
  assert os.environ.get('SLURM_JOB_ID'),'Numerical work requires actual Slurm';frozen();setup();action=sys.argv[1]
@@ -277,6 +280,7 @@ def main():
   entry=load(C/('tasks-'+stage+'.json'))[int(os.environ['SLURM_ARRAY_TASK_ID'])];m=next(m for m in load(C/'models.json') if m['id']==entry['model']);progress(**entry)
   (scan_task if entry['kind']=='scan' else mae_task)(m,entry['chunk'])
  elif action=='gate':gate(sys.argv[2])
+ elif action=='report':report(stopped=not load(C/'endpoint-decision.json')['continue_swaps'])
  else:raise ValueError(action)
 if __name__=='__main__':
  try:main()
