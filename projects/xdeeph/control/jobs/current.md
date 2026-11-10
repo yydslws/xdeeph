@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-11-10T11:36:23+00:00
+Last checked: 2026-11-10T11:44:00+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
@@ -16,7 +16,6 @@ No jobs.
 
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
-| 30541 | analysis |  |  | UNKNOWN |  |
 | 30589 | analysis |  |  | UNKNOWN |  |
 
 ## Recently submitted
@@ -24,4 +23,3 @@ No jobs.
 | Job | Type | Material | Model / Run | State | Node |
 |---|---|---|---|---|---|
 | 30589 | analysis |  |  | UNKNOWN |  |
-| 30541 | analysis |  |  | UNKNOWN |  |
