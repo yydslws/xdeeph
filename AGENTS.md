@@ -1,33 +1,18 @@
 # /share/lws 工作区规则
 
-适用于 `/share/lws` 下所有项目。
+适用于 `/share/lws` 下所有项目。进入具体项目后，一并遵守该项目自己的 `AGENTS.md`。
 
 ## 数据保护
 
-模型、checkpoint、训练状态、配置、dataset split、训练日志和科研原始数据都视为持久数据。
+模型、checkpoint、params/states、训练配置、dataset split、训练日志和科研原始数据均为持久数据，不能仅凭目录名或扩展名判断可删除。
 
-不能仅根据目录名或文件扩展名判断数据可以删除。
-
-未经用户明确授权，不进行：
-
-- checkpoint、训练状态或科研数据删除
+未经用户明确授权，禁止：
+- 删除 checkpoint、训练状态或科研原始数据
 - 大范围递归清理
-- 模型移动、覆盖、去重或重新训练
+- 移动、覆盖、去重或重训已有模型
 
-检查、盘点和 hash 校验默认都是只读操作。
+检查、盘点与 hash 校验默认只读；清理可重算缓存时只删当前任务确认可重建的文件。
 
-清理可重复生成的 inference/cache 时，只删除当前任务明确产生并确认可重新生成的文件。
+## GitHub 账号约定
 
-## 项目规则
-
-进入具体项目后，遵守该项目自己的 `AGENTS.md`。
-
-## 2026-10-10 A 类清理授权
-
-用户已明确授权本次紧急清理（非永久、无限范围的删除授权）：允许删除未被运行作业使用的 JAX 编译缓存、`/share/lws/cache/uv`、`projects/xdeeph/tmp` 中确认是临时文件且不被活动作业依赖的文件；允许删除逐个核实分析结果完整且非空的实验的原始推理 Hamiltonian 输出，每个实验每个模型保留一个结构的完整原始输出作为审计样本。
-
-运行或排队作业及其依赖将读取的文件必须保留，不暂停、取消或修改作业。不能确认分析完整的目录跳过并报告。任何 checkpoint（params/states）、dataset split、训练配置、训练日志、输入图、结果 CSV/汇总、`/data` 原始数据集、`methods/` 和 `experiments/` 文档均不得删除，即使位于 tmp 或缓存候选目录内。
-
-删除前记录路径、大小、所属实验及分析结果文件至 `projects/xdeeph/control/cleanup/a-class-deletion-20261010.csv`；先缓存后逐实验删除，逐实验记录释放空间，结束检查 `/share` 剩余空间。
-
-本次执行须按模型保留审计结构的全部原始扰动输出；共享缓存、tmp 下运行环境及任何活动作业依赖不能因属于缓存或临时目录而删除。删除清单和逐实验执行日志永久保留。
+`AutoWannier-lws` 与 `xDeepH` 共用同一 GitHub 账号（`yydslws`）。需认证或推送时优先复用 `xDeepH` 现有认证入口：`GH_CONFIG_DIR=/share/lws/projects/xdeeph/control/github-sync/auth`，CLI：`/share/lws/software/github-cli/gh_2.102.0_linux_amd64/bin/gh`。不读取或输出 token。
