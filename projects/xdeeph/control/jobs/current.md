@@ -1,6 +1,6 @@
 # Current xDeepH Jobs
 
-Last checked: 2026-12-21T21:34:48+00:00
+Last checked: 2026-12-21T21:43:21+00:00
 
 Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
