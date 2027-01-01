@@ -1,8 +1,8 @@
 # Current xDeepH Jobs
 
-Last checked: 2027-01-01T03:48:07+00:00
+Last checked: 2027-01-01T03:51:48+00:00
 
-Refresh note: Slurm refresh failed; previous states were retained where available (squeue query failed).
+Refresh note: Slurm accounting unavailable; jobs absent from the current queue are UNKNOWN.
 
 ## Running
 
